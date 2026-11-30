@@ -145,6 +145,32 @@ function macrosSection(r: ProvenanceReport): string {
   return `<section id="macros"><h2>Macros</h2><p class="kept">${t("Macros were not run. Each item below needs a person's decision.")}</p>${r.macros.map(macroItem).join("")}</section>`;
 }
 
+const REPAIR: Record<NonNullable<ProvenanceReport["repairs"]>["items"][number]["state"], string> = {
+  proposed: '<span class="pill pill-waiting">Proposed, undone</span>',
+  approved: '<span class="pill pill-approved">Approved by you</span>',
+  rejected: '<span class="pill pill-rejected">Rejected</span>',
+};
+
+/** The repairs the person decided on, the audit log and the after-repair counts (approve-fix 26 to 28). */
+function repairsSection(r: ProvenanceReport): string {
+  if (!r.repairs) return "";
+  const { items, events, after } = r.repairs;
+  const item = (x: (typeof items)[number]) => {
+    const near = x.neighbours.length === 0 ? "" : `<p class="muted">${t(`Same column: ${x.neighbours.map((n) => `${n.address} ${n.value}`).join(", ")}.`)}</p>`;
+    return (
+      `<div class="macro"><div class="macro-head"><span class="label">Repair</span><code>${t(`${x.sheet}!${x.cell}`)}</code>${REPAIR[x.state]}${x.decidedAt === null ? "" : ` <span class="muted">${t(x.decidedAt)}</span>`}</div>` +
+      `<p>${t(`Restore ${x.input} = ${x.value}. ${x.solve} = ${x.arithmetic}. With it, ${x.cell} recalculates to ${x.recheck}; the file remembers ${x.remembered}.`)}</p>${near}</div>`
+    );
+  };
+  const log = `<ul class="macro-steps">${events.map((e) => `<li><code>${t(e.at)}</code><span>${t(`${e.action} ${e.id}`)}</span></li>`).join("")}</ul>`;
+  const counts = `After the approved repairs: ${after.matched} matched, ${after.repaired} repaired, ${after.mismatched} mismatched, ${after.unverifiable} unverifiable.`;
+  return (
+    `<section id="repairs"><h2>Repairs</h2><p class="kept">${t("Repaired cells are not counted as matched. The totals above are the file as found.")}</p>` +
+    `<p class="muted">${t("Each value was worked out from the result the file remembers, so the match is built in and does not prove the cell ever held it.")}</p>` +
+    `${items.map(item).join("")}<p>${t(counts)}</p><p class="label">Audit log</p>${log}</section>`
+  );
+}
+
 function features(r: ProvenanceReport): string {
   return `<section id="features" class="features"><div><h2>Unsupported features</h2>${list(r.unsupportedFeatures.map(feature))}</div><div><h2>Unknown opcodes</h2>${list(r.unknownOpcodes.map(opcode))}</div></section>`;
 }
@@ -162,11 +188,12 @@ export function renderReportHtml(r: ProvenanceReport): string {
     '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">',
     `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<title>${t(`${r.source.fileName}: provenance report`)}</title><style>${CSS}${r.macros ? MACROS_CSS : ""}</style></head><body><main>`,
+    `<title>${t(`${r.source.fileName}: provenance report`)}</title><style>${CSS}${r.macros || r.repairs ? MACROS_CSS : ""}</style></head><body><main>`,
     `<header><span class="brand">Lazarus 1-2-3</span><h1>${t(r.source.fileName)}</h1>${facts(r)}</header>`,
     summary(r),
     sheetList(r),
     macrosSection(r),
+    repairsSection(r),
     features(r),
     '<section id="cells"><h2>Every formula</h2><div class="scroll"><table><thead><tr><th>Cell</th><th>Lotus formula</th><th>Excel formula</th><th>Stored</th><th>Recalculated</th><th>Status</th><th>Reason</th></tr></thead><tbody>',
   ];

@@ -32,8 +32,9 @@ export type WriterNoteCode =
 /** `sheet` is the worksheet name, set for workbook input only. */
 export type WriterNote = { sheet?: string; address: string; code: WriterNoteCode; message: string };
 
-export type XlsxInput = { sheet: Sheet; verification: SheetVerification };
-export type XlsxSheetInput = { name: string; sheet: Sheet; verification: SheetVerification };
+/** `notes`: extra cell notes by A1 address, such as an approved repair's (approve-fix); added after the writer's own. */
+export type XlsxInput = { sheet: Sheet; verification: SheetVerification; notes?: Readonly<Record<string, string>> };
+export type XlsxSheetInput = { name: string; sheet: Sheet; verification: SheetVerification; notes?: Readonly<Record<string, string>> };
 export type XlsxWorkbookInput = { sheets: XlsxSheetInput[] };
 
 const EXCEL_COLS = 16384;
@@ -47,7 +48,7 @@ function fromDouble(d: number): { value: PlannedValue; note: string | null } {
   return { value: { kind: "none" }, note: "Lotus stored a marker that is not a number." };
 }
 
-export function planWorkbook({ sheet, verification }: XlsxInput): { cells: CellPlan[]; notes: WriterNote[] } {
+export function planWorkbook({ sheet, verification, notes: extra = {} }: XlsxInput): { cells: CellPlan[]; notes: WriterNote[] } {
   const results = new Map<number, CellResult>(verification.cells.map((r) => [cellKey(r.col, r.row), r]));
   const cells: CellPlan[] = [];
   const notes: WriterNote[] = [];
@@ -61,7 +62,8 @@ export function planWorkbook({ sheet, verification }: XlsxInput): { cells: CellP
     const cellNotes: [WriterNoteCode, string][] = [];
     const plan = planCell(cell, results.get(cellKey(cell.col, cell.row)), cellNotes);
     for (const [code, message] of cellNotes) notes.push({ address, code, message });
-    cells.push({ address, col: cell.col, row: cell.row, ...plan, note: cellNotes.length ? cellNotes.map(([, m]) => m).join("\n") : null });
+    const lines = [...cellNotes.map(([, m]) => m), ...(Object.hasOwn(extra, address) ? [extra[address]!] : [])];
+    cells.push({ address, col: cell.col, row: cell.row, ...plan, note: lines.length ? lines.join("\n") : null });
   }
   return { cells, notes };
 }
