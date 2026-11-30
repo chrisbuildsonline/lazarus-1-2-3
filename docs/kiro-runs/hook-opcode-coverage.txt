@@ -1,0 +1,22 @@
+Kiro hook run by hand, 2026-11-30T22:11:17.897Z
+kiro-cli: kiro-cli 2.33.0
+hook file: .kiro/hooks/opcode-coverage-check.kiro.hook
+hook: Opcode coverage check
+when: fileEdited src/formula/**/*.ts, src/verify/**/*.ts
+then: runCommand `bun run check:opcodes`
+
+----- stdout -----
+
+ RUN  v5.1.0 /home/chris/projects/hackathons/projects/lazarus-1-2-3
+
+
+ Test Files  3 passed (3)
+      Tests  16 passed (16)
+   Start at  23:11:18
+   Duration  231ms (transform 45%, import 35%, tests 14%, worker 5%)
+
+
+----- stderr -----
+$ vitest run tests/unit/formula/opcode-coverage.test.ts tests/unit/formula/opcodes.test.ts tests/unit/formula/opcodes-wk3.test.ts
+
+----- exit code 0 -----

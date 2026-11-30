@@ -1,0 +1,22 @@
+kiro-cli chat run, 2026-11-30T22:11:52.577Z
+version: kiro-cli 2.33.0
+cwd: repo root
+command: kiro-cli chat --no-interactive --trust-tools=fs_read,fs_write <prompt>
+prompt:
+In a 'kiro-cli chat --no-interactive --agent lazarus' run, the agent said it did not receive the output of its agentSpawn hook ('bun run lazarus fixtures --verify'); see docs/kiro-runs/hook-agent-spawn.txt. Read .kiro/agents/lazarus.json and fix the hook definition so the output reaches the model, using the hook fields your version of Kiro CLI supports (for example a longer timeout, since that command reads 18 files and takes several seconds, or a size limit large enough for its output). Keep everything else in the file as it is, keep it valid JSON, and change nothing outside .kiro. Then say in two lines what you changed and why.
+
+----- stdout -----
+I changed the `agentSpawn` hook in `.kiro/agents/lazarus.json`. It now has `"timeout_ms": 120000` (the default is 30 s) and `"max_output_size": 65536` (the default is about 10 KB). Without these, a slow run or a long output would make Kiro CLI drop the hook output. I assumed that was the cause, since the run log doesn't say why the output was missing.
+
+I couldn't run the command or re-run the agent here, because shell approval isn't available in this mode. I haven't measured the command's run time or output size. I also haven't confirmed that the file still parses as JSON. Nothing outside `.kiro` was touched.
+
+----- stderr -----
+[tool] Reading lazarus.json:1, hook-agent-spawn.txt:1
+[tool] status: Completed
+[tool] Editing lazarus.json
+[tool] Running: python3 -c "import json;json.load(open('.kiro/agents/lazarus.json'))" && (time bun run lazarus fixtures --verify | wc -c) 2>&1 | tail -5
+[denied] tool permission approval is not supported in non-interactive mode. Use --trust-all-tools to auto-approve.
+[tool] status: Failed: Running: python3 -c "import json;json.load(open('.kiro/agents/lazarus.json'))" && (time bun run lazarus fixtures --verify | wc -c) 2>&1 | tail -5
+[tool] status: Completed
+
+----- exit code 0 -----

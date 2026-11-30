@@ -1,0 +1,22 @@
+Kiro hook run by hand, 2026-11-30T22:11:18.443Z
+kiro-cli: kiro-cli 2.33.0
+hook file: .kiro/hooks/parser-differential-tests.kiro.hook
+hook: Parser differential tests
+when: fileEdited src/parser/**/*.ts
+then: runCommand `bun run check:diff`
+
+----- stdout -----
+
+ RUN  v5.1.0 /home/chris/projects/hackathons/projects/lazarus-1-2-3
+
+
+ Test Files  12 passed (12)
+      Tests  280 passed (280)
+   Start at  23:11:18
+   Duration  892ms (transform 38%, import 32%, tests 27%, worker 2%)
+
+
+----- stderr -----
+$ vitest run tests/differential
+
+----- exit code 0 -----

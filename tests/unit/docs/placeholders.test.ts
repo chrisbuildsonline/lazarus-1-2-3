@@ -22,11 +22,11 @@ describe("write-ups", () => {
     });
   }
 
-  // README "Macros": approving records a decision and changes no cell, so no write-up may promise
-  // that an approval turns a cell green.
+  // README "Macros": approving a macro records a decision and changes no cell, so no write-up may
+  // promise that a macro approval turns a cell green. (An approved repair does, as Repaired: approve-fix.)
   for (const file of ["docs/demo-script.md", "docs/devpost.md"].filter(existsSync)) {
-    it(`${file} does not claim an approval turns a cell green`, () => {
-      expect(readFileSync(file, "utf8")).not.toMatch(/(approv\w*|fix)[^.]*\bturns? green/i);
+    it(`${file} does not claim a macro approval turns a cell green`, () => {
+      expect(readFileSync(file, "utf8")).not.toMatch(/macro[^.]*approv\w*[^.]*\bturns? green|approv\w*[^.]*macro[^.]*\bturns? green/i);
     });
   }
 });

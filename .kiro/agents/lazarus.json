@@ -21,7 +21,9 @@
   "hooks": {
     "agentSpawn": [
       {
-        "command": "bun run lazarus fixtures --verify"
+        "command": "bun run lazarus fixtures --verify",
+        "timeout_ms": 120000,
+        "max_output_size": 65536
       }
     ],
     "postToolUse": [
