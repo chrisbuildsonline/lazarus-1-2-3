@@ -1,111 +1,125 @@
 # Design: Floppy boot (F17)
 
+Brought up to date with the code on 2026-11-30. Where the first design differed from what was built, this file now says what was built and why it matters (see "Differences from the first design").
+
 ## Layout
 
 ```
 src/ui/
-  model/boot-plan.ts        BOOT_PHASES constants, bootRiseMs, finalLine, shortName (pure)
-  model/boot-window.ts      chooseWindow(sheet, verification, size) and windowCells (pure)
-  model/boot-setting.ts     shouldPlayBoot(storage) reads `lazarus:floppy-boot` (pure over a Storage-like)
-  model/sweep.ts            sweepSchedule gets an optional duration (default unchanged)
-  model/app-state.ts        `boot: { fileId; phase } | null`, actions bootStarted, bootEnded
-  hooks/useBoot.ts          the phase clock: one requestAnimationFrame loop, cancel on end
-  hooks/useSweep.ts         accepts the boot's duration and "already ended" start
-  components/BootOverlay.tsx    dialog, Skip, phases, live line
+  model/boot.ts             BOOT phase constants, phaseAt, risenAt, bootWindow, countLine (pure)
+  io/boot-setting.ts        BOOT_SETTING = "lazarus:floppy-boot", shouldPlayBoot(storage) (read only)
+  hooks/useBoot.ts          the clock: one requestAnimationFrame loop, Escape, reduced-motion timer
+  components/BootOverlay.tsx    the dialog: drive, text screen, status line, Skip / Continue
   components/FloppyDrive.tsx    original SVG: drive, disk, shutter, light (aria-hidden)
-  components/TextScreen.tsx     the text-mode window (aria-hidden)
-  io/sample.ts              SampleKind gains "stakes"
-  copy.ts                   boot strings, stakes sample strings
-  tokens.css                `--drive-*` and `--dos-*` tokens (copy of the DESIGN.md block)
-  styles/app.css            overlay rules (tokens only)
-fixtures/<stakes-dir>/      the sample file, LICENSE.txt (named in task 1)
+  components/SheetView.tsx  `quiet` prop: no sweep while the boot is armed or playing
+  App.tsx                   boot state ("off" | "armed" | "done"), arm(count), focus on end
+  io/sample.ts              SampleKind gains "stakes" (HIST01Z1.WK1, ?url&no-inline)
+  components/SummonView.tsx the third sample button, "Open a 1993 budget disk"
+  copy.ts                   boot strings, stakesTitle, stakesMeta, stakesSampleLine
+  styles/app.css            overlay rules (existing tokens only)
+fixtures/omb-deficits-1993/ HIST01Z1.WK1 and LICENSE.txt
 fixtures/manifest.json      one new entry
-design/DESIGN.md            token block and contrast pairs for the new tokens
+playwright.config.ts        storageState sets the opt-out for every spec
 e2e/
-  seance-floppy-boot.spec.ts, screenshots/floppy-boot-1440.png, floppy-boot-390.png
-  playwright.config.ts or e2e/fixtures: the opt-out for every other spec
-tests/unit/ui/               boot-plan, boot-window, boot-setting, boot-overlay.test.tsx, use-boot
+  seance-floppy-boot.spec.ts, screenshots/boot-rise-1440.png, boot-count-1440.png,
+  boot-reduced-1440.png, boot-stakes-390.png
+tests/unit/ui/model/boot.test.ts
 ```
 
-Dependency rules: everything under `src/ui/model` stays free of React and the DOM (`purity.test.ts` extended to the three new files). `useBoot` and the components use the data the raise worker already returned. No change to `verify`, `parser`, `xlsx`, `report`, `macro` or `workers`.
+Dependency rules: `src/ui/model/boot.ts` imports no React and no DOM (`tests/unit/ui/purity.test.ts`). The one file that touches `localStorage` is `src/ui/io/boot-setting.ts`, and `purity.test.ts` allows `localStorage` there for reads only (no `setItem`, `removeItem` or `clear`). No change to `parser`, `formula`, `verify`, `xlsx`, `report`, `macro`, `workers` or `mcp/`.
 
 ## Timing
 
 ```ts
-export const BOOT_PHASES = { insertMs: 800, screenMs: 700, riseMs: 2000, countMs: 300 } as const; // 3800
+export const BOOT = { insertMs: 700, screenMs: 500, riseMs: 1800, countMs: 900 } as const;
+// BOOT_TOTAL_MS = 3900; BOOT_STATIC_MS = 2000 (reduced motion); BOOT_FRAME_MS = 50
 ```
 
-`useBoot` keeps one `performance.now()` origin and one `requestAnimationFrame` loop. The phase is a pure function of elapsed time, `phaseAt(elapsed)`, so a test can walk time without a clock. The hook ends the boot when elapsed reaches the total, on Skip, on Escape, and on unmount. CSS only positions the disk and the lift by a `--boot-t` style value or by phase classes with `--dur-*` durations of at most 800 ms, with one-shot transitions and no `infinite` (the existing token-only CSS test applies).
+The total is 3,900 ms, under the 4,000 ms cap. Count is 900 ms so the line can be read. `phaseAt(t)` and `risenAt(t, n)` are pure functions of elapsed time, so the unit test walks time without a clock: phases change at 700, 1,200, 3,000 and 3,900 ms; `risenAt` is 0 before the Rise phase, never decreases, and is `n` at its end, with at most one step per 50 ms.
 
-Rise reuses `sweepSchedule` and `partialTotals` from `model/sweep.ts`. The existing signature gets an optional `durationMs` (default 2,500, so every current call and test is unchanged). `useSweep` takes a `startAtMs` and `durationMs` from the boot, so the rise and the sweep are the same sequence: the grid under the overlay lights up in the order the text-screen cells rise. When the boot ends early, `useSweep` is told to jump to the final state (the same path it uses for a filter change today) and records the sheet as swept.
+`useBoot(reduced, onEnd)` keeps one `performance.now()` origin and one `requestAnimationFrame` loop that sets the time in 50 ms steps, and calls `onEnd` at 3,900 ms. A `keydown` listener ends the boot on Escape. Under reduced motion no loop starts, the time is set to the total (the final frame) and a 2,000 ms timeout ends it. The effect's cleanup cancels the frame, the timer and the listener, so unmounting leaves nothing behind. CSS transitions and one-shot animations use `--dur-*` tokens, none infinite (`animation: ... 1`), and reduced motion zeroes them.
+
+The Rise phase does not reuse the sweep's `planSweep`. It raises the window's formula cells with `risenAt`, and the status line's running count uses `partialTotals` from `model/sweep.ts`. The sweep itself is not started while the boot is armed or playing (`SheetView` `quiet`), so the Sheet view opens in its final state when the boot ends.
 
 ## Window
 
 ```ts
-chooseWindow(sheet, verification, size: { rows: number; cols: number }): { top: number; left: number; rows: number; cols: number }
+bootWindow(sheet: WireSheet, results: readonly CellResult[], maxCols = 8, maxRows = 12): BootWindow
+// BootWindow = { cols: number[]; rows: number[]; cells: BootCell[]; formulas: number }
 ```
 
-Anchor: the first `mismatched` result in verify order; otherwise the first formula result; with no formula result there is no boot (requirement 1). The window tries to hold the anchor's precedents (`CellResult.inputs`, mismatched only) that fit; otherwise it holds the anchor with two rows and one column of context before it. It is clamped to the used range (`sheet` bounds from the parser's cell keys). For `m21tab.wk3` the anchor is V44 (column 21, row 43), so with 8 columns and 12 rows the window starts at column O or later and holds V44, not C44.
+Anchor: the first `mismatched` result in verify order; otherwise the first result; with no result, the top left of the used range. `span(at, lo, hi, count, before)` picks `count` consecutive indexes of the used range: from `lo` when the anchor is within the first `count`, else starting `before` indexes ahead of the anchor (half the columns, two rows), clamped to the used range. The overlay asks for 8 by 12 on a desktop and 4 by 9 on a phone. The window does not look at precedents: for `m21tab.wk3` it holds V44 and its row neighbours and not C44.
 
-`windowCells` returns for each position `{ address, kind, text, status | null }`: `text` from `formatValue(cached, "cached")` for formula cells, the label text for labels, the number for numbers, empty for a missing cell. The status comes from `CellResult.status` and is used only for the rise colour.
+Each `BootCell` has the text exactly as stored (`formatValue(cached, "cached")` for a formula cell, the label text, `formatNumber` for a number), its alignment, a `span` (a label runs on over empty cells to its right), and for formula cells their `rank` in verify order inside the window and their real `status`. `rank` and `status` drive the rise colour only.
 
 ## Overlay
 
 ```
-<div role="dialog" aria-modal="true" aria-label="Raising KSBASE.WK1">
-  <FloppyDrive aria-hidden/> <TextScreen aria-hidden/>
-  <p role="status" aria-live="polite">   // empty until Count, then the Count line
-  <button>Skip</button>                    // "Continue" under reduced motion
+<div class="boot" role="dialog" aria-modal="true" aria-label="Raising KSBASE.WK1" data-phase=...>
+  <div aria-hidden> floor, FloppyDrive, text screen (title bar, window grid, status bar) </div>
+  <p class="boot__count" role="status">   // empty until the Count phase, then countLine(totals, values)
+  <button>Skip</button>                    // "Continue" under reduced motion; focused on mount
 </div>
 ```
 
-The Sheet view container gets `inert` while the overlay is mounted. On end, `useFocusReturn` (existing) moves focus to the Sheet `h1`. The Count line comes from `finalLine(totals)`: `160 of 160 formulas matched`, or the counts of the non-zero states joined with commas. `shortName` keeps the extension and cuts the middle with one `…`.
+`App.tsx` renders the page container with `inert` while `booting` (boot armed, a file raised, exactly one file in the batch). Focus: Skip on mount. On end, an effect focuses the phone cell sheet's close button when the view opened on a cell (the mismatch sample), else the Sheet `h1`. `countLine` gives "160 of 160 formulas matched", "7 of 8 formulas matched · 1 mismatched" (with ", n unverifiable" when there are any) or, with no formulas, "990 values read as stored. No formulas to check." The status bar of the screen shows the file's byte count and, while it rises, "n matched · n mismatched" from `partialTotals`.
 
-Reduced motion: `useMatchMedia("(prefers-reduced-motion: reduce)")` selects `phase = "final"` at mount, with a 2,000 ms timeout for the end. No rAF loop starts.
+Reduced motion (`useMatchMedia(REDUCED_MOTION)`): the final frame at once (every formula of the window risen, the count line shown), Continue instead of Skip, and the 2,000 ms timeout.
 
 ## Art and tokens
 
-The drive is a rounded beige box with a slot, a small light and a front bevel built from SVG paths and rects. The disk is a rounded square with a sliding metal shutter, a label rectangle, a notch and a hub. The text screen is a charcoal panel with a bezel, a title bar reading the file name, a status line, and a grid of `<text>` or monospaced spans on `font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace`. The title reads "Raising ..." and the screen carries no product name. New tokens: `--drive-body`, `--drive-shade`, `--drive-slot`, `--dos-bg`, `--dos-text`, `--dos-dim`, `--dos-bar-bg`, `--dos-bar-text`. Beige and charcoal are added to the DESIGN.md block with computed contrast ratios taken from the unit test output, as `seance-visuals` did, and `tokens.css` stays a copy of that block. The overlay is the one place where the app is not dark violet; it is a deliberate, brief exception and `design.md` (steering) gets one line saying so (task 8).
+The drive is a rounded box with a bezel, a slot, a grille, an eject mark and a light, built from SVG paths and rects. The disk is a rounded square with a chamfered corner, a label, a sliding shutter, a window and a write-protect notch. The disk label shows the file name cut after 13 characters when longer than 14. The text screen is a panel with a title bar (`A:\NAME`), a header row of column letters, a gutter of row numbers, the cells, scan lines and a status bar, in `--font-mono`.
 
-A unit test scans the new components and CSS for forbidden words (`Lotus`, `IBM`, `Microsoft`, `Symphony`), for `<image`, `url(`, `http`, `@font-face`, and for colour literals.
+No new tokens: every fill, stroke and text colour in the overlay is an existing token (see requirement 22). A unit test scanning the new components and CSS for forbidden words, `<image`, `url(`, `http`, `@font-face` and colour literals was planned and not written.
 
 ## Opt-out
 
 ```ts
-export const BOOT_KEY = "lazarus:floppy-boot";
-export function shouldPlayBoot(storage: Pick<Storage, "getItem"> | null): boolean // false only when getItem(BOOT_KEY) === "off"; a throw or null storage gives true
+export const BOOT_SETTING = "lazarus:floppy-boot";
+export function shouldPlayBoot(storage = globalThis.localStorage): boolean // false only when getItem(BOOT_SETTING) === "off"; a throw or no storage gives true
 ```
 
-`App.tsx` calls it once per summon with `window.localStorage` inside a try. Playwright: `playwright.config.ts` sets `use.storageState` with `origins: [{ origin: <baseURL>, localStorage: [{ name: "lazarus:floppy-boot", value: "off" }] }]` computed from the same `BASE_URL`/`PORT` logic the config already uses. If task 7 finds that storage state is not applied for a spec that sets its own context, a shared `test` fixture with `context.addInitScript` replaces it. The floppy spec overrides with `test.use({ storageState: { cookies: [], origins: [] } })`.
+`App.tsx` calls it in `arm(count)` once per summon: the boot is armed only when exactly one file is summoned and the setting allows it. `playwright.config.ts` sets `use.storageState` with `origins: [{ origin, localStorage: [{ name: "lazarus:floppy-boot", value: "off" }] }]`, where the origin comes from the same `BASE_URL` and `PORT` logic as the config. `e2e/seance-floppy-boot.spec.ts` overrides it with `test.use({ storageState: { cookies: [], origins: [] } })`. The app writes nothing: `purity.test.ts` flags any use of `localStorage` under `src/ui` except in `src/ui/io/boot-setting.ts`, and there it flags `setItem`, `removeItem` and `clear`.
 
-## Stakes sample
+## The stakes sample
 
-`SampleKind` gains `"stakes"`, with a `SAMPLES.stakes` entry loaded with `?url&no-inline` like the others. The first screen shows it as a third quiet sample action with one line of copy beside the mismatch line. Task 1 does the sourcing; this spec names no file, because none has been checked yet. Selection criteria are requirement 25. Where to look (leads, not findings, each to be checked for licence and for formulas before use): US federal data archives that published `.wk1`, `.wks` or `.wk3` tables in the early 1990s, such as the NOAA NGDC archive that the two Ala Wai files came from (other data sets in the same archive), EPA, USGS, CDC or Census FTP archives, and the openpreserve format corpus. `evidence.md` records for each candidate: URL, agency, licence and the exact grounds, formula count, and the decision. The chosen file is verified with the app's own pipeline (`bun run lazarus <file> --verify`) and its counts are copied to the manifest by the same means the other real files used.
+`SampleKind = "proof" | "mismatch" | "stakes"`. `SAMPLES.stakes = { name: "HIST01Z1.WK1", url }`, imported with `?url&no-inline` from `fixtures/omb-deficits-1993/HIST01Z1.WK1`. The first screen shows it as a third quiet button ("Open a 1993 budget disk", meta "HIST01Z1.WK1 · U.S. deficits 1789-1993") and `stakesSampleLine` names the source and the year.
 
-## Unit tests
+The file is OMB Table 1.1, receipts, outlays and deficits 1789 to 1993, from the February 1993 federal budget diskette (archive.org item ECONPL_ZIP, public domain under 17 U.S.C. 105). It has 990 cells and no formulas. `evidence.md` records the candidates, why none with formulas qualified, and the decision. The app says what it has: the Sheet view shows "No formulas" with the values read as stored, and the boot ends on "990 values read as stored. No formulas to check."
 
-- `boot-plan`: phases total below 3,900; `finalLine` for 160/0/0, 7/1/0, 3/0/1, 0 formulas; `shortName` keeps the extension and caps the length.
-- `boot-window`: for `m21tab.wk3` the window holds V44; for `KSBASE.WK1` it starts at the first formula; with no mismatch and a formula near the top-left the context rows are clamped to the used range; the size caps of requirement 9; a pure function of its inputs (deep-equal twice; inputs frozen).
-- Stored values: every formula cell of the window shows `formatValue(cached)`, checked on a sheet whose recalculated value differs from the cached one (the m21 V44), so the screen can never show the recalculated number.
-- `boot-setting`: `off` skips; missing, `on`, `OFF`, a throwing storage and `null` play.
-- `useBoot` pure core (`phaseAt`, skip, escape, reduced motion final frame, 2,000 ms auto end, cancel on unmount).
-- `boot-overlay.test.tsx` (markup): dialog role and name, Skip as the first focusable element, art `aria-hidden`, the status text empty before Count, "Continue" under reduced motion, no forbidden word, no colour literal.
-- Sweep: with no duration the schedule is byte-equal to the current one (the existing tests pass unchanged); with 2,000 ms it ends by 2,000 and shows at most one step per 50 ms.
+## Unit tests (built)
 
-## e2e (`e2e/seance-floppy-boot.spec.ts`)
+`tests/unit/ui/model/boot.test.ts`:
 
-1. KSBASE.WK1 with the opt-out cleared: the dialog appears; the elapsed time from the dialog appearing to it disappearing is under 4,000 ms; the final status line says "160 of 160 formulas matched"; the Sheet view then shows 160, 0, 0; focus is on the `h1`; no replay after a tab switch.
-2. m21tab.wk3 through "Open a real mismatch": the text screen holds the stored 0.012281069011234387 (read from the screen text), V44 ends red, the line reads 7 matched, 1 mismatched.
-3. Skip with the mouse, Skip with Enter, and Escape each end it at once (the dialog is gone within one animation frame), with the totals final.
-4. `emulateMedia({ reducedMotion: "reduce" })`: one static frame, `document.getAnimations()` empty, "Continue" button, auto end after about 2 s.
-5. A batch of two files and a DBF file: no boot.
-6. The stakes sample button is on the first screen, loads and verifies with the measured counts; the manifest and `LICENSE.txt` are read by the unit tests, not here.
-7. axe at 1440 and 390 with the overlay shown, no console message of type error or warning, no `pageerror`, no request other than static GETs. Screenshots `floppy-boot-1440.png` and `floppy-boot-390.png`.
+- the phases total under 4,000 ms and change at 700, 1,200, 3,000 and 3,900 ms; `risenAt` is 0 before the Rise phase, never decreases, and is 160 at its end;
+- the window of `m21tab.wk3` holds V44 with the stored text `0.012281069011234387` and status mismatched; the window of KSBASE starts at the top left with ranked formulas; the window of the budget file has no ranks and its title label spans four columns;
+- `countLine` for KSBASE, m21 and the budget file.
+
+Not written: `boot-setting`, the pure `useBoot` core, `BootOverlay` and `FloppyDrive` markup tests, the forbidden-word and colour-literal scan, the `SAMPLES.stakes` and `SummonView` tests, and `app-state`/`sweep` tests for boot state (the state lives in `App.tsx` and `sweep.ts` was not changed). `purity.test.ts` covers the setting file's `localStorage` use.
+
+## e2e (`e2e/seance-floppy-boot.spec.ts`, built)
+
+1. 1440, KSBASE.WK1 with the opt-out cleared: the dialog is labelled "Raising KSBASE.WK1", Skip is focused, the page is `inert`, the art is `aria-hidden`; the elapsed time from the dialog appearing to it going is under 4,000 ms (measured with a `MutationObserver` on the page's clock); the status line reads "160 of 160 formulas matched"; then the `h1` is focused and the totals say 160, 0, 0; no unlit sweep cell remains. Screenshots `boot-rise-1440.png` and `boot-count-1440.png`.
+2. 1440, "Open a real mismatch" under reduced motion: one risen mismatched cell and seven matched, the line "7 of 8 formulas matched · 1 mismatched", axe with no serious or critical finding.
+3. Skip and Escape each end the boot within 300 ms, with the heading (or V44's drawer) holding focus.
+4. Reduced motion on KSBASE: the count line at once, Continue focused, no running animation of non-zero duration, Continue ends it. Screenshot `boot-reduced-1440.png`.
+5. The opt-out key set in `localStorage` turns the boot off.
+6. 390, the budget diskette: the dialog fits (no sideways scroll), Skip is at least 44 px tall, the line is "990 values read as stored. No formulas to check.", then the sheet's meta line shows "OMB Table 1.1". Screenshot `boot-stakes-390.png`.
+
+Not written: a batch of two files or a DBF file playing no boot, and an axe run at 390.
+
+## Differences from the first design
+
+- One module (`model/boot.ts`) holds the plan, the window and the count line; the setting lives in `io/boot-setting.ts`. The first design had `boot-plan.ts`, `boot-window.ts` and `boot-setting.ts` under `model/`, plus a `TextScreen.tsx`; the text screen is inside `BootOverlay.tsx`.
+- Boot state is `useState` in `App.tsx`, not in the reducer, and `SheetView` takes a `quiet` prop instead of `useSweep` taking a start time and duration. `sweep.ts` and `useSweep.ts` are unchanged.
+- No new colour tokens. The first design added `--drive-*` and `--dos-*` and called the overlay a palette exception.
+- Timings are 700, 500, 1,800 and 900 ms (3,900), not 800, 700, 2,000 and 300 (3,800).
+- The window does not hold the mismatch's precedents, and a phone window is 4 columns by 9 rows.
+- The third sample is a values-only file, so there is no formula count to quote and the overlay ends on a values line.
 
 ## Decisions and alternatives
 
-- Boot and sweep share one schedule instead of two animations stacked: the rise is the sweep, so the total stays under 4 s and the cells that light up are the real ones.
 - Unverifiable cells rise grey, not red: `product.md` keeps three states, and red would say "wrong" about a cell the engine cannot judge. This is a deliberate difference from the wording "red when it does not".
-- Text screen shows stored values only: it is the "before", the grid is the "after". Showing the recalculated value there would blur what is remembered and what is raised.
-- Opt-out read from `localStorage`, never written: no storage is created by the app (`seance-visuals` forbade it), and a test can still switch the boot off.
-- No sample is named here: guessing a file and its licence from memory would break the fixtures rule (every fixture has a sourced LICENSE note). Task 1 can end with "no file qualifies" (requirement 29).
+- The text screen shows stored values only: it is the "before", the grid is the "after". Showing the recalculated value there would blur what is remembered and what is raised.
+- The opt-out is read from `localStorage` and never written: the app creates no storage (`seance-visuals` forbade it), and a test can still switch the boot off.
+- The sample is named in the spec now that a file was found and its licence checked (`evidence.md`). The first design named none, because guessing a file and its licence from memory would break the fixtures rule.
