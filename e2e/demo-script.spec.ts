@@ -90,6 +90,14 @@ test("the demo script runs on the shipped fixtures", async ({ page }) => {
   await expect(drawer(page)).toHaveAccessibleName("Cell V44");
   await expect(drawer(page).locator(".stat__value")).toHaveText([formatNumber((v44.cached as { v: number }).v), "ERR"]);
   await expect(drawer(page).locator(".drawer__cause")).toContainText("the file no longer holds C44");
+
+  // Scene 5b: approve the fix. The engine proposes restoring C44 from the remembered V44; approved,
+  // V44 turns green as Repaired while the as-found totals stay as they were.
+  const repair = drawer(page).locator(".repair");
+  await expect(repair).toContainText("Restore C44 = 14.331");
+  await repair.getByRole("button", { name: "Approve repair" }).click();
+  await expect(cell(page, "V44")).toHaveAttribute("aria-label", /Repaired$/);
+  await expect(page.locator(".totals__note--repaired")).toContainText("After repair: 7 matched, 1 repaired, 0 mismatched");
   await page.keyboard.press("Escape");
 
   // Scene 6: macros become steps to approve. Approving records a decision and changes no cell.
