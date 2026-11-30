@@ -7,12 +7,12 @@ Status as of 2026-11-30: a task is ticked when its code and its tests exist in t
 ## Sample
 
 - [x] 1a. The stakes sample. `.kiro/specs/floppy-boot/evidence.md` records the candidates and the decision. `fixtures/omb-deficits-1993/HIST01Z1.WK1`, its `LICENSE.txt` (source, agency, licence, retrieval date, redistribution, sha256) and its manifest entry (origin `real`, 990 cells, 0 formulas) exist; `tests/unit/fixtures/manifest.test.ts` and `check:pii` cover them. The requirement changed from "at least one formula" to "formulas not required, the app says there are none" because no real file with formulas and a story could be read. (Req 25 to 29)
-- [ ] 1b. `tests/unit/fixtures/stakes-sample.test.ts` (the directory, the licence fields, `SAMPLES.stakes` pointing at the file, no error diagnostic) was not written.
+- [x] 1b. `tests/unit/fixtures/stakes-sample.test.ts`: the licence fields, the manifest entry (real, 990 cells, 0 formulas), a parse with no error diagnostic, and `src/ui/io/sample.ts` pointing at the file as the third sample.
 
 ## Pure model
 
 - [x] 2a. Plan, window, count line, setting. `src/ui/model/boot.ts` (`BOOT`, `phaseAt`, `risenAt`, `bootWindow`, `countLine`) and `src/ui/io/boot-setting.ts` (`shouldPlayBoot`). `tests/unit/ui/model/boot.test.ts` covers the 3,900 ms total and the phase edges, the m21 window with the stored V44 text, the KSBASE and budget windows, and the three count lines. `purity.test.ts` allows read-only `localStorage` in `boot-setting.ts` only. (Req 3, 5, 9 to 11, 13, 14)
-- [ ] 2b. `boot-setting` unit test (`off` skips; missing, `on`, `OFF`, a throwing storage and no storage play) was not written. The window's size caps are tested only for the 8 by 12 default and one 4 by 10 call, not the 4 by 9 phone size the overlay uses.
+- [ ] 2b. `tests/unit/ui/io/boot-setting.test.ts` is written and passing (only `off` skips; missing, `on`, `OFF`, empty, `false`, a throwing storage and no storage play). Still missing: a `bootWindow` test for the 4 by 9 phone size the overlay uses (only the 8 by 12 default and one 4 by 10 call are tested).
 
 ## Clock and wiring
 
@@ -36,4 +36,4 @@ Status as of 2026-11-30: a task is ticked when its code and its tests exist in t
 - [x] 7a. The test opt-out and the spec. `playwright.config.ts` sets `localStorage["lazarus:floppy-boot"] = "off"` through `storageState` for every spec, and `e2e/seance-floppy-boot.spec.ts` clears it and runs: the KSBASE boot under 4,000 ms with focus on the `h1`, axe and the risen colours on the m21 file, Skip and Escape, reduced motion, the opt-out key, and the budget diskette at 390. (Req 1 to 7, 15 to 24; Acceptance 1 to 6)
 - [ ] 7b. Not in the spec: a batch of two files and a DBF file playing no boot (the code arms a DBF), and axe at 390 with the overlay shown.
 - [x] 8a. Steering and README. The README has a "Floppy boot" paragraph and a Settings section with the key, and quotes the budget file's measured 990 cells and 0 formulas. `tech.md` and `structure.md` list the boot files, the opt-out and the new spec evidence (updated 2026-11-30).
-- [ ] 8b. The gate was not run for this update: `bun run typecheck`, `bun run test`, `bun run build`, `CI=1 bun run e2e`, `check:manifest`, `check:pii`. The README's test counts were not re-measured here. The steering `design.md` line for the overlay was dropped, since the overlay is not a palette exception.
+- [ ] 8b. The gate passed after the last update (`bun run typecheck`, `bun run test` with 186+ files, `CI=1 bun run e2e` with 113 tests, `check:manifest`, `check:pii`). Still missing: the README's test counts (185 files, 2,107 tests) re-measured against that run, and a `bun run build` result recorded. The steering `design.md` line for the overlay was dropped, since the overlay is not a palette exception.
