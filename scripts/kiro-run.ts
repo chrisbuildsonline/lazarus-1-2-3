@@ -1,7 +1,7 @@
 // Runs kiro-cli (or a Kiro hook's command) and keeps what it printed, unedited, as a transcript in
 // docs/kiro-runs/<name>.txt: a short header written by this script (date, kiro-cli version, the
 // exact command), then stdout and stderr byte for byte, then the exit code.
-//   bun scripts/kiro-run.ts chat <name> <trust-tools> "<prompt>"
+//   bun scripts/kiro-run.ts chat <name> <trust-tools> "<prompt>"   (KIRO_AGENT=<agent> adds --agent)
 //   bun scripts/kiro-run.ts hook <name> .kiro/hooks/<file>.kiro.hook
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -16,8 +16,9 @@ const version = spawnSync("kiro-cli", ["--version"], { encoding: "utf8" }).stdou
 let command: string[];
 let header: string[];
 if (mode === "chat") {
-  command = ["kiro-cli", "chat", "--no-interactive", `--trust-tools=${arg}`, prompt!];
-  header = [`kiro-cli chat run, ${new Date().toISOString()}`, `version: ${version}`, `cwd: repo root`, `command: kiro-cli chat --no-interactive --trust-tools=${arg} <prompt>`, "prompt:", prompt!];
+  const agent = process.env.KIRO_AGENT ? ["--agent", process.env.KIRO_AGENT] : [];
+  command = ["kiro-cli", "chat", "--no-interactive", ...agent, `--trust-tools=${arg}`, prompt!];
+  header = [`kiro-cli chat run, ${new Date().toISOString()}`, `version: ${version}`, `cwd: repo root`, `command: kiro-cli chat --no-interactive ${agent.join(" ")}${agent.length ? " " : ""}--trust-tools=${arg} <prompt>`, "prompt:", prompt!];
 } else {
   const hook = JSON.parse(readFileSync(arg, "utf8")) as { name: string; when: { type: string; patterns: string[] }; then: { type: string; command: string } };
   command = ["bash", "-c", hook.then.command];

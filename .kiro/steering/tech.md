@@ -81,3 +81,7 @@ Test types:
 - Parsers are pure functions over `Uint8Array`/`DataView`, little-endian, bounds-checked. They return results with diagnostics instead of throwing on malformed input.
 - Numeric comparison tolerance lives in one place in `src/verify` and is documented in the report.
 - Prefer small modules and explicit types. No `any` without a comment saying why.
+
+## Agent
+
+The custom agent `lazarus` (`.kiro/agents/lazarus.json`) checks parser and engine work against the real fixtures. It has the lotus-oracle MCP server, loads the product, tech, structure, ai-boundaries and lotus-format steering files, and runs two hooks: on agentSpawn it runs `bun run lazarus fixtures --verify` so the session starts with the current verified counts, and after every `fs_write` it runs `bun run check:manifest`. Start it with `kiro-cli chat --agent lazarus`.

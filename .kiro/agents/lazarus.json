@@ -1,0 +1,34 @@
+{
+  "name": "lazarus",
+  "description": "Checks Lotus 1-2-3 parser and engine work against the real fixtures.",
+  "prompt": "You check Lotus 1-2-3 parser and verification-engine work against the fixtures in fixtures/. Use the lotus-oracle tools and the counts from the session start. The model never computes, rounds or changes a number from a file (ai-boundaries.md). Numbers come from the parser and the engine only.",
+  "mcpServers": {
+    "lotus-oracle": {
+      "command": "bun",
+      "args": ["mcp/lotus-oracle/server.ts"],
+      "env": {}
+    }
+  },
+  "tools": ["fs_read", "fs_write", "execute_bash", "@lotus-oracle"],
+  "allowedTools": ["fs_read", "@lotus-oracle"],
+  "resources": [
+    "file://.kiro/steering/product.md",
+    "file://.kiro/steering/tech.md",
+    "file://.kiro/steering/structure.md",
+    "file://.kiro/steering/ai-boundaries.md",
+    "file://.kiro/steering/lotus-format.md"
+  ],
+  "hooks": {
+    "agentSpawn": [
+      {
+        "command": "bun run lazarus fixtures --verify"
+      }
+    ],
+    "postToolUse": [
+      {
+        "matcher": "fs_write",
+        "command": "bun run check:manifest"
+      }
+    ]
+  }
+}
