@@ -3337,3 +3337,8 @@ pre {
 .topbar__download:hover {
   background: var(--surface-sunken);
 }
+
+.macros__sample {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+}

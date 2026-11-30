@@ -13,6 +13,8 @@ import { STEP_PANEL } from "./StepTabs.tsx";
 export type Decide = (id: string, decision: "approve" | "reject") => void;
 
 export type MacrosViewProps = {
+  /** An empty queue offers the bundled file that has macros (F22: so the queue is one click away). */
+  onMacroSample?: () => void;
   queue: MacroQueue;
   /** The item shown in the detail; the first item when null. */
   selectedId: string | null;
@@ -221,6 +223,11 @@ export function MacrosView(p: MacrosViewProps) {
             <div className="macros__empty">
               <p>{COPY.macroEmpty}</p>
               {notRead && <p className="is-muted">{COPY.macroEmptyWk3}</p>}
+              {p.onMacroSample && (
+                <button type="button" className="btn-text macros__sample" onClick={p.onMacroSample}>
+                  {COPY.macroSample}
+                </button>
+              )}
             </div>
           ) : (
             <>
@@ -287,6 +294,7 @@ export function MacrosStep(props: {
   narrow: boolean;
   format: string;
   noteLines: readonly string[];
+  onMacroSample?: () => void;
   lineCounts: Readonly<Record<string, number>>;
   steps?: ReactNode;
   titleRef?: (el: HTMLHeadingElement | null) => void;
@@ -313,6 +321,7 @@ export function MacrosStep(props: {
       selectedId={item?.id ?? null}
       explainState={explainState}
       noteLines={props.noteLines}
+      onMacroSample={props.onMacroSample}
       narrow={props.narrow}
       open={open}
       format={props.format}

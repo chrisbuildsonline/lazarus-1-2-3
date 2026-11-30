@@ -6,15 +6,18 @@
 import ksbaseUrl from "../../../fixtures/ksbase/KSBASE.WK1?url&no-inline";
 import m21Url from "../../../fixtures/noaa-ala-wai-m21/m21tab.wk3?url&no-inline";
 import ombUrl from "../../../fixtures/omb-deficits-1993/HIST01Z1.WK1?url&no-inline";
+import macrosUrl from "../../../fixtures/macros/macros.wk1?url&no-inline";
 import type { SummonOpen } from "../model/app-state.ts";
 
-export type SampleKind = "proof" | "mismatch" | "stakes";
+export type SampleKind = "proof" | "mismatch" | "stakes" | "macros";
 
 export const SAMPLES: Record<SampleKind, { name: string; url: string; open?: SummonOpen }> = {
   proof: { name: "KSBASE.WK1", url: ksbaseUrl },
   mismatch: { name: "m21tab.wk3", url: m21Url, open: { filter: "mismatched", cell: "V44" } },
   // The stakes sample (floppy-boot 25 to 27): OMB Table 1.1, from the February 1993 budget diskette.
   stakes: { name: "HIST01Z1.WK1", url: ombUrl },
+  // A synthetic file with two named macros, an unnamed block and an unknown opcode (README "Macros").
+  macros: { name: "macros.wk1", url: macrosUrl },
 };
 
 export const SAMPLE_NAME = SAMPLES.proof.name;

@@ -29,3 +29,26 @@ test("the unsupported-file panel is a polite live region", async ({ page }) => {
   await chooser.setFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
   await expect(page.getByRole("status").filter({ hasText: "This is not a Lotus or dBase file this version can read." })).toBeVisible();
 });
+
+test("an empty Macros step offers the sample with macros, which opens on its queue", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Summon the sample" }).click();
+  await page.getByRole("tab", { name: /^Macros/ }).click();
+  await expect(page.getByText("No macros in this file.")).toBeVisible();
+  await page.getByRole("button", { name: "Open a sample with macros" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Macros" })).toBeVisible();
+  await expect(page.locator(".macros__status")).toHaveText("4 waiting");
+  await expect(page).toHaveTitle("Macros · macros.wk1 · Lazarus 1-2-3");
+});
+
+test("a worksheet saved as values only reads as stored, like a table: no status filters", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Open a 1993 budget disk/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "HIST01Z1.WK1" })).toBeVisible();
+  await expect(page.locator(".totals")).toContainText("No formulas");
+  await expect(page.locator(".totals")).toContainText("990 values shown as read");
+  await expect(page.getByRole("tab", { name: /^Matched/ })).toHaveCount(0);
+  await page.screenshot({ path: "e2e/screenshots/budget-1440.png" });
+});

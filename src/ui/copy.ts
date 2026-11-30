@@ -86,6 +86,8 @@ export const COPY = {
   raised: "Raised (recalculated)",
   aiLine: "The model only explains. It never reads or changes a number.",
   macroEmpty: "No macros in this file.",
+  macroSample: "Open a sample with macros",
+  macrosSampleLine: "Sample: macros.wk1, a synthetic file with two named macros, an unnamed block and an unknown opcode",
   reportTitle: "Resurrected",
   reportTitleDisagreements: (n: number | string) => `Raised, with ${n} disagreements`,
   downloadXlsx: "Download XLSX",

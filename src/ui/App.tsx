@@ -26,7 +26,7 @@ import { emptyLog, type RepairAction } from "../verify/repair.ts";
 
 const UNFINISHED = new Set(["queued", "reading", "checking"]);
 
-const SAMPLE_LINE: Record<SampleKind, string> = { proof: COPY.sampleLine, mismatch: COPY.mismatchSampleLine, stakes: COPY.stakesSampleLine };
+const SAMPLE_LINE: Record<SampleKind, string> = { proof: COPY.sampleLine, mismatch: COPY.mismatchSampleLine, stakes: COPY.stakesSampleLine, macros: COPY.macrosSampleLine };
 
 const copyText =(text: string) => void navigator.clipboard?.writeText(text);
 
@@ -121,8 +121,10 @@ export function App() {
         const sample = await loadSample(kind);
         const { name, open } = SAMPLES[kind];
         setFromSample(kind);
-        arm(1);
+        arm(kind === "macros" ? 0 : 1);
         await summon([{ path: name, name, size: sample.size, file: sample }], [], open);
+        // The macro sample opens on its queue.
+        if (kind === "macros") dispatch({ type: "setStep", step: "macros" });
       } catch (e) {
         dispatch({ type: "toast", kind: "error", text: e instanceof Error ? e.message : String(e) });
       }
@@ -214,6 +216,7 @@ export function App() {
         narrow={narrow}
         format={file.format}
         noteLines={file.macroNotes}
+        onMacroSample={file.name === SAMPLES.macros.name ? undefined : () => void summonSample("macros")}
         lineCounts={Object.fromEntries(file.macros.map((m) => [m.id, m.lines.length]))}
         steps={phone ? steps : undefined}
         titleRef={titleRef}

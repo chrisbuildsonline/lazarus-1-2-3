@@ -104,7 +104,8 @@ export function SheetView(p: SheetViewProps) {
   const sheetCount = file.sheets.length > 1 ? [COPY.sheetCount(formatNumber(file.sheets.length))] : [];
   const meta = [file.format.toUpperCase(), ...sheetCount, `${formatNumber(formulas)} formulas`, `${formatNumber(file.byteLength)} bytes`].join(" · ");
   // A DBF sheet has no formulas: its values are shown as read (header row included).
-  const asRead = file.format === "dbf" ? current.sheet.cells.length : undefined;
+  // A worksheet saved as values only (the 1993 budget table) reads the same way.
+  const asRead = file.format === "dbf" || engine.formulas === 0 ? current.sheet.cells.length : undefined;
   // A DBF has no formulas: no status filters, and the grid on every screen size (it scrolls in its box).
   const filters = asRead === undefined ? <Filters counts={counts} value={filter} onChange={p.onFilter} /> : null;
   const statusList = phone && asRead === undefined;
