@@ -28,10 +28,19 @@ test("1440: the sample boots from the floppy, ends on the count, and hands the f
   const errors = watch(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
+  // The page's own clock times the boot, from the dialog's first frame to its last.
+  await page.evaluate(() => {
+    const w = window as unknown as { boot: { shown: number; hidden: number } };
+    w.boot = { shown: 0, hidden: 0 };
+    new MutationObserver(() => {
+      const on = document.querySelector(".boot") !== null;
+      if (on && !w.boot.shown) w.boot.shown = performance.now();
+      if (!on && w.boot.shown && !w.boot.hidden) w.boot.hidden = performance.now();
+    }).observe(document.body, { childList: true, subtree: true });
+  });
   await page.getByRole("button", { name: "Summon the sample" }).click();
   const boot = dialog(page, "KSBASE.WK1");
   await expect(boot).toBeVisible();
-  const shown = Date.now();
   await expect(boot.getByRole("button", { name: "Skip" })).toBeFocused();
   await expect(page.locator(".page")).toHaveAttribute("inert", "");
   await expect(boot.locator(".floppy")).toHaveAttribute("aria-hidden", "true");
@@ -42,7 +51,8 @@ test("1440: the sample boots from the floppy, ends on the count, and hands the f
   await expect(boot.getByRole("status")).toHaveText("160 of 160 formulas matched");
   await page.screenshot({ path: "e2e/screenshots/boot-count-1440.png" });
   await expect(boot).toBeHidden({ timeout: 4000 });
-  expect(Date.now() - shown).toBeLessThan(4500);
+  const { shown, hidden } = await page.evaluate(() => (window as unknown as { boot: { shown: number; hidden: number } }).boot);
+  expect(hidden - shown).toBeLessThan(4000);
   await expect(page.getByRole("heading", { level: 1, name: "KSBASE.WK1" })).toBeFocused();
   await expect(page.locator(".page")).not.toHaveAttribute("inert", "");
   // The sheet opens in its final state: the boot took the sweep's place.
@@ -111,7 +121,7 @@ test("390: the 1993 budget diskette boots, fits the phone and says it has no for
   const errors = watch(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: /Open a 1993 budget diskette/ }).click();
+  await page.getByRole("button", { name: /Open a 1993 budget disk/ }).click();
   const boot = dialog(page, "HIST01Z1.WK1");
   await expect(boot).toBeVisible();
   const skip = boot.getByRole("button", { name: "Skip" });

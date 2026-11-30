@@ -83,14 +83,15 @@ test("a whole session makes only static GETs, stores nothing, and the CSP blocks
   expect(samples).toHaveLength(1);
 
   const stores = await page.evaluate(async () => ({
-    local: localStorage.length,
+    local: Object.entries(localStorage),
     session: sessionStorage.length,
     cookie: document.cookie,
     caches: await caches.keys(),
     indexedDB: (await indexedDB.databases()).map((d) => d.name),
     serviceWorkers: (await navigator.serviceWorker.getRegistrations()).length,
   }));
-  expect(stores).toEqual({ local: 0, session: 0, cookie: "", caches: [], indexedDB: [], serviceWorkers: 0 });
+  // The one entry is the suite's own boot opt-out (playwright.config.ts), unchanged: the app only reads it.
+  expect(stores).toEqual({ local: [["lazarus:floppy-boot", "off"]], session: 0, cookie: "", caches: [], indexedDB: [], serviceWorkers: 0 });
   expect(await page.context().cookies()).toEqual([]);
   expect(page.context().serviceWorkers()).toEqual([]);
 });

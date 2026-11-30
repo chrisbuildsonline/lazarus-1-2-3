@@ -381,7 +381,7 @@ pre {
 .summon {
   max-width: 640px;
   margin: 0 auto;
-  padding-top: var(--space-14);
+  padding-top: var(--space-10);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2751,7 +2751,7 @@ pre {
 }
 
 /* A long remembered value (m21tab V44 has 17 digits) steps down a size, so the drawer's repair is higher up. */
-.drawer .stat__value--long {
+.drawer--panel .stat__value--long {
   font: var(--text-title);
   overflow-wrap: anywhere;
 }
@@ -3138,9 +3138,10 @@ pre {
 /* The two real-file samples under the pill: the NOAA mismatch and the 1993 budget diskette. */
 .summon__samples {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-3);
+  width: max-content;
+  max-width: calc(100vw - var(--space-10));
   margin-top: calc(var(--space-5) * -1);
 }
 
@@ -3156,10 +3157,55 @@ pre {
   box-shadow: var(--shadow-primary);
 }
 
+/* Phone: the two samples side by side as compact cards, so the privacy line keeps its place above the pill. */
 @media (max-width: 640px) {
   .summon__samples {
-    flex-direction: column;
-    align-items: stretch;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-2);
+    width: 100%;
+    max-width: none;
     margin-top: 0;
   }
+
+  .summon__samples .summon__mismatch {
+    align-items: flex-start;
+    padding: var(--space-3);
+    border-radius: var(--radius-lg);
+  }
+
+  /* The source facts wait for the Sheet view's sample line, so each card is its title. */
+  .summon__samples .summon__mismatch-arrow,
+  .summon__samples .summon__mismatch-meta {
+    display: none;
+  }
+
+  .summon__samples .summon__mismatch-mark {
+    height: 24px;
+  }
+
+}
+
+/* Columns scrolled out of view on the left: a chip over the column letters names them and brings them back. */
+.grid__more {
+  position: absolute;
+  top: var(--space-1);
+  left: calc(48px + var(--space-2));
+  z-index: calc(var(--z-sticky) + 1);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 24px;
+  padding: 0 var(--space-2) 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font: var(--text-label);
+  letter-spacing: var(--tracking-label);
+  box-shadow: var(--shadow-surface);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.grid__more:hover {
+  background: var(--surface-sunken);
 }

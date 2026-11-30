@@ -201,6 +201,8 @@ export function App() {
     title.current = el;
   };
   if (file && selected && queue && macros) {
+    // The workbook download stays in reach on the Macros step too (F22).
+    primary = downloadButton("xlsx", COPY.downloadXlsx, "btn-primary primary-sticky");
     body = (
       <MacrosStep
         key={selected.id}

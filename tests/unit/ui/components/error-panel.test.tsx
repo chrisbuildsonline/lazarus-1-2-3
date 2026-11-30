@@ -47,6 +47,8 @@ describe("ErrorPanel unsupported", () => {
     for (const ext of [".wk1", ".wks", ".wk3", ".dbf"]) expect(html).toContain(`>${ext}<`);
     expect(html).not.toMatch(DANGER);
     expect(html).not.toContain('role="alert"');
+    // Calm, but announced: a polite live region (F22).
+    expect(html).toMatch(/^<section[^>]*role="status"/);
   });
 });
 

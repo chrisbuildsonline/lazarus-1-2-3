@@ -18,7 +18,7 @@ export function ErrorPanel({ kind, reason, lines, onCopy }: ErrorPanelProps) {
   if (kind === "skipped") {
     const [title, ...rest] = lines;
     return (
-      <section className="surface panel">
+      <section className="surface panel" role="status">
         <h2 className="panel__title">{title}</h2>
         {rest.map((l) => (
           <p key={l} className="panel__reason">
@@ -30,7 +30,7 @@ export function ErrorPanel({ kind, reason, lines, onCopy }: ErrorPanelProps) {
   }
   if (kind === "unsupported") {
     return (
-      <section className="surface panel">
+      <section className="surface panel" role="status">
         <h2 className="panel__title">{COPY.unsupportedTitle}</h2>
         <p className="panel__reason">
           {COPY.acceptedExtensions}:{" "}

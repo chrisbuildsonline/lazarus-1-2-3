@@ -189,8 +189,27 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
   const sweepAttrs = sweep && { "data-sweep": sweeping ? "running" : "done", "data-lit": sweep.lit };
   const x = (col: number) => `translateX(${LAYOUT.rowHeaderWidth + col * LAYOUT.colWidth}px)`;
 
+  // Columns scrolled out of view on the left (the grid opens on the formulas): a chip names them and
+  // brings them back, so no column is hidden without a word (F22).
+  const firstShown = Math.ceil(scroll.left / LAYOUT.colWidth);
+  const hidden = firstShown > 0 ? (firstShown === 1 ? columnLetters(0) : `${columnLetters(0)}–${columnLetters(firstShown - 1)}`) : null;
+  const showLeft = () => {
+    const el = ref.current;
+    if (!el) return;
+    el.scrollLeft = 0;
+    setScroll({ top: el.scrollTop, left: 0 });
+  };
+
   return (
     <div className="grid-frame">
+      {hidden && (
+        <button type="button" className="grid__more" aria-label={COPY.columnsLeft(hidden)} onClick={showLeft}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
+          {hidden}
+        </button>
+      )}
       <div
         ref={ref}
         className={fresh ? "grid is-fresh" : "grid"}
