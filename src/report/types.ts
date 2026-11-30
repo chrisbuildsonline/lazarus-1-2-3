@@ -1,4 +1,5 @@
 // The provenance report model (design "Report model"). Values reuse the verify Value type.
+import type { ReportRepairs } from "../verify/repair.ts";
 import type { InputRow, Reason, ReasonCode, SheetVerification, Status, Tolerance, Totals, Value } from "../verify/index.ts";
 
 export type ReportSheetInput = {
@@ -26,6 +27,8 @@ export type ReportMacroItem = {
   cells: string[];
 };
 
+export type { ReportRepairItem, ReportRepairs } from "../verify/repair.ts";
+
 export type ReportInput = {
   /** May include a path; buildReport keeps the base name. */
   fileName: string;
@@ -35,6 +38,8 @@ export type ReportInput = {
   toolVersion: string;
   /** Additive: missing or empty leaves the report as it was. */
   macros?: ReportMacroItem[];
+  /** Additive: only when the person decided on a repair. Totals and rows stay as found. */
+  repairs?: ReportRepairs;
 } & ({ verification: SheetVerification } | { format: SheetVerification["format"]; sheets: ReportSheetInput[] });
 
 export type ReportSheet = {
@@ -78,4 +83,6 @@ export type ProvenanceReport = {
   rows: ReportRow[];
   /** Only when the input has at least one item. */
   macros?: ReportMacroItem[];
+  /** Only when the person decided on a repair. */
+  repairs?: ReportRepairs;
 };

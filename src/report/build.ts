@@ -52,6 +52,7 @@ export function buildReport(input: ReportInput): ProvenanceReport {
     unknownOpcodes: unknownOpcodes(rows),
     rows,
     ...(input.macros && input.macros.length > 0 ? { macros: input.macros.map(macroItem) } : {}),
+    ...(input.repairs && input.repairs.events.length > 0 ? { repairs: structuredClone(input.repairs) } : {}),
   };
 }
 

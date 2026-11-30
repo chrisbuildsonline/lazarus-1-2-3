@@ -29,6 +29,8 @@ export type CellResult = {
   /** Mismatched only: the first 20 direct precedents. */
   inputs?: InputRow[];
   inputsOmitted?: number;
+  /** Never set by the engine: the app's copy of a cell the person repaired (src/ui/model/repairs.ts). */
+  repaired?: { input: string; value: number; at: string };
 };
 
 const MAX_INPUTS = 20;

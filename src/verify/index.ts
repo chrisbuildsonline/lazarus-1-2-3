@@ -9,6 +9,7 @@ export { sumTotals, type SheetVerification, type Totals } from "./report.ts";
 export { TOLERANCE, type Tolerance } from "./tolerance.ts";
 export type { Reason, ReasonCode, Value } from "./value.ts";
 export { verifyWorkbook, verifyWorkbookBytes, type VerifyWorkbookResult } from "./workbook.ts";
+export { proposeRepair, type RepairProposal } from "./repair.ts";
 
 export type VerifyBytesResult = { diagnostics: Diagnostic[]; verification: SheetVerification };
 

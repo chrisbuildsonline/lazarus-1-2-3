@@ -4,12 +4,13 @@
 // checked by recalculating the formula with the input restored. Anything else gets no proposal.
 // The sheet passed in is only read; the restored input lives in a copy.
 import { decodeRpn, printLotus, type Expr } from "../formula/index.ts";
-import { a1, cellKey, getCell, parseA1, type Sheet } from "../parser/index.ts";
+import { a1, cellKey, cellsInRowMajorOrder, getCell, parseA1, type Sheet } from "../parser/index.ts";
 import { classify, type CellResult } from "./classify.ts";
 import { evaluate } from "./evaluate.ts";
 import { filterRange } from "./graph.ts";
 import { dialectOf, recalcSheet, sheetContext } from "./recalc.ts";
-import type { Reason } from "./value.ts";
+import type { Totals } from "./report.ts";
+import { valueFromDouble, type Reason } from "./value.ts";
 
 export type RepairProposal = {
   /** The mismatched formula cell. */
@@ -68,7 +69,8 @@ export function proposeRepair(sheet: Sheet, result: CellResult): RepairProposal 
   const ast = decodeRpn(cell.rpn, { col: cell.col, row: cell.row, sheet: sheet.sheetIndex }, dialectOf(sheet)).ast;
   if (!ast || reads(ast, target) !== 1) return null;
 
-  const ctx = sheetContext(sheet, recalcSheet(sheet));
+  const asFound = recalcSheet(sheet);
+  const ctx = sheetContext(sheet, asFound);
   const remembered = result.cached.v;
   let want = remembered;
   let solve = result.address;
@@ -109,10 +111,18 @@ export function proposeRepair(sheet: Sheet, result: CellResult): RepairProposal 
 
   const key = cellKey(target.col, target.row);
   const restored: Sheet = { ...sheet, cells: new Map(sheet.cells).set(key, { kind: "number", col: target.col, row: target.row, value: want }) };
-  const after = recalcSheet(restored).get(cellKey(result.col, result.row))?.outcome;
+  const recalculated = recalcSheet(restored);
+  const after = recalculated.get(cellKey(result.col, result.row))?.outcome;
   if (!after?.ok || after.v.t !== "num") return null;
   const check = classify(result.cached, after);
   if (check.status !== "matched") return null;
+  // The restored input must not change the standing of any other formula on the sheet.
+  for (const c of cellsInRowMajorOrder(sheet)) {
+    if (c.kind !== "formula" || (c.col === result.col && c.row === result.row)) continue;
+    const k = cellKey(c.col, c.row);
+    const cached = valueFromDouble(c.cached);
+    if (classify(cached, asFound.get(k)!.outcome).status !== classify(cached, recalculated.get(k)!.outcome).status) return null;
+  }
 
   const neighbours = [...sheet.cells.values()]
     .filter((c) => c.col === target.col && c.row !== target.row && (c.kind === "number" || c.kind === "integer"))
@@ -133,3 +143,76 @@ export function proposeRepair(sheet: Sheet, result: CellResult): RepairProposal 
     neighbours,
   };
 }
+
+// ---------------------------------------------------------------------------------------------
+// The person's decisions: an append-only log, folded into a state per repair. The caller passes the
+// time; nothing here reads a clock. A decision that changes nothing returns the same log.
+
+export type RepairAction = "approve" | "reject" | "undo";
+/** `id` is the sheet name, "!" and the repaired cell, e.g. "A!V44". */
+export type RepairEvent = { id: string; action: RepairAction; at: string };
+export type RepairLog = { events: readonly RepairEvent[] };
+export type RepairState = "proposed" | "approved" | "rejected";
+
+export const emptyLog: RepairLog = { events: [] };
+
+export function repairState(log: RepairLog, id: string): RepairState {
+  const states: RepairState[] = ["proposed"];
+  for (const e of log.events) {
+    if (e.id !== id) continue;
+    if (e.action !== "undo") states.push(e.action === "approve" ? "approved" : "rejected");
+    else if (states.length > 1) states.pop();
+  }
+  return states.at(-1)!;
+}
+
+/** The time of the decision in force, null while the repair is only proposed. */
+export function decidedAt(log: RepairLog, id: string): string | null {
+  const live: RepairEvent[] = [];
+  for (const e of log.events) {
+    if (e.id !== id) continue;
+    if (e.action === "undo") live.pop();
+    else live.push(e);
+  }
+  return live.at(-1)?.at ?? null;
+}
+
+const decide = (log: RepairLog, id: string, action: "approve" | "reject", at: string): RepairLog =>
+  repairState(log, id) === (action === "approve" ? "approved" : "rejected") ? log : { events: [...log.events, { id, action, at }] };
+
+export const approveRepair = (log: RepairLog, id: string, at: string) => decide(log, id, "approve", at);
+export const rejectRepair = (log: RepairLog, id: string, at: string) => decide(log, id, "reject", at);
+/** Takes back the decision in force for this repair; nothing to take back returns the same log. */
+export const undoRepair = (log: RepairLog, id: string, at: string): RepairLog => (repairState(log, id) === "proposed" ? log : { events: [...log.events, { id, action: "undo", at }] });
+
+/** The counts after the approved repairs. A repaired cell is counted as repaired, never as matched. */
+export function afterRepairTotals(totals: Totals, approved: number): { formulas: number; matched: number; repaired: number; mismatched: number; unverifiable: number } {
+  return { formulas: totals.formulas, matched: totals.matched, repaired: approved, mismatched: totals.mismatched - approved, unverifiable: totals.unverifiable };
+}
+
+// ---------------------------------------------------------------------------------------------
+// How the provenance report lists the decided repairs (src/report/types.ts re-exports these).
+
+/** A repair the person decided on (approve-fix): the engine's proposal and the decision in force. */
+export type ReportRepairItem = {
+  id: string;
+  sheet: string;
+  cell: string;
+  input: string;
+  value: number;
+  solve: string;
+  arithmetic: string;
+  remembered: number;
+  recheck: number;
+  neighbours: { address: string; value: number }[];
+  state: RepairState;
+  decidedAt: string | null;
+};
+
+/** Every decided repair, the decisions in order (the audit log), and the counts after the approved ones. */
+export type ReportRepairs = {
+  items: ReportRepairItem[];
+  events: { id: string; action: RepairAction; at: string }[];
+  after: { formulas: number; matched: number; repaired: number; mismatched: number; unverifiable: number };
+};
+

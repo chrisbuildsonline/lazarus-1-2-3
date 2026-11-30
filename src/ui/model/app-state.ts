@@ -2,6 +2,7 @@
 // without timers; actions of an older batch are ignored by their batchId.
 import { approve, buildQueue, reject, setExplanation, undo, type Explanation, type MacroQueue } from "../../macro/index.ts";
 import type { RaisedFile } from "../../workers/verify-protocol.ts";
+import { approveRepair, emptyLog, rejectRepair, undoRepair, type RepairAction, type RepairLog } from "../../verify/repair.ts";
 import { COPY } from "../copy.ts";
 import type { FileItem, Phase } from "./batch-rows.ts";
 import { classifyRaised } from "./classify-file.ts";
@@ -46,6 +47,8 @@ export type AppState = {
   queues: Record<number, MacroQueue>;
   /** The queue option to focus after a decision or undo; the view clears it with focusDone. */
   lastFocus: string | null;
+  /** One repair log per raised file, by file id (approve-fix); decisions last until the page closes. */
+  repairs: Record<number, RepairLog>;
 };
 
 export type SummonOpen = { filter: Filter; cell: string };
@@ -72,7 +75,9 @@ export type AppAction =
   | { type: "undo" }
   /** A late answer for another file or an older batch is dropped by the fileId and batchId checks. */
   | { type: "explained"; batchId: number; fileId: number; itemId: string; explanation: Explanation }
-  | { type: "focusDone" };
+  | { type: "focusDone" }
+  /** A decision on the engine's repair for one cell of the selected file. */
+  | { type: "repair"; sheet: number; cell: string; action: RepairAction; at: string };
 
 export const initialState: AppState = {
   view: "summon",
@@ -89,6 +94,7 @@ export const initialState: AppState = {
   step: "sheet",
   queues: {},
   lastFocus: null,
+  repairs: {},
 };
 
 const UNFINISHED: readonly Phase[] = ["queued", "reading", "checking"];
@@ -189,5 +195,14 @@ export function appReducer(s: AppState, a: AppAction): AppState {
     }
     case "focusDone":
       return s.lastFocus === null ? s : { ...s, lastFocus: null };
+    case "repair": {
+      const id = s.selectedId;
+      const sheet = s.items.find((i) => i.id === id)?.raised?.sheets[a.sheet];
+      if (id === null || !sheet?.repairs?.some((r) => r.cell === a.cell)) return s;
+      const log = s.repairs[id] ?? emptyLog;
+      const key = `${sheet.name}!${a.cell}`;
+      const next = a.action === "approve" ? approveRepair(log, key, a.at) : a.action === "reject" ? rejectRepair(log, key, a.at) : undoRepair(log, key, a.at);
+      return next === log ? s : { ...s, repairs: { ...s.repairs, [id]: next } };
+    }
   }
 }

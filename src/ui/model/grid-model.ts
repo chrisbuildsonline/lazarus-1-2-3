@@ -14,6 +14,10 @@ export type DisplayCell = {
   status: Status | null;
   /** Formula cells only: the file stored no value (a cached NaN). */
   noStoredValue?: true;
+  /** Formula cells only: matches after a repair the person approved (shown green, never as Matched). */
+  repaired?: true;
+  /** An input the person restored by approving a repair; the file as found had no value here. */
+  restored?: true;
 };
 
 export type GridModel = {
@@ -39,6 +43,7 @@ export function buildGridModel(raised: RaisedFile, sheetIndex = 0): GridModel {
   const file = raised.sheets[sheetIndex]!;
   const results = new Map(file.verification.cells.map((r) => [cellKey(r.col, r.row), r]));
   const display = new Map<number, DisplayCell>();
+  const restored = new Set(file.verification.cells.flatMap((r) => (r.repaired ? [r.repaired.input] : [])));
   let rows = 0;
   let cols = 0;
   for (const c of file.sheet.cells) {
@@ -46,13 +51,14 @@ export function buildGridModel(raised: RaisedFile, sheetIndex = 0): GridModel {
     cols = Math.max(cols, c.col + 1);
     const key = cellKey(c.col, c.row);
     if (c.kind === "label") display.set(key, { kind: "label", text: c.text, align: LABEL_ALIGN[c.prefix] ?? "left", status: null });
-    else if (c.kind !== "formula") display.set(key, { kind: "number", text: formatNumber(c.value), align: "right", status: null });
+    else if (c.kind !== "formula") display.set(key, { kind: "number", text: formatNumber(c.value), align: "right", status: null, ...(restored.has(a1(c.col, c.row)) ? { restored: true as const } : {}) });
     else {
       const r = results.get(key);
       const cell: DisplayCell = r
         ? { kind: "formula", text: formatValue(r.cached, "cached"), align: "right", status: r.status }
         : { kind: "formula", text: formatNumber(c.cached), align: "right", status: null };
       if (r && r.cached === null) cell.noStoredValue = true;
+      if (r?.repaired) cell.repaired = true;
       display.set(key, cell);
     }
   }
@@ -68,6 +74,6 @@ export function buildGridModel(raised: RaisedFile, sheetIndex = 0): GridModel {
 /** "B3, 18,330, Mismatched", "A1, OBSERV", "D9, empty", "B2, no stored value, Unverifiable". */
 export function cellLabel(address: string, c: DisplayCell): string {
   if (c.kind === "empty") return `${address}, ${COPY.emptyCell}`;
-  if (c.status === null) return `${address}, ${c.text}`;
-  return `${address}, ${c.noStoredValue ? COPY.noStoredValue : c.text}, ${COPY.status[c.status]}`;
+  if (c.status === null) return c.restored ? `${COPY.restoredInput(address)}, ${c.text}` : `${address}, ${c.text}`;
+  return `${address}, ${c.noStoredValue ? COPY.noStoredValue : c.text}, ${c.repaired ? COPY.repaired : COPY.status[c.status]}`;
 }

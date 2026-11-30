@@ -104,3 +104,29 @@ describe("proposeRepair proposes nothing it cannot prove", () => {
     expect(synthetic({ C1: { f: bin("pow", ref("B1"), n(2)), cached: 9 } }, "C1").proposal).toBeNull();
   });
 });
+
+describe("the decision log (append-only, last decision in force)", () => {
+  it("approve, reject, undo, undo folds back to proposed; a no-op returns the same log", async () => {
+    const { emptyLog, approveRepair, rejectRepair, undoRepair, repairState, decidedAt } = await import("../../../src/verify/repair.ts");
+    const a = approveRepair(emptyLog, "A!V44", "t1");
+    expect(repairState(a, "A!V44")).toBe("approved");
+    expect(approveRepair(a, "A!V44", "t2")).toBe(a);
+    const r = rejectRepair(a, "A!V44", "t3");
+    expect(repairState(r, "A!V44")).toBe("rejected");
+    expect(decidedAt(r, "A!V44")).toBe("t3");
+    const u = undoRepair(r, "A!V44", "t4");
+    expect(repairState(u, "A!V44")).toBe("approved");
+    expect(decidedAt(u, "A!V44")).toBe("t1");
+    const p = undoRepair(u, "A!V44", "t5");
+    expect(repairState(p, "A!V44")).toBe("proposed");
+    expect(undoRepair(p, "A!V44", "t6")).toBe(p);
+    expect(p.events.map((e) => e.action)).toEqual(["approve", "reject", "undo", "undo"]);
+    expect(repairState(p, "A!T44")).toBe("proposed");
+  });
+
+  it("after-repair totals count a repaired cell as repaired, never as matched", async () => {
+    const { afterRepairTotals } = await import("../../../src/verify/repair.ts");
+    const t = { formulas: 8, matched: 7, mismatched: 1, unverifiable: 0, exact: 4, withinTolerance: 3, byReason: {} };
+    expect(afterRepairTotals(t, 1)).toEqual({ formulas: 8, matched: 7, repaired: 1, mismatched: 0, unverifiable: 0 });
+  });
+});

@@ -16,7 +16,7 @@ import {
   type WorkbookStats,
 } from "../parser/index.ts";
 import { detectMacros, readNames, type DetectedMacro } from "../macro/index.ts";
-import { verifyBytes, verifyWorkbook, type SheetVerification, type VerifyBytesResult } from "../verify/index.ts";
+import { proposeRepair, verifyBytes, verifyWorkbook, type RepairProposal, type SheetVerification, type VerifyBytesResult } from "../verify/index.ts";
 import { sha256Hex } from "./hash.ts";
 
 export type VerifyRequest = { type: "verify"; id: number; name?: string; bytes: ArrayBuffer };
@@ -63,8 +63,17 @@ export type RaiseProgress = { type: "progress"; id: number; step: "read" | "chec
 /** A Sheet with its cells as an array in row-major order: structured-clone data, no Map. */
 export type WireSheet = Omit<Sheet, "cells"> & { cells: Cell[] };
 
-/** One sheet of a raised file: `name` is the sheet name, `verification.name` the file name. */
-export type RaisedSheet = { name: string; sheet: WireSheet; verification: SheetVerification };
+/**
+ * One sheet of a raised file: `name` is the sheet name, `verification.name` the file name.
+ * `repairs`: the repairs the engine can prove for its mismatched cells (approve-fix), only when any.
+ */
+export type RaisedSheet = { name: string; sheet: WireSheet; verification: SheetVerification; repairs?: RepairProposal[] };
+
+/** A RaisedSheet, with `repairs` only when the engine proves one for a mismatched cell. */
+export function raisedSheet(name: string, sheet: Sheet, verification: SheetVerification): RaisedSheet {
+  const repairs = verification.cells.flatMap((c) => (c.status === "mismatched" ? (proposeRepair(sheet, c) ?? []) : []));
+  return { name, sheet: sheetToWire(sheet), verification, ...(repairs.length > 0 ? { repairs } : {}) };
+}
 
 export type RaisedFile = {
   name: string;
@@ -138,7 +147,7 @@ export async function handleRaiseRequest(request: unknown, post: (m: RaiseRespon
     const { workbook, diagnostics, stats } = parsed;
     post({ type: "progress", id, step: "read" });
     const verifications = verify(workbook, name);
-    const sheets = workbook.sheets.map((s, i) => ({ name: s.name, sheet: sheetToWire(s.sheet), verification: verifications[i]! }));
+    const sheets = workbook.sheets.map((s, i) => raisedSheet(s.name, s.sheet, verifications[i]!));
     const found = findAll(bytes, workbook);
     post({ type: "progress", id, step: "check" });
     let sha256: string | null;
