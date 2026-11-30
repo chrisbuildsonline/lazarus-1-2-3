@@ -234,7 +234,8 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
                   const rank = sweeping && cell.status ? sweep.rank.get(address) : undefined;
                   const unlit = rank !== undefined && rank >= sweep!.lit;
                   if (unlit) classes.push("cell--unlit");
-                  else if (cell.status) classes.push(`cell--${cell.status}`);
+                  else if (cell.status) classes.push(cell.repaired ? "cell--repaired" : `cell--${cell.status}`);
+                  if (cell.restored) classes.push("cell--restored");
                   if (sameCell(selected, col, row)) classes.push("is-selected");
                   return (
                     <div

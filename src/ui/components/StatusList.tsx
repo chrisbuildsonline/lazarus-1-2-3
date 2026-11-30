@@ -24,7 +24,7 @@ function Row({ r, selected, onOpen }: { r: CellResult; selected: boolean; onOpen
       <button
         type="button"
         className={selected ? "status-row is-selected" : "status-row"}
-        aria-label={`${r.address}, ${formula}, ${value}, ${COPY.status[r.status]}`}
+        aria-label={`${r.address}, ${formula}, ${value}, ${r.repaired ? COPY.repaired : COPY.status[r.status]}`}
         data-address={r.address}
         onClick={() => onOpen(r.address)}
       >
@@ -35,7 +35,7 @@ function Row({ r, selected, onOpen }: { r: CellResult; selected: boolean; onOpen
         </span>{" "}
         <span className="status-row__side">
           <span className={r.cached === null ? "status-row__value is-missing" : "status-row__value"}>{value}</span>{" "}
-          <StatusPill status={r.status} />
+          <StatusPill status={r.status} repaired={r.repaired !== undefined} />
         </span>
       </button>
     </li>

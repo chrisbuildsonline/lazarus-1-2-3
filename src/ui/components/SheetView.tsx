@@ -16,6 +16,8 @@ import { useFocusReturn } from "../hooks/useFocusReturn.ts";
 import { REDUCED_MOTION, useMatchMedia } from "../hooks/useMatchMedia.ts";
 import { useSweep } from "../hooks/useSweep.ts";
 import { drawerModel } from "../model/drawer-model.ts";
+import { afterRepairs, repairFor } from "../model/repairs.ts";
+import { emptyLog, type RepairAction, type RepairLog } from "../../verify/repair.ts";
 import { BatchList } from "./BatchList.tsx";
 import { Drawer } from "./Drawer.tsx";
 import { Filters } from "./Filters.tsx";
@@ -49,6 +51,9 @@ export type SheetViewProps = {
   onOpenCell: (address: string) => void;
   onCloseCell: () => void;
   onCopy: (text: string) => void;
+  /** The person's repair decisions on this file (approve-fix); the file passed in already shows the approved ones. */
+  repairs?: RepairLog;
+  onRepair?: (cell: string, action: RepairAction) => void;
 };
 
 const address = (p: GridPos) => `${columnLetters(p.col)}${p.row + 1}`;
@@ -78,6 +83,10 @@ export function SheetView(p: SheetViewProps) {
   const engine = current.verification.totals;
   const sweepable = file.format !== "dbf" && engine.formulas > 0;
   const sweep = useSweep(current.verification.cells, engine, sweepable && opening.fresh && !reduced && !ended && !moved);
+  // Once it has run, it stays ended: a repair decision gives new cells, which must not sweep again.
+  useEffect(() => {
+    if (!sweep.running) setEnded(true);
+  }, [sweep.running]);
   const formulaCols = useMemo(() => {
     const cols = model.formulaCells.map((c) => c.col);
     return cols.length === 0 ? null : { first: Math.min(...cols), last: Math.max(...cols) };
@@ -122,7 +131,12 @@ export function SheetView(p: SheetViewProps) {
   useEffect(() => {
     if (opened !== null) document.querySelector<HTMLElement>(`.status-row[data-address="${opened}"]`)?.scrollIntoView({ block: "nearest" });
   }, [opened]);
-  const drawer = details && <Drawer model={details} mode={phone ? "phone" : "desktop"} onClose={p.onCloseCell} onCopyExcel={p.onCopy} />;
+  const log = p.repairs ?? emptyLog;
+  const shownRepair = details ? repairFor(file, sheetIndex, details.address, log) : null;
+  const repair = shownRepair && details ? { repair: shownRepair, log, onDecide: (a: RepairAction) => p.onRepair?.(details.address, a) } : undefined;
+  const drawer = details && <Drawer model={details} mode={phone ? "phone" : "desktop"} onClose={p.onCloseCell} onCopyExcel={p.onCopy} repair={repair} />;
+  const after = afterRepairs(current, log);
+  const afterLine = after && COPY.repairAfter(after.repaired, `${formatNumber(after.matched)} matched, ${formatNumber(after.repaired)} repaired, ${formatNumber(after.mismatched)} mismatched, ${formatNumber(after.unverifiable)} unverifiable`);
   const classes = ["sheet", batch && "sheet--batch", details && !phone && "has-drawer"].filter(Boolean).join(" ");
 
   return (
@@ -149,7 +163,7 @@ export function SheetView(p: SheetViewProps) {
         {batch && <BatchList items={p.items} skipped={p.skipped} selectedId={p.selectedId} onSelect={p.onSelectFile} />}
         <div className="sheet__main">
           <SheetTabs names={file.sheets.map((s) => s.name)} selected={sheetIndex} onSelect={(i) => p.onSelectSheet?.(i)} />
-          <TotalsSurface totals={engine} asRead={asRead} partial={sweep.partial} running={sweep.running} />
+          <TotalsSurface totals={engine} asRead={asRead} partial={sweep.partial} running={sweep.running} after={afterLine ?? undefined} />
           {statusList ? (
             <>
               {filters}

@@ -2518,3 +2518,240 @@ pre {
     animation: none;
   }
 }
+
+/* ---------- approve a fix (approve-fix 17 to 22) ----------
+   The proposed repair is the one card in the drawer that asks for a decision, so a short beam of
+   light runs round its edge a few times (a port of Magic UI's BorderBeam, finite, no loop). An
+   approved repair turns its cell green with a check mark, never the Matched dot; the restored
+   input gets a dashed green outline. */
+.repair {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  isolation: isolate;
+}
+
+.repair--approved {
+  background: linear-gradient(to right, var(--status-matched-mark) 2px, var(--status-matched-bg) 2px);
+}
+
+.repair--rejected {
+  background: linear-gradient(to right, var(--status-mismatched-mark) 2px, var(--surface-sunken) 2px);
+}
+
+.repair__beam {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  border: 1.5px solid transparent;
+  pointer-events: none;
+  mask:
+    linear-gradient(transparent, transparent) padding-box,
+    linear-gradient(var(--text), var(--text)) border-box;
+  mask-composite: intersect;
+}
+
+.repair__beam::after {
+  content: "";
+  position: absolute;
+  width: 96px;
+  aspect-ratio: 1;
+  background: linear-gradient(to left, var(--status-matched-mark), var(--accent), transparent);
+  offset-path: rect(0 auto auto 0 round 96px);
+  offset-anchor: 90% 50%;
+  animation: repair-beam calc(var(--dur-slow) * 20) linear 3;
+}
+
+@keyframes repair-beam {
+  to {
+    offset-distance: 100%;
+  }
+}
+
+.repair__label {
+  color: var(--accent-ink);
+}
+
+.repair--approved .repair__label {
+  color: var(--status-matched-fg);
+}
+
+.repair__restore {
+  font: var(--text-h2);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.repair__math {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.repair__line,
+.repair__when,
+.repair__caveat {
+  font: var(--text-small);
+  color: var(--text-muted);
+}
+
+.repair__caveat {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--hairline);
+}
+
+.repair__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+}
+
+.repair__decided {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.repair__log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--text-label);
+  letter-spacing: var(--tracking-label);
+  color: var(--text-muted);
+}
+
+/* Approve repair: the Matched tint with a light that crosses it twice (Magic UI ShimmerButton, finite). */
+.btn-repair {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--pill-h);
+  padding: 0 var(--space-5);
+  border: 1px solid var(--status-matched-mark);
+  border-radius: var(--radius-pill);
+  background: var(--status-matched-bg);
+  color: var(--status-matched-fg);
+  font: var(--text-body-strong);
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.btn-repair::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, var(--ghost-fill) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: repair-shimmer calc(var(--dur-slow) * 8) var(--ease-in-out) 2;
+  pointer-events: none;
+}
+
+.btn-repair:hover {
+  background: var(--status-matched-bg);
+  transform: translateY(-1px);
+  box-shadow: var(--glow-matched);
+}
+
+.btn-repair:active {
+  transform: translateY(0);
+}
+
+@keyframes repair-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.pill--repaired {
+  background: var(--status-matched-bg);
+  color: var(--status-matched-fg);
+}
+
+.glyph--check {
+  height: 3px;
+  border-left: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-1px) rotate(-45deg);
+}
+
+.pill--repaired .pill__glyph,
+.totals__note--repaired .pill__glyph {
+  color: var(--status-matched-mark);
+}
+
+.totals__note--repaired {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--status-matched-fg);
+}
+
+.cell--repaired,
+.cell--repaired:hover {
+  background: var(--status-matched-bg);
+  animation: cell-repaired calc(var(--dur-slow) * 4) var(--ease-out) 1;
+}
+
+.cell--repaired::before {
+  content: "";
+  position: absolute;
+  left: var(--space-2);
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 4px;
+  border-left: 2px solid var(--status-matched-mark);
+  border-bottom: 2px solid var(--status-matched-mark);
+  transform: rotate(-45deg);
+}
+
+.cell--repaired.is-selected {
+  background: var(--status-matched-bg);
+  outline-color: var(--status-matched-mark);
+}
+
+@keyframes cell-repaired {
+  from {
+    background: var(--status-mismatched-bg);
+  }
+  40% {
+    box-shadow: var(--glow-matched);
+  }
+}
+
+.cell--restored {
+  outline: 1.5px dashed var(--status-matched-mark);
+  outline-offset: -4px;
+  border-radius: var(--radius-xs);
+}
+
+.cell--restored .cell__value {
+  color: var(--status-matched-fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .repair__beam,
+  .btn-repair::after {
+    display: none;
+  }
+}
+
+/* A long remembered value (m21tab V44 has 17 digits) steps down a size, so the drawer's repair is higher up. */
+.drawer .stat__value--long {
+  font: var(--text-title);
+  overflow-wrap: anywhere;
+}

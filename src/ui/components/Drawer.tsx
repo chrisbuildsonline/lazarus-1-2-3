@@ -3,6 +3,7 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { COPY } from "../copy.ts";
 import type { DrawerModel } from "../model/drawer-model.ts";
+import { RepairCard, type RepairCardProps } from "./RepairCard.tsx";
 import { StatusPill } from "./StatusPill.tsx";
 
 export type DrawerProps = {
@@ -10,6 +11,8 @@ export type DrawerProps = {
   mode: "desktop" | "phone";
   onClose: () => void;
   onCopyExcel?: (text: string) => void;
+  /** The engine's repair of this cell, when it has one (approve-fix). */
+  repair?: RepairCardProps;
 };
 
 const MISSING = new Set<string>([COPY.missingCached, COPY.missingRecalculated]);
@@ -19,7 +22,7 @@ function Value({ label, value }: { label: string; value: string }) {
   return (
     <div className="stat">
       <span className="stat__label">{label}</span>
-      <span className={MISSING.has(value) ? "stat__value is-missing" : "stat__value"}>{value}</span>
+      <span className={MISSING.has(value) ? "stat__value is-missing" : value.length > 14 ? "stat__value stat__value--long" : "stat__value"}>{value}</span>
     </div>
   );
 }
@@ -33,7 +36,7 @@ function Formula({ label, text }: { label: string; text: string }) {
   );
 }
 
-export function Drawer({ model, mode, onClose, onCopyExcel }: DrawerProps) {
+export function Drawer({ model, mode, onClose, onCopyExcel, repair }: DrawerProps) {
   // A div ref also fits the aside (HTMLDivElement is an HTMLElement).
   const root = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
@@ -70,7 +73,7 @@ export function Drawer({ model, mode, onClose, onCopyExcel }: DrawerProps) {
           <span className="drawer__label">{COPY.cell}</span>
           <div className="drawer__title">
             <h2 className="drawer__address">{model.address}</h2>
-            <StatusPill status={model.status} />
+            <StatusPill status={model.status} repaired={model.repaired} />
           </div>
         </div>
         <button ref={close} type="button" className="btn-icon" aria-label={COPY.closeCell} onClick={onClose}>
@@ -91,6 +94,7 @@ export function Drawer({ model, mode, onClose, onCopyExcel }: DrawerProps) {
           <p className="drawer__cause-text">{model.cause}</p>
         </section>
       )}
+      {repair && <RepairCard {...repair} />}
       <div className="drawer__formulas">
         <Formula label={COPY.lotus} text={model.lotus} />
         <Formula label={COPY.excel} text={model.excel} />

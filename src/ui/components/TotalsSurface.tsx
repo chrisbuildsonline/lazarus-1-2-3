@@ -21,7 +21,8 @@ function CountTile({ status, count }: { status: Status; count: number }) {
 }
 
 /** `asRead` is set for a DBF sheet: no formulas to check, so the values read take the place of the counts. */
-export function TotalsSurface({ totals, asRead, partial, running }: { totals: Totals; asRead?: number; partial?: Totals; running?: boolean }) {
+/** `after`: the line on the person's approved repairs (approve-fix 20); the counts above stay as found. */
+export function TotalsSurface({ totals, asRead, partial, running, after }: { totals: Totals; asRead?: number; partial?: Totals; running?: boolean; after?: string }) {
   const countsId = useId();
   const engineId = useId();
   const sweeping = running === true && partial !== undefined;
@@ -58,6 +59,12 @@ export function TotalsSurface({ totals, asRead, partial, running }: { totals: To
         </p>
       )}
       <ProofBar totals={totals} describedBy={sweeping ? engineId : countsId} shown={sweeping ? partial : undefined} />
+      {after && (
+        <p className="totals__note totals__note--repaired">
+          <span className="pill__glyph glyph--check" aria-hidden="true" />
+          {after}
+        </p>
+      )}
       {totals.unverifiable > 0 && <p className="totals__note">{COPY.honestLimits}</p>}
     </section>
   );

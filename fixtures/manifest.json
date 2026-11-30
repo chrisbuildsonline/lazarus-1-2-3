@@ -591,6 +591,37 @@
       ]
     },
     {
+      "path": "fixtures/omb-deficits-1993/HIST01Z1.WK1",
+      "format": "wk1",
+      "origin": "real",
+      "sourceUrl": "https://archive.org/details/ECONPL_ZIP",
+      "license": "US-Government-Work (public domain in the U.S., 17 U.S.C. 105)",
+      "sha256": "0e09c620f1c2cdc530b4f3d9e62c62463838c3ae5237ddf12d8e3a023e4fee36",
+      "counts": {
+        "cells": 990,
+        "formulas": 0,
+        "labels": 244,
+        "numbers": 746
+      },
+      "expectedValues": [
+        {
+          "cell": "A1",
+          "kind": "label",
+          "cached": "Table 1.1 -- SUMMARY OF RECEIPTS, OUTLAYS, AND SURPLUSES OR DEFICITS(-):  "
+        },
+        {
+          "cell": "D103",
+          "kind": "number",
+          "cached": -290160
+        },
+        {
+          "cell": "D104",
+          "kind": "number",
+          "cached": -327347
+        }
+      ]
+    },
+    {
       "path": "fixtures/wk3-sheets/wk3-sheets.wk3",
       "format": "wk3",
       "origin": "synthetic",

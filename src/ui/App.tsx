@@ -19,6 +19,8 @@ import { collectDropped } from "./io/drop.ts";
 import { createAppExplainer } from "./io/explainer.ts";
 import { loadSample, SAMPLES, type SampleKind } from "./io/sample.ts";
 import type { FoundFile, Skipped } from "./model/entries.ts";
+import { withRepairs } from "./model/repairs.ts";
+import { emptyLog, type RepairAction } from "../verify/repair.ts";
 
 const UNFINISHED = new Set(["queued", "reading", "checking"]);
 
@@ -45,6 +47,8 @@ export function App() {
   const file = state.view === "sheet" ? selected?.raised : undefined;
   const queue = file && selected ? state.queues[selected.id] : undefined;
   const macros = file !== undefined && queue !== undefined && state.step === "macros";
+  const repairs = (selected && state.repairs[selected.id]) || emptyLog;
+  const shown = useMemo(() => (file ? withRepairs(file, repairs) : undefined), [file, repairs]);
   const pageTitle = macros ? COPY.macroPageTitle(file.name) : COPY.pageTitle(file ? file.name : COPY.summonTitle);
 
   useEffect(() => {
@@ -81,6 +85,13 @@ export function App() {
     if (!item || item.status === (decision === "approve" ? "approved" : "rejected")) return;
     dispatch({ type: "decide", id, decision, at: new Date().toISOString() });
     dispatch({ type: "toast", kind: "info", text: decision === "approve" ? COPY.toastApproved : COPY.toastRejected });
+  };
+  // approve-fix 21 and 22: a repair decision is recorded with its time and announced in a toast.
+  const decideRepair = (cell: string, action: RepairAction) => {
+    dispatch({ type: "repair", sheet: state.sheetIndex, cell, action, at: new Date().toISOString() });
+    const input = file?.sheets[state.sheetIndex]?.repairs?.find((r) => r.cell === cell)?.input.address ?? "";
+    const text = action === "approve" ? COPY.repairToastApproved(cell, input) : action === "reject" ? COPY.repairToastRejected(cell) : COPY.repairToastUndone;
+    dispatch({ type: "toast", kind: "info", text });
   };
   const undoLast = () => {
     if (!queue || queue.history.length === 0) return;
@@ -142,7 +153,7 @@ export function App() {
     try {
       await new Promise((done) => requestAnimationFrame(done));
       const { buildDownload, saveBlob } = await import("./io/downloads.ts");
-      const result = await buildDownload(kind, file, __LAZARUS_VERSION__, queue);
+      const result = await buildDownload(kind, file, __LAZARUS_VERSION__, queue, repairs);
       if (!result.ok) return dispatch({ type: "toast", kind: "error", text: result.reason });
       const { name, data, mime } = result.download;
       saveBlob<HTMLAnchorElement>(document, URL, name, data as BlobPart, mime);
@@ -192,14 +203,14 @@ export function App() {
         onFocusDone={() => dispatch({ type: "focusDone" })}
       />
     );
-  } else if (file && selected) {
+  } else if (file && shown && selected) {
     primary = downloadButton("xlsx", COPY.downloadXlsx, "btn-primary primary-sticky");
     // Requirement 53: without a fingerprint the reports are off, with the reason in view.
     const noHash = file.sha256 === null;
     body = (
       <SheetView
         key={selected.id}
-        file={file}
+        file={shown}
         items={state.items}
         skipped={state.skipped}
         selectedId={state.selectedId}
@@ -224,6 +235,8 @@ export function App() {
         onOpenCell={(address) => dispatch({ type: "openCell", address })}
         onCloseCell={() => dispatch({ type: "closeCell" })}
         onCopy={copyText}
+        repairs={repairs}
+        onRepair={decideRepair}
       />
     );
   } else {

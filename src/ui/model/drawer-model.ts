@@ -18,6 +18,8 @@ export type DrawerModel = {
   diagnostics: string[];
   /** Mismatched only: why the stored value cannot be raised again from this file, when the inputs show it. */
   cause: string | null;
+  /** The person approved a repair of this cell (approve-fix): shown as Repaired, the status stays as found. */
+  repaired: boolean;
 };
 
 const hex = (n: number) => `0x${n.toString(16).toUpperCase().padStart(2, "0")}`;
@@ -46,7 +48,7 @@ export function drawerModel(r: CellResult, tol: { relative: number; absolute: nu
   return {
     address: r.address,
     status: r.status,
-    sentence: r.status === "unverifiable" ? reason.message : COPY.sentence[r.status],
+    sentence: r.repaired ? COPY.repairApprovedSentence(r.repaired.input) : r.status === "unverifiable" ? reason.message : COPY.sentence[r.status],
     remembered: formatValue(cached, "cached"),
     raised: formatValue(recalculated, "recalculated"),
     difference,
@@ -56,5 +58,6 @@ export function drawerModel(r: CellResult, tol: { relative: number; absolute: nu
     inputsOmitted: r.inputsOmitted ?? 0,
     diagnostics,
     cause: causeOf(r),
+    repaired: r.repaired !== undefined,
   };
 }

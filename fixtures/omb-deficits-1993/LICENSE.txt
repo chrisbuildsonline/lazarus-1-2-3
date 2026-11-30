@@ -1,0 +1,17 @@
+Source: https://archive.org/details/ECONPL_ZIP
+Path in the item: ECONPL.ZIP, then HISTTABS.ZIP, then HIST01Z1.WK1
+Author: U.S. Office of Management and Budget (the table); the diskette was issued by the U.S. Department of
+  Commerce, Economics and Statistics Administration, Office of Business Analysis, in February 1993
+License: US-Government-Work (public domain in the U.S., 17 U.S.C. 105)
+Redistribution: allowed
+Retrieved: 2026-11-30
+Notes: Real WK1 file, committed unchanged. Table 1.1 of the federal government's historical budget tables,
+  "Summary of receipts, outlays, and surpluses or deficits(-): 1789-1993 (in millions of dollars)", as
+  shipped on the 1993 diskette with President Clinton's economic plan "A Vision of Change for America".
+  The diskette's README.TXT: "Selected historical budget tables of the U.S. Government. Selected budgetary
+  tables produced by the Office of Management and Budget as of January 6, 1993." The archive.org item is a
+  copy of that diskette's files. Aggregate public finance figures, no personal data. The file holds values
+  only, no formulas: the published table was saved as numbers.
+  Grant: 17 U.S.C. 105, "Copyright protection under this title is not available for any work of the United
+  States Government".
+  sha256 0e09c620f1c2cdc530b4f3d9e62c62463838c3ae5237ddf12d8e3a023e4fee36
