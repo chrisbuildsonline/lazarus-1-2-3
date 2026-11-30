@@ -2753,6 +2753,7 @@ pre {
 /* A long remembered value (m21tab V44 has 17 digits) steps down a size, so the drawer's repair is higher up. */
 .drawer--panel .stat__value--long {
   font: var(--text-title);
+  font-size: 24px;
   overflow-wrap: anywhere;
 }
 

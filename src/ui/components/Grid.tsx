@@ -180,6 +180,8 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
     const cell = (e.target as HTMLElement).closest<HTMLElement>("[data-col]");
     if (!cell) return;
     const pos = { col: Number(cell.dataset.col), row: Number(cell.dataset.row) };
+    // The drawer shows the full value now; a peek left behind would float over it as the grid reflows.
+    setPeek(null);
     onFocusCell(pos);
     if (model.at(pos.col, pos.row).kind === "formula") onOpenCell(pos);
   };
