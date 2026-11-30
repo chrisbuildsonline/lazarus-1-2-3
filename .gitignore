@@ -13,3 +13,9 @@ design/refs/
 .backups/
 # never ignore .kiro/: the hackathon requires it in the repo
 .claude/settings.local.json
+# raw pages and files saved during the source hunts; what was kept, and why, is in the tracked
+# SEARCH-REPORT.md, SUMMARY.md and dbf-layout.md next to them
+docs/sources/dbf/*.html
+docs/sources/wk3-corpus/*
+!docs/sources/wk3-corpus/SEARCH-REPORT.md
+docs/sources/wk3/lotus-formula.c
