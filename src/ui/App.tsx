@@ -201,8 +201,9 @@ export function App() {
     title.current = el;
   };
   if (file && selected && queue && macros) {
-    // The workbook download stays in reach on the Macros step too (F22).
-    primary = downloadButton("xlsx", COPY.downloadXlsx, "btn-primary primary-sticky");
+    // The workbook download stays in reach on the Macros step too (F22), as a secondary button:
+    // Approve is this step's one primary action.
+    primary = downloadButton("xlsx", COPY.downloadXlsx, "btn-ghost topbar__download");
     body = (
       <MacrosStep
         key={selected.id}

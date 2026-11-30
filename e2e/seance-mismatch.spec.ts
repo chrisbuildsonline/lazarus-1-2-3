@@ -135,15 +135,18 @@ test("390: the sticky pill never covers the fine print, and the mismatch sample 
   expect(errors).toEqual([]);
 });
 
-test("1440: the mismatch chip sits right under the one pill, above the fold", async ({ page }) => {
+test("1440: the mismatch chip sits right under the one pill, in the centred row of samples, above the fold", async ({ page }) => {
   const errors = watch(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await expect(page.locator(".btn-primary")).toHaveCount(1);
   const pill = (await page.getByRole("button", { name: "Summon the sample" }).boundingBox())!;
   const alt = (await page.getByRole("button", { name: /Open a real mismatch/ }).boundingBox())!;
+  const row = (await page.locator(".summon__samples").boundingBox())!;
   expect(alt.y - (pill.y + pill.height), "chip close under the pill").toBeLessThanOrEqual(16);
-  expect(Math.abs(alt.x + alt.width / 2 - (pill.x + pill.width / 2)), "centred under the pill").toBeLessThanOrEqual(1);
+  // Two real-file samples share the row under the pill (the NOAA mismatch first); the row is centred.
+  expect(Math.abs(row.x + row.width / 2 - (pill.x + pill.width / 2)), "row centred under the pill").toBeLessThanOrEqual(1);
+  expect(alt.x, "the mismatch comes first").toBeLessThan((await page.getByRole("button", { name: /Open a 1993 budget disk/ }).boundingBox())!.x);
   await expect(page.locator(".summon__privacy")).toBeVisible();
   await axe(page, "summon-1440");
   await page.screenshot({ path: "test-results/summon-1440-mismatch.png", animations: "disabled" });

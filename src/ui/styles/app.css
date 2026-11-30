@@ -3327,3 +3327,13 @@ pre {
     display: none;
   }
 }
+
+/* Download XLSX on the Macros step: a quiet floating button, since Approve is that step's primary. */
+.topbar__download {
+  background: var(--surface);
+  box-shadow: var(--shadow-surface);
+}
+
+.topbar__download:hover {
+  background: var(--surface-sunken);
+}
