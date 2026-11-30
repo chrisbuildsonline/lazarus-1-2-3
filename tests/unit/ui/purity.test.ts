@@ -33,6 +33,7 @@ const DOM_IN_MODEL: [string, RegExp][] = [
 
 const SAMPLE = "src/ui/io/sample.ts";
 const DOWNLOADS = "src/ui/io/downloads.ts";
+const BOOT_SETTING = "src/ui/io/boot-setting.ts";
 /** The app's explainer: the one fetch is handed to createOllamaExplainer (localhost:11434 only). */
 const EXPLAINER = "src/ui/io/explainer.ts";
 
@@ -67,7 +68,8 @@ export function violations(path: string, raw: string): string[] {
     const allowed = (path === SAMPLE || path === EXPLAINER) && name === "fetch" ? 1 : 0;
     if (count > allowed) out.push(`uses ${name}`);
   }
-  for (const [name, re] of STORAGE) if (re.test(src)) out.push(`uses ${name}`);
+  // floppy-boot requirement 3: one read-only setting, read in this one file only.
+  for (const [name, re] of STORAGE) if (re.test(src) && !(path === BOOT_SETTING && name === "localStorage" && !/\.(setItem|removeItem|clear)\b/.test(src))) out.push(`uses ${name}`);
   if (path.startsWith("src/ui/model/")) {
     for (const s of stat) if (s === "react" || s.startsWith("react-dom") || s.startsWith("react/")) out.push(`imports ${s}`);
     for (const [name, re] of DOM_IN_MODEL) if (re.test(src)) out.push(`uses ${name}`);

@@ -12,8 +12,10 @@ import { SummonView, type SummonMode } from "./components/SummonView.tsx";
 import { Toasts } from "./components/Toast.tsx";
 import { StepTabs } from "./components/StepTabs.tsx";
 import { TopBar } from "./components/TopBar.tsx";
-import { NARROW, PHONE, useMatchMedia } from "./hooks/useMatchMedia.ts";
+import { NARROW, PHONE, REDUCED_MOTION, useMatchMedia } from "./hooks/useMatchMedia.ts";
 import { useRaise } from "./hooks/useRaise.ts";
+import { BootOverlay } from "./components/BootOverlay.tsx";
+import { shouldPlayBoot } from "./io/boot-setting.ts";
 import type { DownloadKind } from "./model/file-names.ts";
 import { collectDropped } from "./io/drop.ts";
 import { createAppExplainer } from "./io/explainer.ts";
@@ -24,7 +26,7 @@ import { emptyLog, type RepairAction } from "../verify/repair.ts";
 
 const UNFINISHED = new Set(["queued", "reading", "checking"]);
 
-const SAMPLE_LINE: Record<SampleKind, string> = { proof: COPY.sampleLine, mismatch: COPY.mismatchSampleLine };
+const SAMPLE_LINE: Record<SampleKind, string> = { proof: COPY.sampleLine, mismatch: COPY.mismatchSampleLine, stakes: COPY.stakesSampleLine };
 
 const copyText =(text: string) => void navigator.clipboard?.writeText(text);
 
@@ -42,6 +44,11 @@ export function App() {
   const firstView = useRef(true);
   const preparing = useRef(false);
   const [preparingKind, setPreparingKind] = useState<DownloadKind | null>(null);
+  // The floppy boot (floppy-boot spec): armed when one file is summoned, played over its Sheet view.
+  const reduced = useMatchMedia(REDUCED_MOTION);
+  const [boot, setBoot] = useState<"off" | "armed" | "done">("off");
+  const arm = useCallback((count: number) => setBoot(count === 1 && shouldPlayBoot() ? "armed" : "off"), []);
+  const endBoot = useCallback(() => setBoot("done"), []);
 
   const selected = state.items.find((i) => i.id === state.selectedId);
   const file = state.view === "sheet" ? selected?.raised : undefined;
@@ -49,6 +56,7 @@ export function App() {
   const macros = file !== undefined && queue !== undefined && state.step === "macros";
   const repairs = (selected && state.repairs[selected.id]) || emptyLog;
   const shown = useMemo(() => (file ? withRepairs(file, repairs) : undefined), [file, repairs]);
+  const booting = boot === "armed" && state.view === "sheet" && file !== undefined && state.items.length === 1;
   const pageTitle = macros ? COPY.macroPageTitle(file.name) : COPY.pageTitle(file ? file.name : COPY.summonTitle);
 
   useEffect(() => {
@@ -79,6 +87,13 @@ export function App() {
     (title.current ?? document.querySelector<HTMLElement>("h1"))?.focus();
   }, [state.view, state.step]);
 
+  // When the boot ends, the focus goes where the view would have put it: the phone cell sheet's close
+  // button when the view opened on a cell, else the h1.
+  useEffect(() => {
+    if (boot !== "done") return;
+    (document.querySelector<HTMLElement>(".drawer--sheet .btn-icon") ?? title.current)?.focus();
+  }, [boot]);
+
   // Requirement 67: a decision or an undo is announced in an info toast.
   const decide = (id: string, decision: "approve" | "reject") => {
     const item = queue?.items.find((i) => i.id === id);
@@ -106,20 +121,22 @@ export function App() {
         const sample = await loadSample(kind);
         const { name, open } = SAMPLES[kind];
         setFromSample(kind);
+        arm(1);
         await summon([{ path: name, name, size: sample.size, file: sample }], [], open);
       } catch (e) {
         dispatch({ type: "toast", kind: "error", text: e instanceof Error ? e.message : String(e) });
       }
     },
-    [summon, dispatch],
+    [summon, dispatch, arm],
   );
 
   const summonFiles = useCallback(
     (found: FoundFile<File>[], skipped: Skipped[] = []) => {
       setFromSample(null);
+      arm(found.length);
       void summon(found, skipped);
     },
-    [summon],
+    [summon, arm],
   );
 
   // collectDropped reads every entry before its first await, so it runs inside the event.
@@ -237,6 +254,7 @@ export function App() {
         onCopy={copyText}
         repairs={repairs}
         onRepair={decideRepair}
+        quiet={boot !== "off"}
       />
     );
   } else {
@@ -254,6 +272,7 @@ export function App() {
         panel={panel && <ErrorPanel kind={panel.kind} reason={reason} lines={panel.lines} onCopy={copyText} />}
         onSample={() => void summonSample("proof")}
         onMismatch={() => void summonSample("mismatch")}
+        onStakes={() => void summonSample("stakes")}
         onFiles={(list) => summonFiles(fromList(list))}
         onDrop={summonDropped}
       />
@@ -261,10 +280,13 @@ export function App() {
   }
 
   return (
-    <div className="page">
-      <TopBar view={macros ? COPY.macrosTitle : file ? COPY.viewSheet : COPY.viewSummon} primary={primary} steps={phone ? undefined : steps} />
-      {body}
-      <Toasts toasts={state.toasts} onDismiss={dismiss} />
-    </div>
+    <>
+      <div className="page" inert={booting || undefined}>
+        <TopBar view={macros ? COPY.macrosTitle : file ? COPY.viewSheet : COPY.viewSummon} primary={primary} steps={phone ? undefined : steps} />
+        {body}
+        <Toasts toasts={state.toasts} onDismiss={dismiss} />
+      </div>
+      {booting && <BootOverlay file={file} phone={phone} reduced={reduced} onEnd={endBoot} />}
+    </>
   );
 }

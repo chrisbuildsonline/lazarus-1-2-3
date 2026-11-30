@@ -1,0 +1,93 @@
+// The floppy boot (floppy-boot spec): a short resurrection over the Sheet view when one file opens.
+// Pure: the phase schedule, the window of real cells the text screen shows (exactly as stored), and
+// the count line. Presentation only: nothing here changes a cell, a status or a total.
+import type { CellResult, Totals } from "../../verify/index.ts";
+import type { WireSheet } from "../../workers/verify-protocol.ts";
+import { COPY } from "../copy.ts";
+import { formatNumber, formatValue } from "./format-value.ts";
+
+/** Fixed phase lengths in ms; the whole boot is their sum, under 4 s. The count holds long enough to read. */
+export const BOOT = { insertMs: 700, screenMs: 500, riseMs: 1800, countMs: 900 } as const;
+export const BOOT_TOTAL_MS = BOOT.insertMs + BOOT.screenMs + BOOT.riseMs + BOOT.countMs;
+/** Under reduced motion the static final frame stays this long, unless the person continues. */
+export const BOOT_STATIC_MS = 2000;
+/** One rise step at most every this many ms (no flicker). */
+export const BOOT_FRAME_MS = 50;
+
+export type BootPhase = "insert" | "screen" | "rise" | "count" | "done";
+
+export function phaseAt(t: number): BootPhase {
+  if (t < BOOT.insertMs) return "insert";
+  if (t < BOOT.insertMs + BOOT.screenMs) return "screen";
+  if (t < BOOT.insertMs + BOOT.screenMs + BOOT.riseMs) return "rise";
+  if (t < BOOT_TOTAL_MS) return "count";
+  return "done";
+}
+
+/** How many of n cells have risen t ms after the boot started: none before the rise, all after it. */
+export function risenAt(t: number, n: number): number {
+  const start = BOOT.insertMs + BOOT.screenMs;
+  if (n === 0 || t < start) return 0;
+  if (t >= start + BOOT.riseMs) return n;
+  const steps = Math.min(n, Math.floor(BOOT.riseMs / BOOT_FRAME_MS));
+  const k = Math.min(steps, Math.floor((t - start) / (BOOT.riseMs / steps)));
+  return Math.ceil((n * k) / steps);
+}
+
+export type BootCell = {
+  col: number;
+  row: number;
+  /** The text the file stores: a label, a number, or a formula's remembered value. */
+  text: string;
+  align: "left" | "right";
+  /** Formula cells only: their place in verify order inside the window, and their real status. */
+  rank?: number;
+  status?: CellResult["status"];
+};
+
+export type BootWindow = { cols: number[]; rows: number[]; cells: BootCell[]; formulas: number };
+
+const range = (from: number, count: number) => Array.from({ length: count }, (_, i) => from + i);
+
+/** `count` consecutive indexes from the used range [lo, hi], holding `at`, starting at lo when it fits. */
+function span(at: number, lo: number, hi: number, count: number, before: number): number[] {
+  const size = Math.min(count, hi - lo + 1);
+  if (at - lo < size) return range(lo, size);
+  const start = Math.max(lo, Math.min(at - before, hi - size + 1));
+  return range(start, size);
+}
+
+/**
+ * At most `maxRows` by `maxCols` cells of the sheet, chosen around the first mismatched formula cell
+ * in verify order, else the first formula cell, else the top left of the used range.
+ */
+export function bootWindow(sheet: WireSheet, results: readonly CellResult[], maxCols = 8, maxRows = 12): BootWindow {
+  const cells = sheet.cells;
+  if (cells.length === 0) return { cols: [], rows: [], cells: [], formulas: 0 };
+  const target = results.find((r) => r.status === "mismatched") ?? results[0];
+  const lo = { col: Math.min(...cells.map((c) => c.col)), row: Math.min(...cells.map((c) => c.row)) };
+  const hi = { col: Math.max(...cells.map((c) => c.col)), row: Math.max(...cells.map((c) => c.row)) };
+  const at = target ?? lo;
+  const cols = span(at.col, lo.col, hi.col, maxCols, Math.floor(maxCols / 2));
+  const rows = span(at.row, lo.row, hi.row, maxRows, 2);
+  const inside = (c: { col: number; row: number }) => cols.includes(c.col) && rows.includes(c.row);
+  const byKey = new Map(results.map((r) => [`${r.col}:${r.row}`, r]));
+  let rank = 0;
+  const order = new Map(results.filter(inside).map((r) => [`${r.col}:${r.row}`, rank++]));
+  const shown = cells.filter(inside).map((c): BootCell => {
+    if (c.kind === "label") return { col: c.col, row: c.row, text: c.text, align: "left" };
+    if (c.kind !== "formula") return { col: c.col, row: c.row, text: formatNumber(c.value), align: "right" };
+    const r = byKey.get(`${c.col}:${c.row}`);
+    const text = r ? formatValue(r.cached, "cached") : formatNumber(c.cached);
+    return { col: c.col, row: c.row, text, align: "right", ...(r ? { rank: order.get(`${c.col}:${c.row}`)!, status: r.status } : {}) };
+  });
+  return { cols, rows, cells: shown, formulas: order.size };
+}
+
+/** The line the boot ends on, from the engine's totals (or the values read, for a file without formulas). */
+export function countLine(t: Totals, values: number): string {
+  if (t.formulas === 0) return COPY.bootValues(formatNumber(values));
+  if (t.matched === t.formulas) return COPY.bootAllMatched(formatNumber(t.matched), formatNumber(t.formulas));
+  const rest = [`${formatNumber(t.mismatched)} mismatched`, ...(t.unverifiable > 0 ? [`${formatNumber(t.unverifiable)} unverifiable`] : [])];
+  return COPY.bootCounts(formatNumber(t.matched), formatNumber(t.formulas), rest.join(", "));
+}

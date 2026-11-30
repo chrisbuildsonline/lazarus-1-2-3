@@ -17,6 +17,8 @@ export type SummonViewProps = {
   onSample: () => void;
   /** The second sample: a real file with one mismatched cell, opened on that cell. */
   onMismatch?: () => void;
+  /** The third sample: a real 1993 federal budget table, from a government diskette. */
+  onStakes?: () => void;
   onFiles?: (files: FileList, from: "files" | "folder") => void;
   onDrop?: (dt: DataTransfer) => void;
 };
@@ -26,7 +28,13 @@ const PRIMARY: Record<SummonMode, string> = { idle: COPY.summonPrimary, failed: 
 /** React has no typed prop for it; rendered as the plain attribute. */
 const FOLDER_ATTRS = { webkitdirectory: "" } as Record<string, string>;
 
-export function SummonView({ mode, folderSupported, busy, panel, onSample, onMismatch, onFiles, onDrop }: SummonViewProps) {
+const Arrow = () => (
+  <svg className="summon__mismatch-arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);
+
+export function SummonView({ mode, folderSupported, busy, panel, onSample, onMismatch, onStakes, onFiles, onDrop }: SummonViewProps) {
   const files = useRef<HTMLInputElement>(null);
   const folder = useRef<HTMLInputElement>(null);
   const pickFiles = () => files.current?.click();
@@ -50,16 +58,24 @@ export function SummonView({ mode, folderSupported, busy, panel, onSample, onMis
           {PRIMARY[mode]}
         </button>
         {mode === "idle" && (
-          <button type="button" className="btn-ghost summon__mismatch" onClick={onMismatch}>
-            <span className="summon__mismatch-mark" aria-hidden="true" />
-            <span className="summon__mismatch-words">
-              <span className="summon__mismatch-title">{COPY.mismatchTitle}</span>
-              <span className="summon__mismatch-meta">{COPY.mismatchMeta}</span>
-            </span>
-            <svg className="summon__mismatch-arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </button>
+          <div className="summon__samples">
+            <button type="button" className="btn-ghost summon__mismatch" onClick={onMismatch}>
+              <span className="summon__mismatch-mark" aria-hidden="true" />
+              <span className="summon__mismatch-words">
+                <span className="summon__mismatch-title">{COPY.mismatchTitle}</span>
+                <span className="summon__mismatch-meta">{COPY.mismatchMeta}</span>
+              </span>
+              <Arrow />
+            </button>
+            <button type="button" className="btn-ghost summon__mismatch summon__stakes" onClick={onStakes}>
+              <span className="summon__mismatch-mark summon__stakes-mark" aria-hidden="true" />
+              <span className="summon__mismatch-words">
+                <span className="summon__mismatch-title">{COPY.stakesTitle}</span>
+                <span className="summon__mismatch-meta">{COPY.stakesMeta}</span>
+              </span>
+              <Arrow />
+            </button>
+          </div>
         )}
         {panel}
         {busy ?? (

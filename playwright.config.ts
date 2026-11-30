@@ -11,6 +11,9 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL: external ?? `http://localhost:${port}`,
+    // The floppy boot plays when one file opens; every spec starts with it off through the app's one
+    // read-only setting (README "Floppy boot"). e2e/seance-floppy-boot.spec.ts clears it.
+    storageState: { cookies: [], origins: [{ origin: new URL(external ?? `http://localhost:${port}`).origin, localStorage: [{ name: "lazarus:floppy-boot", value: "off" }] }] },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: external

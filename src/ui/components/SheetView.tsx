@@ -54,6 +54,8 @@ export type SheetViewProps = {
   /** The person's repair decisions on this file (approve-fix); the file passed in already shows the approved ones. */
   repairs?: RepairLog;
   onRepair?: (cell: string, action: RepairAction) => void;
+  /** The floppy boot played for this file: its rise took the sweep's place, so the sweep does not run. */
+  quiet?: boolean;
 };
 
 const address = (p: GridPos) => `${columnLetters(p.col)}${p.row + 1}`;
@@ -82,7 +84,7 @@ export function SheetView(p: SheetViewProps) {
   }, [current.verification, moved]);
   const engine = current.verification.totals;
   const sweepable = file.format !== "dbf" && engine.formulas > 0;
-  const sweep = useSweep(current.verification.cells, engine, sweepable && opening.fresh && !reduced && !ended && !moved);
+  const sweep = useSweep(current.verification.cells, engine, sweepable && opening.fresh && !reduced && !ended && !moved && !p.quiet);
   // Once it has run, it stays ended: a repair decision gives new cells, which must not sweep again.
   useEffect(() => {
     if (!sweep.running) setEnded(true);
