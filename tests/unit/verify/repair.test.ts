@@ -130,3 +130,12 @@ describe("the decision log (append-only, last decision in force)", () => {
     expect(afterRepairTotals(t, 1)).toEqual({ formulas: 8, matched: 7, repaired: 1, mismatched: 0, unverifiable: 0 });
   });
 });
+
+describe("proposeRepair refuses a restore that would change another cell (approve-fix requirement 8)", () => {
+  it("B1 restored to 6 would turn D1 (B1*2, stored 0 while B1 was empty) from matched to mismatched", () => {
+    const sheet = buildSheet({ A1: 10, C1: { f: bin("sub", ref("A1"), ref("B1")), cached: 4 }, D1: { f: bin("mul", ref("B1"), n(2)), cached: 0 } });
+    const cells = classifySheet(sheet);
+    expect(cellOf(cells, "D1").status).toBe("matched");
+    expect(proposeRepair(sheet, cellOf(cells, "C1"))).toBeNull();
+  });
+});
