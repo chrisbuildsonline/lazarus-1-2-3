@@ -381,7 +381,7 @@ pre {
 .summon {
   max-width: 640px;
   margin: 0 auto;
-  padding-top: var(--space-10);
+  padding-top: var(--space-6);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3208,4 +3208,122 @@ pre {
 
 .grid__more:hover {
   background: var(--surface-sunken);
+}
+
+/* ---------- Magic UI touches on the Summon view, ported to tokens ----------
+   GridPattern: a faint spreadsheet grid behind the hero, fading out from the centre (static).
+   ShimmerButton: a band of candle light crosses the pill twice after load, and again on hover.
+   MagicCard: the sample cards light up under the pointer, with a border that follows it.
+   BorderBeam: a light runs round the drop zone three times, then rests. */
+.summon {
+  position: relative;
+  isolation: isolate;
+}
+
+.summon__grid {
+  position: absolute;
+  inset: calc(var(--space-18) * -1) -50vw auto;
+  z-index: -1;
+  height: 640px;
+  background-image:
+    linear-gradient(to right, var(--hairline) 1px, transparent 0),
+    linear-gradient(to bottom, var(--hairline) 1px, transparent 0);
+  background-size: 112px 36px;
+  background-position: center top;
+  mask-image: radial-gradient(ellipse 50% 60% at 50% 30%, var(--text), transparent);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* Sticky on a phone, which also holds the shine; on a wider screen it needs its own box. */
+.summon__primary {
+  overflow: hidden;
+}
+
+@media (min-width: 641px) {
+  .summon__primary {
+    position: relative;
+  }
+}
+
+.summon__primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, var(--candle-core) 50%, transparent 65%);
+  mix-blend-mode: soft-light;
+  transform: translateX(-100%);
+  animation: repair-shimmer calc(var(--dur-slow) * 5) var(--ease-in-out) calc(var(--dur-slow) * 3) 2;
+  pointer-events: none;
+}
+
+.summon__primary:hover::after {
+  animation: pill-shimmer calc(var(--dur-slow) * 4) var(--ease-in-out) 1;
+}
+
+@keyframes pill-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.summon__samples .summon__mismatch {
+  border: 1px solid transparent;
+  background:
+    radial-gradient(140px circle at var(--mx, -100vw) var(--my, -100vh), var(--accent-glow), transparent 70%) padding-box,
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    radial-gradient(120px circle at var(--mx, -100vw) var(--my, -100vh), var(--accent), var(--hairline) 70%) border-box;
+}
+
+.summon__samples .summon__mismatch:hover {
+  transform: translateY(-1px);
+}
+
+.dropzone__beam {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid transparent;
+  pointer-events: none;
+  mask:
+    linear-gradient(transparent, transparent) padding-box,
+    linear-gradient(var(--text), var(--text)) border-box;
+  mask-composite: intersect;
+}
+
+.dropzone__beam::after {
+  content: "";
+  position: absolute;
+  width: 140px;
+  aspect-ratio: 1;
+  background: linear-gradient(to left, var(--candle-core), var(--accent), transparent);
+  offset-path: rect(0 auto auto 0 round 140px);
+  offset-anchor: 90% 50%;
+  animation: repair-beam calc(var(--dur-slow) * 28) linear calc(var(--dur-slow) * 2) 3 both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summon__primary::after,
+  .dropzone__beam {
+    display: none;
+  }
+}
+
+/* The promise in four words, over the title: candle light on a small caps line. */
+.summon__eyebrow {
+  margin-bottom: calc(var(--space-2) * -1);
+  font: var(--text-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--primary);
+  text-shadow: var(--shadow-primary);
+}
+
+@media (max-width: 640px) {
+  .summon__eyebrow {
+    display: none;
+  }
 }

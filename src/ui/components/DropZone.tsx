@@ -43,6 +43,7 @@ export function DropZone({ onActivate, onDrop }: { onActivate: () => void; onDro
           onDrop(e.dataTransfer);
         }}
       >
+        <span className="dropzone__beam" aria-hidden="true" />
         <SummoningCircle />
         <span className="dropzone__text dropzone__text--wide">{COPY.dropZone}</span>
         <span className="dropzone__text dropzone__text--narrow">{COPY.dropZonePhone}</span>

@@ -24,6 +24,7 @@ export const COPY = {
   noFingerprint: "This browser cannot fingerprint the file here. Use https or localhost.",
   wordmark: "Lazarus 1-2-3",
   summonTitle: "Raise a Lotus 1-2-3 file",
+  summonEyebrow: "Dead files, living proof",
   summonSubtitle: "WK1, WKS and WK3 worksheets and dBase tables. Every formula we can read is rebuilt for Excel and checked cell by cell against the numbers it remembers.",
   summonPrimary: "Summon the sample",
   tryAnother: "Try another file",

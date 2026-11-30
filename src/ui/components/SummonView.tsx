@@ -1,7 +1,7 @@
 // The Summon view (DESIGN.md 4.1, requirements 4 to 7 and 15): title, subtitle, the one primary pill,
 // the drop zone with its two pickers, the privacy and limits lines. A failed or unsupported file
 // changes the pill; the panel sits above the drop zone, and a busy surface replaces it.
-import { useRef, type ChangeEvent, type ReactNode } from "react";
+import { useRef, type ChangeEvent, type PointerEvent, type ReactNode } from "react";
 import { COPY } from "../copy.ts";
 import { DropZone } from "./DropZone.tsx";
 
@@ -34,6 +34,13 @@ const Arrow = () => (
   </svg>
 );
 
+/** Magic UI's MagicCard: a soft light that follows the pointer across a sample card (CSS reads --mx and --my). */
+const spotlight = (e: PointerEvent<HTMLElement>) => {
+  const box = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty("--mx", `${e.clientX - box.left}px`);
+  e.currentTarget.style.setProperty("--my", `${e.clientY - box.top}px`);
+};
+
 export function SummonView({ mode, folderSupported, busy, panel, onSample, onMismatch, onStakes, onFiles, onDrop }: SummonViewProps) {
   const files = useRef<HTMLInputElement>(null);
   const folder = useRef<HTMLInputElement>(null);
@@ -45,10 +52,12 @@ export function SummonView({ mode, folderSupported, busy, panel, onSample, onMis
   };
   return (
     <main className="summon">
+      <div className="summon__grid" aria-hidden="true" />
       {/* The first screen on a phone, down to the privacy line: the sticky pill sits below it, over
           empty canvas, and the limits line starts under the fold (F19). Desktop: display: contents. */}
       <div className="summon__fold">
         <div className="summon__head">
+          <p className="summon__eyebrow">{COPY.summonEyebrow}</p>
           <h1 className="title title--summon" tabIndex={-1}>
             {COPY.summonTitle}
           </h1>
@@ -59,7 +68,7 @@ export function SummonView({ mode, folderSupported, busy, panel, onSample, onMis
         </button>
         {mode === "idle" && (
           <div className="summon__samples">
-            <button type="button" className="btn-ghost summon__mismatch" onClick={onMismatch}>
+            <button type="button" className="btn-ghost summon__mismatch" onClick={onMismatch} onPointerMove={spotlight}>
               <span className="summon__mismatch-mark" aria-hidden="true" />
               <span className="summon__mismatch-words">
                 <span className="summon__mismatch-title">{COPY.mismatchTitle}</span>
@@ -67,7 +76,7 @@ export function SummonView({ mode, folderSupported, busy, panel, onSample, onMis
               </span>
               <Arrow />
             </button>
-            <button type="button" className="btn-ghost summon__mismatch summon__stakes" onClick={onStakes}>
+            <button type="button" className="btn-ghost summon__mismatch summon__stakes" onClick={onStakes} onPointerMove={spotlight}>
               <span className="summon__mismatch-mark summon__stakes-mark" aria-hidden="true" />
               <span className="summon__mismatch-words">
                 <span className="summon__mismatch-title">{COPY.stakesTitle}</span>
