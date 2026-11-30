@@ -61,7 +61,7 @@ export function BootOverlay({ file, phone, reduced, onEnd }: BootOverlayProps) {
               if (c.rank !== undefined) classes.push("is-formula");
               if (up) classes.push("is-risen", `is-${c.status}`);
               return (
-                <span key={`${c.col}:${c.row}`} className={classes.join(" ")} style={{ gridColumn: col.get(c.col), gridRow: row.get(c.row) }}>
+                <span key={`${c.col}:${c.row}`} className={classes.join(" ")} style={{ gridColumn: `${col.get(c.col)} / span ${c.span}`, gridRow: row.get(c.row) }}>
                   {c.text}
                 </span>
               );

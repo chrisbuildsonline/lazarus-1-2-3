@@ -19,3 +19,4 @@ docs/sources/dbf/*.html
 docs/sources/wk3-corpus/*
 !docs/sources/wk3-corpus/SEARCH-REPORT.md
 docs/sources/wk3/lotus-formula.c
+thumbnail/public/shots/

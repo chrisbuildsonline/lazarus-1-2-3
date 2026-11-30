@@ -60,6 +60,9 @@ describe("the window of the text screen", () => {
     expect(w.rows[0]).toBe(0);
     expect(w.cols).toEqual([0, 1, 2, 3]);
     expect(w.formulas).toBe(0);
+    // The title label runs on over the empty cells to its right, as on a DOS screen.
+    expect(w.cells.find((c) => c.col === 0 && c.row === 0)).toMatchObject({ text: expect.stringMatching(/^Table 1\.1/), span: 4 });
+    expect(w.cells.find((c) => c.col === 1 && c.row === 8)).toMatchObject({ text: "1,160", span: 1 });
   });
 });
 

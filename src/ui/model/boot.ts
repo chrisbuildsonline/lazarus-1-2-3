@@ -40,6 +40,8 @@ export type BootCell = {
   /** The text the file stores: a label, a number, or a formula's remembered value. */
   text: string;
   align: "left" | "right";
+  /** How many window columns the text may use: a label runs on over the empty cells to its right, as it did on screen in the DOS days. */
+  span: number;
   /** Formula cells only: their place in verify order inside the window, and their real status. */
   rank?: number;
   status?: CellResult["status"];
@@ -74,12 +76,18 @@ export function bootWindow(sheet: WireSheet, results: readonly CellResult[], max
   const byKey = new Map(results.map((r) => [`${r.col}:${r.row}`, r]));
   let rank = 0;
   const order = new Map(results.filter(inside).map((r) => [`${r.col}:${r.row}`, rank++]));
+  const taken = new Set(cells.filter(inside).map((c) => `${c.col}:${c.row}`));
+  const spill = (col: number, row: number) => {
+    let n = 1;
+    for (let i = cols.indexOf(col) + 1; i < cols.length && !taken.has(`${cols[i]}:${row}`); i++) n++;
+    return n;
+  };
   const shown = cells.filter(inside).map((c): BootCell => {
-    if (c.kind === "label") return { col: c.col, row: c.row, text: c.text, align: "left" };
-    if (c.kind !== "formula") return { col: c.col, row: c.row, text: formatNumber(c.value), align: "right" };
+    if (c.kind === "label") return { col: c.col, row: c.row, text: c.text, align: "left", span: spill(c.col, c.row) };
+    if (c.kind !== "formula") return { col: c.col, row: c.row, text: formatNumber(c.value), align: "right", span: 1 };
     const r = byKey.get(`${c.col}:${c.row}`);
     const text = r ? formatValue(r.cached, "cached") : formatNumber(c.cached);
-    return { col: c.col, row: c.row, text, align: "right", ...(r ? { rank: order.get(`${c.col}:${c.row}`)!, status: r.status } : {}) };
+    return { col: c.col, row: c.row, text, align: "right", span: 1, ...(r ? { rank: order.get(`${c.col}:${c.row}`)!, status: r.status } : {}) };
   });
   return { cols, rows, cells: shown, formulas: order.size };
 }
