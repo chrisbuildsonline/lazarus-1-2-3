@@ -46,7 +46,25 @@ export function recalcSheet(sheet: Sheet): Map<number, CellOutcome> {
     decoded.set(key, d);
     deps.set(key, d.ast ? precedents(d.ast) : { refs: [], ranges: [] });
   }
+  const ctx = sheetContext(sheet, out, all);
 
+  for (const component of naturalOrder(buildGraph(deps))) {
+    const circular = component.cycle ? circularReference(component.members.map((k) => a1(k % 65536, Math.floor(k / 65536)))) : null;
+    for (const key of component.members) {
+      const d = decoded.get(key)!;
+      const outcome: Outcome<Value> = circular
+        ? { ok: false, u: circular }
+        : d.failure
+          ? { ok: false, u: d.failure }
+          : evaluate(d.ast!, ctx);
+      out.set(key, { outcome, ast: d.ast, candidateOpcodes: d.candidateOpcodes });
+    }
+  }
+  return out;
+}
+
+/** How a formula of this sheet reads cells: a precedent formula reads its outcome in `out`. */
+export function sheetContext(sheet: Sheet, out: ReadonlyMap<number, CellOutcome>, all: Cell[] = cellsInRowMajorOrder(sheet)): EvalContext {
   const read = (cell: Cell | undefined): CellRead => {
     if (!cell) return { t: "empty" };
     if (cell.kind === "label") return { t: "label" };
@@ -58,7 +76,7 @@ export function recalcSheet(sheet: Sheet): Map<number, CellOutcome> {
     return { t: "formula", o };
   };
   const item = (c: Cell): RangeItem => ({ col: c.col, row: c.row, read: read(c) });
-  const ctx: EvalContext = {
+  return {
     read: (col, row) => read(sheet.cells.get(cellKey(col, row))),
     rangeItems(from, to) {
       // Visit the rectangle when it is no larger than the sheet, else filter the sheet's cells.
@@ -74,18 +92,4 @@ export function recalcSheet(sheet: Sheet): Map<number, CellOutcome> {
       return items;
     },
   };
-
-  for (const component of naturalOrder(buildGraph(deps))) {
-    const circular = component.cycle ? circularReference(component.members.map((k) => a1(k % 65536, Math.floor(k / 65536)))) : null;
-    for (const key of component.members) {
-      const d = decoded.get(key)!;
-      const outcome: Outcome<Value> = circular
-        ? { ok: false, u: circular }
-        : d.failure
-          ? { ok: false, u: d.failure }
-          : evaluate(d.ast!, ctx);
-      out.set(key, { outcome, ast: d.ast, candidateOpcodes: d.candidateOpcodes });
-    }
-  }
-  return out;
 }
