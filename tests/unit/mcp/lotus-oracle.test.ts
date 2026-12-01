@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { MAX_BYTES } from "../../../mcp/lotus-oracle/tools.ts";
-import { writeWk1, type CellSpec } from "../../../scripts/lib/wk1-writer.ts";
+import { bof, eof, formula as formulaRecord, writeWk1, type CellSpec } from "../../../scripts/lib/wk1-writer.ts";
 import { OPCODE_TABLE, translateFormula } from "../../../src/formula/index.ts";
 import { getCell, parseA1, parseWorkbook } from "../../../src/parser/index.ts";
 import { verifyWorkbookBytes, type Totals } from "../../../src/verify/index.ts";
@@ -159,7 +159,7 @@ type VerifyData = {
 const counts = (t: Totals) => ({ formulas: t.formulas, matched: t.matched, mismatched: t.mismatched, unverifiable: t.unverifiable });
 
 describe("verify_file", () => {
-  it("verifies gnome647171-1.wks: 3 matched and 1 unverifiable of 4, with every cell field", async () => {
+  it("verifies gnome647171-1.wks: 4 matched of 4, with every cell field", async () => {
     const r = await call("verify_file", { path: GNOME });
     expect(r.isError).toBeFalsy();
     const data = r.data as VerifyData;
@@ -167,12 +167,13 @@ describe("verify_file", () => {
     expect(data.format).toBe(direct.verifications[0]!.format);
     expect(data.sheets).toHaveLength(1);
     expect(data.sheets[0]!.totals).toEqual(counts(golden[GNOME]!));
-    expect(data.sheets[0]!.totals).toEqual({ formulas: 4, matched: 3, mismatched: 0, unverifiable: 1 });
+    expect(data.sheets[0]!.totals).toEqual({ formulas: 4, matched: 4, mismatched: 0, unverifiable: 0 });
     expect(data.sheets[0]!.cells).toEqual(
       direct.verifications[0]!.cells.map((c) => ({ address: c.address, status: c.status, reason: { code: c.reason.code, message: c.reason.message }, formula: c.formula, lotusFormula: c.lotusFormula, cached: c.cached, recalculated: c.recalculated })),
     );
     const a5 = data.sheets[0]!.cells.find((c) => c.address === "A5")!;
-    expect(a5).toMatchObject({ status: "unverifiable", reason: { code: "string-result" }, cached: null });
+    // The STRING record after A5 holds "Even", which the formula gives too (text-results spec).
+    expect(a5).toMatchObject({ status: "matched", reason: { code: "exact" }, cached: { t: "str", v: "Even" }, recalculated: { t: "str", v: "Even" } });
     expect(data.diagnostics).toEqual(JSON.parse(JSON.stringify(direct.diagnostics)));
   });
 
@@ -234,6 +235,44 @@ const rightCells: CellSpec[] = [
 ];
 writeFileSync(LEFT, writeWk1(0x0406, leftCells));
 writeFileSync(RIGHT, writeWk1(0x0406, rightCells));
+
+// A formula that gives the text "Even", with the text the file stored for it: a FORMULA record whose
+// double is NaN, then a STRING record (0x33): format, col, row, text, NUL.
+const TEXT_RPN = [0x06, 0x45, 0x76, 0x65, 0x6e, 0x00, 0x03];
+const textFile = (stored: string) =>
+  Uint8Array.from([
+    ...bof(0x0406),
+    ...formulaRecord(0, 0, Number.NaN, TEXT_RPN),
+    0x33, 0x00, 5 + stored.length + 1, 0x00, 0xff, 0, 0, 0, 0, ...[...stored].map((c) => c.charCodeAt(0)), 0,
+    ...eof(),
+  ]);
+const TEXT_EVEN = join(dir, "text-even.wk1");
+const TEXT_ODD = join(dir, "text-odd.wk1");
+writeFileSync(TEXT_EVEN, textFile("Even"));
+writeFileSync(TEXT_ODD, textFile("Odd"));
+
+describe("stored text of a formula (text-results)", () => {
+  it("verify_file shows the stored text as cached, matched when equal and mismatched when not", async () => {
+    const even = (await call("verify_file", { path: TEXT_EVEN })).data as VerifyData;
+    expect(even.sheets[0]!.cells[0]).toMatchObject({ address: "A1", status: "matched", cached: { t: "str", v: "Even" }, recalculated: { t: "str", v: "Even" } });
+    const odd = (await call("verify_file", { path: TEXT_ODD })).data as VerifyData;
+    expect(odd.sheets[0]!.cells[0]).toMatchObject({ status: "mismatched", reason: { code: "value-differs" }, cached: { t: "str", v: "Odd" } });
+  });
+
+  it("diff_workbooks reports a changed stored text as a difference in cached", async () => {
+    const data = (await call("diff_workbooks", { left: TEXT_EVEN, right: TEXT_ODD })).data as DiffData;
+    expect(data.sheets[0]!.changed).toEqual([
+      {
+        address: "A1",
+        left: { kind: "formula", cached: { t: "str", v: "Even" }, excel: expect.any(String) },
+        right: { kind: "formula", cached: { t: "str", v: "Odd" }, excel: expect.any(String) },
+        differs: ["cached"],
+      },
+    ]);
+    const same = (await call("diff_workbooks", { left: TEXT_EVEN, right: TEXT_EVEN })).data as DiffData;
+    expect(same.sheets[0]!.changed).toEqual([]);
+  });
+});
 
 describe("diff_workbooks", () => {
   it.each([KSBASE, PEYTREND, GNOME])("finds no difference between %s and itself", async (path) => {

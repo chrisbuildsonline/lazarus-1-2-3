@@ -98,7 +98,7 @@ function planCell(cell: Cell, result: CellResult | undefined, notes: [WriterNote
         notes.push(["untranslatable-formula", `${lotus} ${result.reason.message} The stored value is written as a plain value.`]);
         return { value, formula: null, alignment: null };
       }
-      if (result.cached === null) notes.push(["no-stored-result", "The text Lotus stored for this formula is not read yet, so the cell has no remembered value."]);
+      if (result.cached === null) notes.push(["no-stored-result", "Lotus kept no remembered value for this formula: its stored result is a marker that is not a number, and no text record follows it."]);
       return { value, formula: result.formula, alignment: null };
     }
   }

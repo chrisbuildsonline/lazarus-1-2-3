@@ -11,7 +11,11 @@ export type Cell =
   | { kind: "integer"; col: number; row: number; value: number }
   | { kind: "number"; col: number; row: number; value: number }
   | { kind: "label"; col: number; row: number; prefix: string; text: string }
-  | { kind: "formula"; col: number; row: number; cached: number; rpn: Uint8Array };
+  /**
+   * `text`: WK1/WKS only. The text of the STRING record (0x33) that follows a formula whose stored double
+   * is the STRING pattern. Absent, not undefined, when the file stores none.
+   */
+  | { kind: "formula"; col: number; row: number; cached: number; rpn: Uint8Array; text?: string };
 
 export type Sheet = {
   format: Wk1Format;

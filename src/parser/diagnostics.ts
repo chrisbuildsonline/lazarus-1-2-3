@@ -13,6 +13,7 @@ export type DiagnosticCode =
   | "duplicate-cell"
   | "address-out-of-range"
   | "skipped-opcode"
+  | "orphan-string-record"
   | "diagnostics-truncated"
   | "unknown-format"
   | "duplicate-sheet-name"

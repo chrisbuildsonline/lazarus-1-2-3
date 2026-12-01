@@ -5,7 +5,7 @@ import { readFile, stat } from "node:fs/promises";
 import { basename } from "node:path";
 import { OPCODE_TABLE, translateFormula } from "../../src/formula/index.ts";
 import { a1, cellsInRowMajorOrder, parseWorkbook, type Cell, type Sheet, type WorkbookParseResult } from "../../src/parser/index.ts";
-import { verifyWorkbook, type Value } from "../../src/verify/index.ts";
+import { storedValue, verifyWorkbook, type Value } from "../../src/verify/index.ts";
 import { valueFromDouble } from "../../src/verify/value.ts";
 
 export type ToolResult = { isError: boolean; data: unknown };
@@ -80,7 +80,7 @@ function view(c: Cell, sheet: Sheet): CellView {
   if (c.kind !== "formula") return { kind: c.kind, value: valueFromDouble(c.value) };
   // WK3 RPN is never decoded with the WK1 table (src/verify/workbook.ts), so it has no Excel text.
   const excel = sheet.format === "wk3" ? null : translateFormula(c.rpn, { col: c.col, row: c.row }).excel;
-  return { kind: c.kind, cached: valueFromDouble(c.cached), excel };
+  return { kind: c.kind, cached: storedValue(c), excel };
 }
 
 /** Which fields differ. Doubles compare with Object.is, so -0 and 0 differ and two NaN patterns are equal. */
@@ -90,7 +90,7 @@ function differs(l: Cell, r: Cell, lv: CellView, rv: CellView): string[] {
   if ((l.kind === "integer" || l.kind === "number") && (r.kind === "integer" || r.kind === "number") && !Object.is(l.value, r.value)) out.push("value");
   if (l.kind === "label" && r.kind === "label" && l.text !== r.text) out.push("label");
   if (l.kind === "formula" && r.kind === "formula") {
-    if (!Object.is(l.cached, r.cached)) out.push("cached");
+    if (!Object.is(l.cached, r.cached) || l.text !== r.text) out.push("cached");
     if (lv.excel !== rv.excel) out.push("excel");
   }
   return out;

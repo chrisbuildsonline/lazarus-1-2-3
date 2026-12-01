@@ -87,7 +87,7 @@ export const dependsOnUnverifiable = (address: string, cause: Unverifiable): Unv
   unverifiable("depends-on-unverifiable", undefined, `This formula needs the value of ${address}, which could not be checked, so this one cannot be checked either (${address}: ${cause.code}${cause.rule ? ` ${cause.rule}` : ""}).`);
 
 export const stringResult = (): Unverifiable =>
-  unverifiable("string-result", undefined, "This formula gives text. The text 1-2-3 stored for it is not read yet, so the two cannot be compared.");
+  unverifiable("string-result", undefined, "This formula gives text, but the file stores no text for it, so there is nothing to compare it with.");
 
 export const cachedNotANumber = (): Unverifiable =>
   unverifiable("cached-not-a-number", undefined, "The value stored for this formula is a special marker, not a number, so there is nothing to compare the recalculated value with.");

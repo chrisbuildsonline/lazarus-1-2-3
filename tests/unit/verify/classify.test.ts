@@ -39,8 +39,43 @@ describe("classify (requirements 15 to 17, 22 to 25, 27, 28)", () => {
     expect(classify(valueFromDouble(-Infinity), ok(na()))).toMatchObject({ status: "matched", reason: { code: "exact" } });
   });
 
-  it("a string result is string-result", () => {
+  it("a string result with no stored text is string-result, whether the stored double is a number or NaN", () => {
     expect(classify(num(0), ok(str("Odd")))).toMatchObject({ status: "unverifiable", reason: { code: "string-result" } });
+    const r = classify(null, ok(str("Odd")));
+    expect(r).toMatchObject({ status: "unverifiable", reason: { code: "string-result" } });
+    expect(r.reason.message).toContain("stores no text");
+  });
+
+  it("text against equal stored text: matched, exact", () => {
+    expect(classify(str("Even"), ok(str("Even")))).toMatchObject({ status: "matched", reason: { code: "exact" } });
+    expect(classify(str(""), ok(str("")))).toMatchObject({ status: "matched", reason: { code: "exact" } });
+  });
+
+  it("text against different stored text: mismatched, value-differs, naming both", () => {
+    const r = classify(str("Even"), ok(str("Odd")));
+    expect(r).toMatchObject({ status: "mismatched", reason: { code: "value-differs" } });
+    expect(r.reason.message).toContain('"Odd"');
+    expect(r.reason.message).toContain('"Even"');
+  });
+
+  it("text comparison is exact: case and spaces count", () => {
+    expect(classify(str("even"), ok(str("Even"))).status).toBe("mismatched");
+    expect(classify(str("Even "), ok(str("Even"))).status).toBe("mismatched");
+  });
+
+  it("a number, ERR or NA result against stored text is mismatched", () => {
+    expect(classify(str("Even"), ok(num(0)))).toMatchObject({ status: "mismatched", reason: { code: "value-differs" } });
+    expect(classify(str("Even"), ok(err())).status).toBe("mismatched");
+    expect(classify(str("Even"), ok(na())).status).toBe("mismatched");
+  });
+
+  it("a label result stays U02 even when the file stored text", () => {
+    expect(classify(str("x"), ok(labelZero()))).toMatchObject({ status: "unverifiable", reason: { code: "undocumented-semantics", rule: "U02" } });
+  });
+
+  it("an unverifiable outcome keeps its reason when the file stored text", () => {
+    const u = volatileFunction("NOW");
+    expect(classify(str("x"), { ok: false, u })).toEqual({ status: "unverifiable", reason: u });
   });
 
   it("U02: a number with the label flag is undocumented-semantics U02", () => {

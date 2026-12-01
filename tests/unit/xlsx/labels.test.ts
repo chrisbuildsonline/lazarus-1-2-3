@@ -51,7 +51,10 @@ describe("storedValue", () => {
     expect(storedValue({ t: "num", v: 3.5 })).toEqual({ kind: "number", value: 3.5 });
     expect(storedValue({ t: "err" })).toEqual({ kind: "error", code: "#VALUE!" });
     expect(storedValue({ t: "na" })).toEqual({ kind: "error", code: "#N/A" });
-    expect(storedValue({ t: "str", v: "x" })).toEqual({ kind: "none" });
+    expect(storedValue({ t: "str", v: "x" })).toEqual({ kind: "text", value: "x" });
+    expect(storedValue({ t: "str", v: "" })).toEqual({ kind: "text", value: "" });
+    // A character XML cannot hold is replaced, as for a label.
+    expect(storedValue({ t: "str", v: "a\u0001b" })).toEqual({ kind: "text", value: "a\uFFFDb" });
     expect(storedValue(null)).toEqual({ kind: "none" });
   });
 });

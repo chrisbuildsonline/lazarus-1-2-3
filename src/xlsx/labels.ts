@@ -48,7 +48,8 @@ export function sanitizeXmlText(text: string): { text: string; replaced: number 
 export const escapeOoxmlText = (text: string): string => text.replace(/_(?=x[0-9A-Fa-f]{4}_)/g, "_x005F_").replace(/\r/g, "_x000D_");
 
 export function storedValue(cached: Value | null): PlannedValue {
-  if (cached === null || cached.t === "str") return { kind: "none" };
+  if (cached === null) return { kind: "none" };
+  if (cached.t === "str") return { kind: "text", value: sanitizeXmlText(cached.v).text };
   if (cached.t === "num") return { kind: "number", value: cached.v };
   return { kind: "error", code: cached.t === "err" ? ERR_CODE : "#N/A" };
 }

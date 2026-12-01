@@ -46,7 +46,8 @@ describe("batchRow", () => {
   it("a WKS file reads WKS from the file format", async () => {
     const row = batchRow(item({ name: "gnome647171-1.wks", raised: await raiseFixture("fixtures/libreoffice-wks-functions/gnome647171-1.wks") }));
     expect(row.kind).toBe("WKS");
-    expect(row.pill).toBe("unverifiable");
+    // All four formulas match since the stored text of A5 is read (text-results spec).
+    expect(row.pill).toBe("matched");
   });
 
   it("a sheet with no formulas gets the neutral pill, not Matched", () => {

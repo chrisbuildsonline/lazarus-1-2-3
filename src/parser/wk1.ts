@@ -17,6 +17,8 @@ export type Wk1Stats = {
   bytesRead: number;
 };
 
+type FormulaCell = Extract<Cell, { kind: "formula" }>;
+
 export type Wk1ParseResult = { sheet: Sheet; diagnostics: Diagnostic[]; stats: Wk1Stats };
 
 const BOF = 0x0000;
@@ -26,6 +28,8 @@ const INTEGER = 0x000d;
 const NUMBER = 0x000e;
 const LABEL = 0x000f;
 const FORMULA = 0x0010;
+/** Follows a FORMULA whose result is text: format u8, col u16, row u16, text, NUL. */
+const STRING = 0x0033;
 
 const CELL_RECORDS = new Map<number, string>([
   [INTEGER, "INTEGER"],
@@ -88,6 +92,20 @@ function latin1UpToNul(body: ByteReader): string {
   return text + String.fromCharCode(...chunk);
 }
 
+/**
+ * The text of a STRING record for `formula`, or null when the record is not the stored text of that cell:
+ * it must name the same column and row, and the formula's stored double must be NaN (the STRING pattern;
+ * ERR has a zero fraction and is a number in this model).
+ */
+function stringText(body: ByteReader, formula: FormulaCell | null): string | null {
+  const format = body.u8();
+  const col = body.u16();
+  const row = body.u16();
+  if (format === null || col === null || row === null) return null;
+  if (formula === null || formula.col !== col || formula.row !== row || !Number.isNaN(formula.cached)) return null;
+  return latin1UpToNul(body);
+}
+
 export function parseWk1(bytes: Uint8Array): Wk1ParseResult {
   const sheet: Sheet = { format: "unknown", version: null, sawEof: false, declaredDimensions: null, cells: new Map() };
   const stats: Wk1Stats = {
@@ -104,6 +122,8 @@ export function parseWk1(bytes: Uint8Array): Wk1ParseResult {
   const input = new ByteReader(bytes);
   let truncated = false;
   const seenSkipped = new Set<number>();
+  /** The formula cell stored by the record just before this one, the only one a STRING record may name. */
+  let lastFormula: FormulaCell | null = null;
 
   while (input.remaining() > 0) {
     const offset = input.pos;
@@ -142,6 +162,8 @@ export function parseWk1(bytes: Uint8Array): Wk1ParseResult {
       }
       break;
     }
+    const preceding = lastFormula;
+    lastFormula = null;
     const shortRecord = (name: string) =>
       sink.add({ severity: "error", code: "short-record", offset, opcode, message: `${name} body of ${length} bytes is too short` });
 
@@ -164,6 +186,15 @@ export function parseWk1(bytes: Uint8Array): Wk1ParseResult {
         continue;
       }
       sheet.declaredDimensions = { firstCol, firstRow, lastCol, lastRow };
+    } else if (opcode === STRING) {
+      const text = stringText(body, preceding);
+      if (text !== null) {
+        preceding!.text = text;
+        continue;
+      }
+      stats.skippedRecords++;
+      stats.skippedByOpcode[opcode] = (stats.skippedByOpcode[opcode] ?? 0) + 1;
+      sink.add({ severity: "warning", code: "orphan-string-record", offset, opcode, message: `STRING record at ${offset} does not follow a formula that stores text for the same cell` });
     } else {
       const cellName = CELL_RECORDS.get(opcode);
       if (cellName) {
@@ -191,6 +222,7 @@ export function parseWk1(bytes: Uint8Array): Wk1ParseResult {
           sink.add({ severity: "warning", code: "duplicate-cell", offset, opcode, message: `${where} appears again; the later record wins` });
         }
         sheet.cells.set(key, cell);
+        if (cell.kind === "formula") lastFormula = cell;
       } else {
         stats.skippedRecords++;
         stats.skippedByOpcode[opcode] = (stats.skippedByOpcode[opcode] ?? 0) + 1;

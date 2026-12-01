@@ -122,6 +122,19 @@ describe("planWorkbook: formula cells", () => {
     expect(notes).toEqual([{ address: "A3", code: "no-stored-result", message: cells[2]!.note }]);
   });
 
+  it("writes a text-result formula with its stored text as the result, and no note", () => {
+    const text = { kind: "formula" as const, col: 0, row: 4, cached: Number.NaN, rpn: new Uint8Array([0x03]), text: "Even" };
+    const { cells, notes } = plan([text], [result("A5", 0, 4, { cached: { t: "str", v: "Even" }, recalculated: { t: "str", v: "Even" } })]);
+    expect(cells[0]).toEqual({ address: "A5", col: 0, row: 4, value: { kind: "text", value: "Even" }, formula: "SUM(A1:A3)", alignment: null, note: null });
+    expect(notes).toEqual([]);
+  });
+
+  it("a formula with no remembered value says why, without claiming the text is unread", () => {
+    const { cells } = plan([formula(0, 0, Number.NaN)], [result("A1", 0, 0, { cached: null })]);
+    expect(cells[0]!.note).toContain("no remembered value");
+    expect(cells[0]!.note).not.toContain("not read yet");
+  });
+
   it("writes an untranslatable formula as its plain cached value with the Lotus text and reason in a note", () => {
     const reason = { code: "unsupported-function" as const, message: "uses @ERR, which has no Excel form" };
     const { cells, notes } = plan([formula(0, 0, 0)], [result("A1", 0, 0, { formula: null, lotusFormula: "@ERR", cached: { t: "num", v: 0 }, reason })]);

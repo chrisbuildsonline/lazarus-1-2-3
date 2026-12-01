@@ -5,12 +5,12 @@
 // The sheet passed in is only read; the restored input lives in a copy.
 import { decodeRpn, printLotus, type Expr } from "../formula/index.ts";
 import { a1, cellKey, cellsInRowMajorOrder, getCell, parseA1, type Sheet } from "../parser/index.ts";
-import { classify, type CellResult } from "./classify.ts";
+import { classify, storedValue, type CellResult } from "./classify.ts";
 import { evaluate } from "./evaluate.ts";
 import { filterRange } from "./graph.ts";
 import { dialectOf, recalcSheet, sheetContext } from "./recalc.ts";
 import type { Totals } from "./report.ts";
-import { valueFromDouble, type Reason } from "./value.ts";
+import type { Reason } from "./value.ts";
 
 export type RepairProposal = {
   /** The mismatched formula cell. */
@@ -120,7 +120,7 @@ export function proposeRepair(sheet: Sheet, result: CellResult): RepairProposal 
   for (const c of cellsInRowMajorOrder(sheet)) {
     if (c.kind !== "formula" || (c.col === result.col && c.row === result.row)) continue;
     const k = cellKey(c.col, c.row);
-    const cached = valueFromDouble(c.cached);
+    const cached = storedValue(c);
     if (classify(cached, asFound.get(k)!.outcome).status !== classify(cached, recalculated.get(k)!.outcome).status) return null;
   }
 

@@ -13,7 +13,7 @@ import { verifyBytes, verifySheet } from "../../../src/verify/index.ts";
 import { writeXlsx } from "../../../src/xlsx/index.ts";
 import { readXlsx } from "../../unit/helpers/xlsx-readback.ts";
 
-type Checked = { cells: number; formulas: number; errCells: number; noResultFormulas: string[] };
+type Checked = { cells: number; formulas: number; errCells: number; noResultFormulas: string[]; textResults: string[] };
 
 const sameNumber = (a: unknown, b: number) => (b === 0 ? a === 0 : Object.is(a, b));
 
@@ -30,7 +30,7 @@ async function roundTrip(bytes: Uint8Array): Promise<Checked> {
   const verification = verifySheet(sheet);
   const results = new Map(verification.cells.map((r) => [r.address, r]));
   const back = await readXlsx((await writeXlsx({ sheet, verification })).bytes);
-  const checked: Checked = { cells: 0, formulas: 0, errCells: 0, noResultFormulas: [] };
+  const checked: Checked = { cells: 0, formulas: 0, errCells: 0, noResultFormulas: [], textResults: [] };
   const lotus = new Set<string>();
   for (const cell of sheet.cells.values()) {
     if (cell.col >= 16384 || cell.row >= 1048576) continue;
@@ -53,6 +53,12 @@ async function roundTrip(bytes: Uint8Array): Promise<Checked> {
       checked.formulas++;
       const r = results.get(address)!;
       expect(got.formula, address).toBe(r.formula);
+      if (cell.text !== undefined) {
+        // A text result: the formula, and the text the file stored as its result.
+        expect(got.result, address).toBe(cell.text);
+        checked.textResults.push(address);
+        continue;
+      }
       if (r.formula === null) expectDouble(got.value, cell.cached, address);
       else expectDouble(got.result, cell.cached, address);
       if (Number.isNaN(cell.cached)) checked.noResultFormulas.push(address);
@@ -96,7 +102,11 @@ describe("round trip of every manifest fixture", () => {
         expect(checked.formulas).toBe(160);
         expect(checked.errCells).toBe(6);
       }
-      if (f.path.endsWith("gnome647171-1.wks")) expect(checked.noResultFormulas).toEqual(["A5"]);
+      if (f.path.endsWith("gnome647171-1.wks")) {
+        // A5 stored the text "Even": it is a text result now, not a formula without a result.
+        expect(checked.textResults).toEqual(["A5"]);
+        expect(checked.noResultFormulas).toEqual([]);
+      }
     });
   }
 });

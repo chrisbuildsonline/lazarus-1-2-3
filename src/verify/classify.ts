@@ -5,7 +5,7 @@ import { a1, cellKey, cellsInRowMajorOrder, type Cell, type Sheet } from "../par
 import { filterRange, precedents } from "./graph.ts";
 import { dialectOf, recalcSheet } from "./recalc.ts";
 import { withinTolerance } from "./tolerance.ts";
-import { cachedNotANumber, labelResult, matchedReason, mismatchedReason, stringResult, valueFromDouble, type Outcome, type Reason, type Value } from "./value.ts";
+import { cachedNotANumber, labelResult, matchedReason, mismatchedReason, str, stringResult, valueFromDouble, type Outcome, type Reason, type Value } from "./value.ts";
 
 export type Status = "matched" | "mismatched" | "unverifiable";
 
@@ -35,6 +35,14 @@ export type CellResult = {
 
 const MAX_INPUTS = 20;
 
+/**
+ * What the file remembers for a formula cell: the text of its STRING record when it has one, else the
+ * stored double (null for NaN). The one place that decides it, for classification and for repairs.
+ */
+export function storedValue(cell: Extract<Cell, { kind: "formula" }>): Value | null {
+  return cell.text !== undefined ? str(cell.text) : valueFromDouble(cell.cached);
+}
+
 /** One result per formula cell, in row-major order (requirement 13). */
 export function classifySheet(sheet: Sheet): CellResult[] {
   const outcomes = recalcSheet(sheet);
@@ -55,14 +63,14 @@ export function classifySheet(sheet: Sheet): CellResult[] {
         if (c.kind === "label") return { address, kind: "label", value: null, cached: null };
         if (c.kind !== "formula") return { address, kind: "number", value: valueFromDouble(c.value), cached: valueFromDouble(c.value) };
         const o = outcomes.get(k)!.outcome;
-        return { address, kind: "formula", value: o.ok ? o.v : null, cached: valueFromDouble(c.cached) };
+        return { address, kind: "formula", value: o.ok ? o.v : null, cached: storedValue(c) };
       });
   };
 
   return all.flatMap((cell: Cell): CellResult[] => {
     if (cell.kind !== "formula") return [];
     const { outcome, ast, candidateOpcodes } = outcomes.get(cellKey(cell.col, cell.row))!;
-    const cached = valueFromDouble(cell.cached);
+    const cached = storedValue(cell);
     const { status, reason } = classify(cached, outcome);
     const formula = translateFormula(cell.rpn, { col: cell.col, row: cell.row, sheet: sheet.sheetIndex }, dialectOf(sheet)).excel;
     const recalculated = outcome.ok ? outcome.v : null;
@@ -80,7 +88,13 @@ export function classify(cached: Value | null, outcome: Outcome<Value>): { statu
   const unverifiable = (reason: Reason) => ({ status: "unverifiable" as const, reason });
   if (!outcome.ok) return unverifiable(outcome.u);
   const r = outcome.v;
-  if (r.t === "str") return unverifiable(stringResult());
+  if (r.t === "str") {
+    // Only text the file stored can be compared with text; a stored number or NaN gives nothing to compare.
+    if (cached?.t !== "str") return unverifiable(stringResult());
+    return cached.v === r.v
+      ? { status: "matched", reason: { code: "exact", message: `The recalculated text "${r.v}" equals the stored text.` } }
+      : { status: "mismatched", reason: mismatchedReason(cached, r) };
+  }
   if (r.t === "num" && r.label) return unverifiable(labelResult());
   if (cached === null) return unverifiable(cachedNotANumber());
   if (r.t === "num" && cached.t === "num" && withinTolerance(cached.v, r.v)) return { status: "matched", reason: matchedReason(cached.v, r.v) };
