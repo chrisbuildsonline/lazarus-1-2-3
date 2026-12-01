@@ -2,7 +2,7 @@
 
 ![Lazarus 1-2-3: V44 of a 1991 file rises from red ERR to green, repaired](docs/thumbnail.png)
 
-**This 1991 file remembers a number its own inputs can't produce.** A 1990s spreadsheet that is silently wrong costs someone: the heirs of an estate divided on its totals, the agency that signs off an audit, the lab whose grant review cites its figures. Lazarus 1-2-3 is for the person who has to trust such a file before relying on it: an auditor, an archivist, an executor, a researcher re-using 1990s data. It reads the file in your browser, rebuilds every formula, recalculates it with its own engine and checks each result against the number the file remembers. Matched, mismatched or unverifiable, every formula cell says which, and why.
+**This 1991 file remembers a number its own inputs can't produce.** A 1990s spreadsheet that is silently wrong can cost someone: heirs who divide an estate on its totals, an auditor who signs off its figures, a researcher who re-uses its data. Lazarus 1-2-3 is meant for the person who has to trust such a file before relying on it (we built it for auditors, archivists and executors, but have not yet tested it with any). It reads the file in your browser, rebuilds every formula, recalculates it with its own engine and checks each result against the number the file remembers. Matched, mismatched or unverifiable, every formula cell says which, and why.
 
 LibreOffice will open many WK1 and WK3 files. It does not tell you whether each formula still produces the number on the page. That is the job here: proof per cell, and a report you can hand on.
 
@@ -63,6 +63,18 @@ Measured by running `bun run lazarus fixtures --verify` and by parsing each file
 
 ## How Kiro was used, and who built what
 
+![How Kiro builds a feature here: spec, agent, test first, hooks, transcript, with the lotus-oracle MCP on the real files](docs/kiro-loop.png)
+
+```mermaid
+flowchart LR
+  S[".kiro/specs/&lt;feature&gt;<br/>requirements, design, tasks<br/>(written by Kiro)"] --> A["kiro-cli chat --agent lazarus<br/>steering loaded, exact command allowlist,<br/>writes only src, tests, e2e, specs"]
+  A --> T["failing tests, then code<br/>typecheck, Vitest, Playwright"]
+  A <--> M["lotus-oracle MCP<br/>verify_file, opcode_lookup, diff_workbooks<br/>on the real fixtures"]
+  T --> H["hooks: postToolUse, stop<br/>append to docs/kiro-runs/hook-log.txt"]
+  H --> R["transcript, unedited<br/>docs/kiro-runs/*.txt"]
+  R --> G["reviewed, full gate, committed"]
+```
+
 Two tools built this: **Kiro** (kiro-cli) and **Claude Code**. Kiro wrote every spec and all of `.kiro/`, and built four features end to end itself: spec, failing tests, code and checks. Claude Code built the other fourteen features against Kiro's specs, test first, ran the gates, reviewed Kiro's changes and wrote the docs. Everything in `.kiro/` was produced by kiro-cli and committed unedited (ticking a task when its gate passes is the one hand edit). The transcripts of the real runs, unedited, are in [`docs/kiro-runs/`](docs/kiro-runs/README.md).
 
 **Which Kiro, and what was not used.**
@@ -78,7 +90,7 @@ Two tools built this: **Kiro** (kiro-cli) and **Claude Code**. Kiro wrote every 
 - **Text results** ([`kiro-builds-text-results.txt`](docs/kiro-runs/kiro-builds-text-results.txt), commit `014c4ca`): the WK1/WKS parser keeps the STRING record after a text formula, and the verifier compares it; A5 of `gnome647171-1.wks` went from unverifiable to matched. 7 of 7 tasks, 49 tool calls.
 - **The Report tab** ([`kiro-builds-report-tab.txt`](docs/kiro-runs/kiro-builds-report-tab.txt) and [`kiro-report-tab-finish.txt`](docs/kiro-runs/kiro-report-tab-finish.txt), commits `3e32335` and `621a6f6`), built through the custom agent `lazarus`: a third step after Sheet and Macros with the provenance report as it stands (file facts, totals with the after-repair figure, repairs and audit log, macro decisions) and a table of every formula that never wraps a cell, scrolls inside its own surface with the Cell column sticky, and fades at the edge while there is more. The downloaded HTML report table went nowrap above 640px too. The first run could not run Playwright (it typed the allowlisted command with backslashes, and the allowlist refused it); a person ran the suite, found one wrong test (the filter chips are tabs too), and the second run fixed it, ran both Playwright commands itself and ticked 8 of 8 tasks. 115 tool calls in all; the allowlist refused 8 commands, all logged in the transcripts.
 
-**Spec to commits.** Each spec was written by kiro-cli before its feature had code (two exceptions are noted in the table), and Kiro brought the specs back in line with the code afterwards ([`spec-reconcile-approve-fix-floppy-boot.txt`](docs/kiro-runs/spec-reconcile-approve-fix-floppy-boot.txt), [`spec-reconcile-round2.txt`](docs/kiro-runs/spec-reconcile-round2.txt)).
+**Spec to commits.** The table gives each spec's commit and its first code commit; in all but two (noted) the spec was committed first. What the table cannot show is who typed the first 13 specs: they were written with kiro-cli between Nov 14 and Nov 27, but no transcripts were kept before Nov 30, so for those that rests on our word and the commit order. Every Kiro run since Nov 30 is saved in `docs/kiro-runs/`. Kiro brought the specs back in line with the code afterwards ([`spec-reconcile-approve-fix-floppy-boot.txt`](docs/kiro-runs/spec-reconcile-approve-fix-floppy-boot.txt), [`spec-reconcile-round2.txt`](docs/kiro-runs/spec-reconcile-round2.txt)).
 
 | Spec (`.kiro/specs/`) | Spec commit (kiro-cli) | First code commit | Tasks ticked | Built by |
 | --- | --- | --- | ---: | --- |
@@ -114,7 +126,7 @@ In all: 18 specs; Kiro built 4 features (31 tasks), Claude Code built 14 (the op
 | `mcp/`, `scripts/` | 1,439 | 4 | 1,435 |
 | **Code and tests** (`src`, `tests`, `e2e`, `mcp`, `scripts`) | **39,897** | **4,165 (10.4%)** | **35,732** |
 
-The README, the Devpost text, the demo script and the images were written by Claude Code. Every `.kiro/` file was written by kiro-cli; ticking a task box is the one hand edit allowed there.
+The README, the Devpost text, the demo script and the images were written by Claude Code. Every `.kiro/` file was written with kiro-cli (for the specs of Nov 14 to 27 without a transcript, see above); ticking a task box is the one hand edit allowed there.
 
 - **Steering.** `product.md`, `tech.md`, `structure.md` and `ai-boundaries.md` are always included; `ai-boundaries.md` holds the rule that the model never computes, rounds or edits a number. `lotus-format.md` (record and token notes) is included for parser, formula, MCP, test and fixture files, and `design.md` for the UI.
 - **MCP.** `.kiro/settings/mcp.json` starts the project's own server, lotus-oracle, so Kiro checks a change against the real files instead of reasoning about it. In [`mcp-lotus-oracle.txt`](docs/kiro-runs/mcp-lotus-oracle.txt) Kiro calls `verify_file`, `opcode_lookup` and `diff_workbooks` and quotes the numbers they return.

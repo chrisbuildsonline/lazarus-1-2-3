@@ -3,7 +3,7 @@
 The text for the Devpost form. Every number here was measured with `bun run lazarus fixtures --verify` and is the same as in the README ("Measured on the fixture corpus"). `tests/unit/docs/placeholders.test.ts` fails if a fill-in placeholder is left in this file or any other write-up.
 
 **This 1991 number no longer checks out.** Cell V44 of a 1991 NOAA worksheet remembers 0.0122, but the input it was computed from is gone, so its own formula can't give that number today: the stored result is stale.
-Lazarus 1-2-3 opens old Lotus 1-2-3 files in the browser and checks every formula against the number the file remembers, so an executor, an auditor or a grant reviewer knows which figures still stand before relying on them.
+Lazarus 1-2-3 opens old Lotus 1-2-3 files in the browser and checks every formula against the number the file remembers, so whoever has to rely on such a file (we have executors, auditors and archivists in mind, though we have not tested it with them) can see which figures still stand.
 
 Try it: https://chrisbuildsonline.github.io/lazarus-1-2-3/ (press "Open the 1991 file"). Code: https://github.com/chrisbuildsonline/lazarus-1-2-3
 
@@ -32,7 +32,7 @@ A TypeScript parser reads the WK1/WKS and WK3 records and DBF tables, choosing t
 
 Two tools built Lazarus 1-2-3, and we want the split to be plain:
 
-- **Kiro (kiro-cli) wrote all 18 specs and everything in `.kiro/`, and built 4 of the 18 features end to end**: spec, failing tests, code, and the checks, with the unedited transcripts in `docs/kiro-runs/` (https://github.com/chrisbuildsonline/lazarus-1-2-3/tree/main/docs/kiro-runs).
+- **Kiro (kiro-cli) wrote the specs and everything in `.kiro/`** (the first 13 specs, Nov 14 to 27, have no transcripts: we kept none before Nov 30, so for those it rests on our word and the commit order), and **built 4 of the 18 features end to end**: spec, failing tests, code, and the checks, with the unedited transcripts in `docs/kiro-runs/` (https://github.com/chrisbuildsonline/lazarus-1-2-3/tree/main/docs/kiro-runs).
   - *The dead cell comes back* (`kiro-builds-dead-cell.txt`): C44 as a ghost on the boot screen and pinned beside V44 in the grid, solid green after Approve; Kiro also fixed three boot bugs a reviewer had found. 8 tasks, 54 tool calls.
   - *Cross-sheet WK3 references* (`kiro-builds-cross-sheet.txt`): decoded, printed, recalculated across sheets with cycle detection, written to the XLSX. 8 tasks, 50 tool calls.
   - *Text results* (`kiro-builds-text-results.txt`): the parser keeps the text a formula stored and the verifier compares it; the last unverifiable real formula now matches. 7 tasks, 49 tool calls.
