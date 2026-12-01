@@ -110,7 +110,7 @@ export function Drawer({ model, mode, onClose, onCopyExcel, repair }: DrawerProp
           <h3 className="drawer__label">{COPY.inputs}</h3>
           <dl className="drawer__inputs">
             {model.inputs.map((i) => (
-              <div key={i.address} className={model.cause && i.kind === "empty" ? "drawer__input is-missing" : "drawer__input"}>
+              <div key={i.address} className={model.cause && i.kind === "empty" ? "drawer__input is-missing" : i.kind === "restored" ? "drawer__input is-restored" : "drawer__input"}>
                 <dt>{i.address}</dt>
                 <dd>{i.value}</dd>
               </div>

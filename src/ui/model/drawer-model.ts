@@ -50,7 +50,9 @@ export function drawerModel(r: CellResult, tol: { relative: number; absolute: nu
   const { cached, reason } = r;
   const recalculated: Value | null = repair ? { t: "num", v: repair.recheck } : r.recalculated;
   const difference = cached?.t === "num" && recalculated?.t === "num" ? COPY.differsBy(formatNumber(recalculated.v - cached.v), tol.relative, tol.absolute) : null;
-  const diagnostics = [reason.rule ? `${reason.code} (rule ${reason.rule})` : reason.code];
+  const code = reason.rule ? `${reason.code} (rule ${reason.rule})` : reason.code;
+  // After an approved repair the diagnostics lead with it; the as-found code stays, named as such.
+  const diagnostics = repair ? [`${COPY.repairedBy} ${COPY.asFound(code)}`] : [code];
   if (r.status !== "unverifiable") diagnostics.push(reason.message);
   if (r.candidateOpcodes.length > 0) diagnostics.push(`${r.candidateOpcodes.map(hex).join(", ")}: ${COPY.unconfirmedOpcode}`);
   return {
@@ -62,7 +64,11 @@ export function drawerModel(r: CellResult, tol: { relative: number; absolute: nu
     difference,
     lotus: r.lotusFormula ?? COPY.formulaUnreadable,
     excel: r.formula ?? COPY.formulaUnreadable,
-    inputs: (r.inputs ?? []).map((i) => ({ address: i.address, kind: i.kind, value: inputText(i, i.value, "recalculated"), cached: inputText(i, i.cached, "cached") })),
+    inputs: (r.inputs ?? []).map((i) =>
+      repair && i.address === repair.input
+        ? { address: i.address, kind: "restored", value: formatNumber(repair.value), cached: COPY.emptyCell }
+        : { address: i.address, kind: i.kind, value: inputText(i, i.value, "recalculated"), cached: inputText(i, i.cached, "cached") },
+    ),
     inputsOmitted: r.inputsOmitted ?? 0,
     diagnostics,
     cause: repair ? null : causeOf(r),

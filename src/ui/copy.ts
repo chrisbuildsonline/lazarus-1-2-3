@@ -177,6 +177,8 @@ export const COPY = {
   repairApprovedSentence: (input: string) => `Matches with ${input} restored by your approved repair.`,
   raisedRestored: (input: string) => `Raised, with ${input} restored`,
   repairedLabel: "Repaired",
+  repairedBy: "Repaired by your approval.",
+  asFound: (code: string) => `As found: ${code}`,
   afterRepairPct: (pct: string) => `${pct} after repair`,
   repairedNote: (cell: string, input: string, value: string) =>
     `As found, ${input} was empty and ${cell} gave ERR. With ${input} restored to ${value} by your approval, ${cell} gives back the number the file remembers. The file as found is unchanged in the report.`,

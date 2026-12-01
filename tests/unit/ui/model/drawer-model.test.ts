@@ -137,3 +137,20 @@ describe("drawerModel", () => {
     expect(src).not.toMatch(/status:\s*"/);
   });
 });
+
+describe("drawerModel with an approved repair tells the repaired story everywhere", () => {
+  it("the restored input shows its value, and the diagnostics lead with the repair, the as-found code after it", () => {
+    const r = cellResult(21, 43, "V44", "mismatched", 0.012281069011234387, {
+      recalculated: { t: "err" },
+      reason: { code: "value-differs", message: "m" },
+      inputs: [
+        { address: "C44", kind: "empty", value: null, cached: null },
+        { address: "L44", kind: "number", value: { t: "num", v: 0.176 }, cached: { t: "num", v: 0.176 } },
+      ],
+    });
+    const m = drawerModel(r, TOLERANCE, { input: "C44", value: 14.331, recheck: 0.012281069011234387 });
+    expect(m.inputs[0]).toEqual({ address: "C44", kind: "restored", value: "14.331", cached: "empty" });
+    expect(m.diagnostics[0]).toBe("Repaired by your approval. As found: value-differs");
+    expect(m.diagnostics).not.toContain("value-differs");
+  });
+});

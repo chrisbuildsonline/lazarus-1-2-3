@@ -3514,3 +3514,8 @@ pre {
     gap: var(--space-3);
   }
 }
+
+/* An input restored by the person's approved repair, in the drawer's input list. */
+.drawer__input.is-restored dd {
+  color: var(--status-matched-fg);
+}
