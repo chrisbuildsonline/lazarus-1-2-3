@@ -2799,9 +2799,12 @@ pre {
   animation: boot-in var(--dur-base) var(--ease-out) 1;
 }
 
-/* The last moments of the count: the room fades back to the sheet. */
-.boot[data-phase="count"] {
-  animation: boot-out var(--dur-slow) var(--ease-in-out) calc(var(--dur-slow) * 2.6) 1 both;
+/* The last moments of the count: the room fades back to the sheet. Not under reduced motion, where
+   the zeroed durations would make this fade end at once and leave the still frame invisible. */
+@media (prefers-reduced-motion: no-preference) {
+  .boot[data-phase="count"] {
+    animation: boot-out var(--dur-slow) var(--ease-in-out) calc(var(--dur-slow) * 2.6) 1 both;
+  }
 }
 
 @keyframes boot-in {

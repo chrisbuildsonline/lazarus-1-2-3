@@ -104,6 +104,9 @@ test("reduced motion: one still frame with Continue, nothing animated", async ({
   await expect(boot).toBeVisible();
   await expect(boot.getByRole("status")).toHaveText("160 of 160 formulas matched");
   await expect(boot.getByRole("button", { name: "Continue" })).toBeFocused();
+  // The still frame is on screen, not faded out.
+  expect(await boot.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  expect(await boot.locator(".boot__screen").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
   const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && Number(a.effect?.getComputedTiming().duration) > 0).length);
   expect(running).toBe(0);
   await page.screenshot({ path: "e2e/screenshots/boot-reduced-1440.png" });
