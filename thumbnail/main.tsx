@@ -1,10 +1,9 @@
 // Thumbnail and gallery compositions for Devpost, YouTube and the README, rendered by
 // scripts/thumbnails.ts with Playwright. Each view is one frame: ?v=thumb, ?v=youtube or ?v=01 to 07.
 // The pictures inside are real screenshots of the app (thumbnail/public/shots/, taken by the same
-// script); the disk and drive are the app's own art (src/ui/components/FloppyDrive.tsx).
+// script).
 import { createRoot } from "react-dom/client";
 import type { ReactNode } from "react";
-import { FloppyDrive } from "../src/ui/components/FloppyDrive.tsx";
 import mcpRun from "../docs/kiro-runs/mcp-lotus-oracle.txt?raw";
 import buildRun from "../docs/kiro-runs/kiro-builds-text-results.txt?raw";
 import "../src/ui/tokens.css";
@@ -47,47 +46,52 @@ function Brand() {
   );
 }
 
-/**
- * The focal image: three rows of the real 1991 file (m21tab.wk3, values as its screen showed them),
- * with V44 lifted out of the grid. Its red ghost (what the file remembers but cannot prove) stays
- * below; the green cell rising above it is V44 repaired, in a column of light.
- */
-const ROWS: [string, [string, string][]][] = [
-  ["44", [["0.08148", "ok"], ["0", "num"], ["", "focal"]]],
-  ["45", [["0.29257", "ok"], ["0.341", "ok"], ["0.04492", "ok"]]],
-  ["46", [["0.29268", "ok"], ["0.35", "ok"], ["0.04085", "ok"]]],
-];
-
-function Focal() {
+/** A few bats against the moon: original shapes, the one Kiroween touch. */
+function Night() {
+  const bat = "M0 6 C4 0 8 0 10 4 C12 1 14 1 15 4 C16 1 18 1 20 4 C22 0 26 0 30 6 C26 4 23 5 21 9 C19 6 17 7 15 10 C13 7 11 6 9 9 C7 5 4 4 0 6 Z";
   return (
-    <div className="focal" aria-hidden="true">
-      <div className="focal__grid">
-        <span className="focal__corner" />
-        {["T", "U", "V"].map((c) => (
-          <span key={c} className="focal__col">
-            {c}
-          </span>
-        ))}
-        {ROWS.map(([row, cells]) => [
-          <span key={`r${row}`} className="focal__row">
-            {row}
-          </span>,
-          ...cells.map(([v, k], i) => (
-            <span key={`${row}-${i}`} className={`focal__cell focal__cell--${k}`}>
-              {v}
-            </span>
-          )),
-        ])}
+    <svg className="night" viewBox="0 0 420 260" aria-hidden="true">
+      <defs>
+        <mask id="crescent">
+          <rect width="420" height="260" fill="white" />
+          <circle cx="332" cy="90" r="70" fill="black" />
+        </mask>
+      </defs>
+      <circle className="night__moon" cx="300" cy="110" r="78" mask="url(#crescent)" />
+      {[
+        [70, 120, 3],
+        [150, 150, 2.4],
+        [200, 30, 1.8],
+      ].map(([x, y, k], i) => (
+        <path key={i} className="night__bat" d={bat} transform={`translate(${x} ${y}) scale(${k})`} />
+      ))}
+    </svg>
+  );
+}
+
+/**
+ * One story, readable at 300 px: C44, the input the 1991 file lost, as a dashed ghost; an arrow; the
+ * same cell restored, solid green, with the value the engine worked out. The caption says it in words.
+ */
+function Story() {
+  return (
+    <div className="story" aria-hidden="true">
+      <div className="story__cells">
+        <div className="story__cell story__cell--ghost">
+          <span className="story__ref">C44</span>
+          <span className="story__val">gone</span>
+        </div>
+        <svg className="story__arrow" viewBox="0 0 120 60">
+          <path d="M6 30 H100 M78 8 L104 30 L78 52" />
+        </svg>
+        <div className="story__cell story__cell--alive">
+          <span className="story__ref">C44</span>
+          <span className="story__val">14.331</span>
+        </div>
       </div>
-      <div className="focal__beam" />
-      <div className="focal__ghost">
-        <span className="focal__tag">V44</span>
-        <span className="focal__value">ERR</span>
-      </div>
-      <div className="focal__risen">
-        <span className="focal__tag">V44 · repaired</span>
-        <span className="focal__value">0.0122810690</span>
-      </div>
+      <p className="story__caption">
+        <span className="story__err">ERR</span> → C44 restored
+      </p>
     </div>
   );
 }
@@ -96,15 +100,12 @@ function Thumb({ wide }: { wide?: boolean }) {
   return (
     <main className={wide ? "frame frame--youtube" : "frame frame--thumb"}>
       <Floor />
+      <Night />
       <header className="thumb__copy">
-        <p className="eyebrow">Kiroween 2026 · Resurrection</p>
         <h1 className="thumb__title">Lazarus 1-2-3</h1>
         <p className="thumb__line">Dead files. Living proof.</p>
       </header>
-      <div className="thumb__drive">
-        <FloppyDrive label="M21TAB.WK3" />
-      </div>
-      <Focal />
+      <Story />
     </main>
   );
 }
@@ -141,7 +142,7 @@ const CARDS: Record<string, () => ReactNode> = {
     </Card>
   ),
   "04": () => (
-    <Card n="04" title="Approve the fix, see it pay off" line="The one value that explains V44, worked out by undoing its arithmetic and checked. You approve: V44 turns green as Repaired, 87.5% becomes 100% after repair, all of it logged.">
+    <Card n="04" title="Approve the fix, see it pay off" line="The one value that explains V44, worked out by undoing its arithmetic and checked. You approve: V44 turns green as Repaired, 87.5% becomes 100.0% after repair, all of it logged.">
       <Window src="/shots/repair.png" alt="The proposed repair, approved" />
     </Card>
   ),
@@ -173,9 +174,34 @@ const CARDS: Record<string, () => ReactNode> = {
           <i />
           <i />
           <i />
-          <span>kiro-cli chat: spec and build text-results</span>
+          <span>kiro-cli chat: Kiro specs and builds text results</span>
         </div>
-        <pre>{buildRun.split("\n").filter((l) => /^\| (Before|After) \|/.test(l)).join("\n")}</pre>
+        <table className="term__table">
+          <thead>
+            <tr>
+              <th>gnome647171-1.wks</th>
+              <th>Formulas</th>
+              <th>Matched</th>
+              <th>Mismatched</th>
+              <th>Unverifiable</th>
+            </tr>
+          </thead>
+          <tbody>
+            {buildRun
+              .split("\n")
+              .filter((l) => /^\| (Before|After) \|/.test(l))
+              .map((l) => (
+                <tr key={l}>
+                  {l
+                    .split("|")
+                    .slice(1, -1)
+                    .map((c, i) => (
+                      <td key={i}>{plain(c)}</td>
+                    ))}
+                </tr>
+              ))}
+          </tbody>
+        </table>
       </figure>
       </div>
     </Card>
