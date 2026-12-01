@@ -4,7 +4,7 @@
 import type { InputRow, Status, Value } from "../verify/index.ts";
 import { escapeHtml } from "./escape.ts";
 import { TOKENS } from "./tokens.ts";
-import type { ProvenanceReport, ReportMacroItem, ReportRow, UnknownOpcodeEntry, UnsupportedFeatureEntry } from "./types.ts";
+import type { ProvenanceReport, ReportHardTotal, ReportMacroItem, ReportRow, UnknownOpcodeEntry, UnsupportedFeatureEntry } from "./types.ts";
 
 const t = (x: string): string => escapeHtml(x);
 
@@ -183,6 +183,26 @@ function repairsSection(r: ProvenanceReport): string {
   );
 }
 
+/**
+ * Typed numbers where the cells beside them are @SUM totals (hard-typed-totals spec). Only with findings.
+ * The words are kept in step with src/ui/copy.ts. The counts above are not touched by it.
+ */
+function hardTotalsSection(r: ProvenanceReport): string {
+  if (!r.hardTotals) return "";
+  const item = (x: ReportHardTotal) => {
+    const pill = x.agrees ? '<span class="pill pill-waiting">Agrees today</span>' : '<span class="pill pill-waiting">Differs from the sum</span>';
+    return (
+      `<div class="macro"><div class="macro-head"><span class="label">Typed total</span><code>${t(`${x.sheet}!${x.address}`)}</code>${pill}</div>` +
+      `<p>${t(x.message)}</p><p class="muted">${t(`Stands in for ${x.expected}. Touches ${x.neighbour}, one of ${x.peers} @SUM totals on its line.`)}</p></div>`
+    );
+  };
+  return (
+    `<section id="hard-totals"><h2>Typed totals</h2><p class="kept">${t("The counts and stored values above are unchanged.")}</p>` +
+    `<p class="muted">${t("Only a plain @SUM of cells in one column or row, next to its figures, is recognised. A typed number that is a deliberate input can fit the pattern, so each one is for a person to look at.")}</p>` +
+    `${r.hardTotals.map(item).join("")}</section>`
+  );
+}
+
 function features(r: ProvenanceReport): string {
   return `<section id="features" class="features"><div><h2>Unsupported features</h2>${list(r.unsupportedFeatures.map(feature))}</div><div><h2>Unknown opcodes</h2>${list(r.unknownOpcodes.map(opcode))}</div></section>`;
 }
@@ -210,12 +230,13 @@ export function renderReportHtml(r: ProvenanceReport): string {
     '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">',
     `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<title>${t(`${r.source.fileName}: provenance report`)}</title><style>${CSS}${r.macros || r.repairs ? MACROS_CSS : ""}</style></head><body><main>`,
+    `<title>${t(`${r.source.fileName}: provenance report`)}</title><style>${CSS}${r.macros || r.repairs || r.hardTotals ? MACROS_CSS : ""}</style></head><body><main>`,
     `<header><span class="brand">Lazarus 1-2-3</span><h1>${t(r.source.fileName)}</h1>${facts(r)}</header>`,
     summary(r),
     sheetList(r),
     macrosSection(r),
     repairsSection(r),
+    hardTotalsSection(r),
     features(r),
     '<section id="cells"><h2>Every formula</h2><div class="scroll"><table><thead><tr><th>Cell</th><th>Lotus formula</th><th>Excel formula</th><th>Stored</th><th>Recalculated</th><th>Status</th><th>Reason</th></tr></thead><tbody>',
   ];

@@ -242,4 +242,18 @@ export const COPY = {
   reportAfterRepairs: (matched: string, repaired: string, mismatched: string, unverifiable: string) =>
     `After the approved repairs: ${matched} matched, ${repaired} repaired, ${mismatched} mismatched, ${unverifiable} unverifiable.`,
   reportAuditLog: "Audit log",
+
+  // Typed totals (hard-typed-totals spec): a typed number where the cells beside it are @SUM totals. The words of the
+  // downloaded page are kept in step in src/report/html.ts. A finding to look at, never an error, and no count changes.
+  hardTotalsTitle: "Typed totals",
+  hardTotalsKind: "Typed total",
+  hardTotalsIntro: (count: number) => (count === 1 ? "1 typed number sits where the cells beside it are @SUM totals." : `${count} typed numbers sit where the cells beside them are @SUM totals.`),
+  hardTotalsUnchanged: "The counts above are unchanged.",
+  hardTotalsReportUnchanged: "The counts and stored values above are unchanged.",
+  hardTotalsLimits: "Only a plain @SUM of cells in one column or row, next to its figures, is recognised. A typed number that is a deliberate input can fit the pattern, so each one is for a person to look at.",
+  hardTotalsAgrees: "Agrees today",
+  hardTotalsDiffers: "Differs from the sum",
+  hardTotalsItem: (address: string, value: string, range: string, sum: string) => `${address} holds ${value}. ${range} adds up to ${sum} today.`,
+  hardTotalsStands: (expected: string, neighbour: string, peers: number | string) => `Stands in for ${expected}. Touches ${neighbour}, one of ${peers} @SUM totals on its line.`,
+  hardTotalsMore: (n: number) => `and ${n} more in the Report tab`,
 } as const;

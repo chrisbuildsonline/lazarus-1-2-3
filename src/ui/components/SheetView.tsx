@@ -21,6 +21,8 @@ import { pinnedCols } from "../model/pinned.ts";
 import { afterRepairs, repairFor } from "../model/repairs.ts";
 import { findingLine } from "../model/boot.ts";
 import { FindingBanner } from "./FindingBanner.tsx";
+import { HardTotalsNote } from "./HardTotalsNote.tsx";
+import { typedTotalsView } from "../model/hard-totals-view.ts";
 import { emptyLog, type RepairAction, type RepairLog } from "../../verify/repair.ts";
 import { BatchList } from "./BatchList.tsx";
 import { Drawer } from "./Drawer.tsx";
@@ -156,6 +158,8 @@ export function SheetView(p: SheetViewProps) {
   const findingRepaired = findingFix?.state === "approved" ? { input: findingFix.proposal.input.address, value: formatNumber(findingFix.proposal.value), cell: findingFix.proposal.cell } : null;
   const afterLine = after && COPY.repairAfter(after.repaired, `${formatNumber(after.matched)} matched, ${formatNumber(after.repaired)} repaired, ${formatNumber(after.mismatched)} mismatched, ${formatNumber(after.unverifiable)} unverifiable`);
   const classes = ["sheet", batch && "sheet--batch", details && !phone && "has-drawer"].filter(Boolean).join(" ");
+  // Typed numbers beside @SUM totals (hard-typed-totals spec): a separate reading, so no count, bar or filter reads it.
+  const typed = useMemo(() => typedTotalsView(current.hardTotals ?? []), [current]);
 
   return (
     <main id={STEP_PANEL} className={classes}>
@@ -183,6 +187,7 @@ export function SheetView(p: SheetViewProps) {
           <SheetTabs names={file.sheets.map((s) => s.name)} selected={sheetIndex} onSelect={(i) => p.onSelectSheet?.(i)} />
           <TotalsSurface totals={engine} asRead={asRead} partial={sweep.partial} running={sweep.running} after={after && afterLine ? { line: afterLine, repaired: after.repaired } : undefined} />
           {finding && <FindingBanner finding={finding} lost={findingCell?.inputs?.find((i) => i.kind === "empty")?.address} repaired={findingRepaired} waiting={sweep.running} />}
+          {typed && <HardTotalsNote view={typed} />}
           {statusList ? (
             <>
               {filters}

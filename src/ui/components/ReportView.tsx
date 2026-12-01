@@ -188,6 +188,24 @@ function Body({ m }: { m: ReportModel }) {
         </Section>
       )}
 
+      {m.hardTotals && (
+        <Section id="report-hard-totals" title={m.hardTotals.title}>
+          <p className="report__kept">{m.hardTotals.notice}</p>
+          <p className="report__muted">{m.hardTotals.limits}</p>
+          {m.hardTotals.items.map((x) => (
+            <div key={x.title} className="report__item">
+              <div className="report__item-head">
+                <span className="report__label">{COPY.hardTotalsKind}</span>
+                <code>{x.title}</code>
+                <span className={TONE_CLASS.pending}>{x.state}</span>
+              </div>
+              <p>{x.message}</p>
+              <p className="report__muted">{x.stands}</p>
+            </div>
+          ))}
+        </Section>
+      )}
+
       <section className="surface report__cols" aria-label={`${COPY.reportSections.features}, ${COPY.reportSections.opcodes}`}>
         <div className="report__section">
           <h2 className="report__h2">{COPY.reportSections.features}</h2>

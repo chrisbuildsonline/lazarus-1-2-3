@@ -29,7 +29,10 @@ type ReportModule = Awaited<ReturnType<typeof loadReport>>;
  * decisions; every decided repair and the log go in too, and the totals stay as found.
  */
 function reportFor(mod: ReportModule, raised: RaisedFile & { sha256: string }, version: string, queue: MacroQueue | undefined, exported: ReturnType<typeof repairExport>) {
-  const scalars = { fileName: raised.name, sha256: raised.sha256, byteLength: raised.byteLength, toolVersion: version, ...(queue ? { macros: toReportItems(queue) } : {}), ...exported.report };
+  // Typed numbers beside @SUM totals, with the sheet each is on; only when there are any, so a report without
+  // them is byte-identical to before. They are a separate reading and change no total or row.
+  const hardTotals = raised.sheets.flatMap((s) => (s.hardTotals ?? []).map((f) => ({ sheet: s.name, ...f })));
+  const scalars = { fileName: raised.name, sha256: raised.sha256, byteLength: raised.byteLength, toolVersion: version, ...(queue ? { macros: toReportItems(queue) } : {}), ...exported.report, ...(hardTotals.length > 0 ? { hardTotals } : {}) };
   const fields = raised.table ? { fields: raised.table.fields.map((f) => f.name) } : {};
   return oneSheet(raised)
     ? mod.buildReport({ ...scalars, verification: raised.sheets[0]!.verification })

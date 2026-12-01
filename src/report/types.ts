@@ -1,6 +1,6 @@
 // The provenance report model (design "Report model"). Values reuse the verify Value type.
 import type { ReportRepairs } from "../verify/repair.ts";
-import type { InputRow, Reason, ReasonCode, SheetVerification, Status, Tolerance, Totals, Value } from "../verify/index.ts";
+import type { HardTotalFinding, InputRow, Reason, ReasonCode, SheetVerification, Status, Tolerance, Totals, Value } from "../verify/index.ts";
 
 export type ReportSheetInput = {
   name: string;
@@ -29,6 +29,9 @@ export type ReportMacroItem = {
 
 export type { ReportRepairItem, ReportRepairs } from "../verify/repair.ts";
 
+/** A typed number that sits where its neighbours are @SUM totals, with the sheet it is on (hard-typed-totals spec). */
+export type ReportHardTotal = HardTotalFinding & { sheet: string };
+
 export type ReportInput = {
   /** May include a path; buildReport keeps the base name. */
   fileName: string;
@@ -40,6 +43,8 @@ export type ReportInput = {
   macros?: ReportMacroItem[];
   /** Additive: only when the person decided on a repair. Totals and rows stay as found. */
   repairs?: ReportRepairs;
+  /** Additive: typed numbers beside @SUM totals. Missing or empty leaves the report as it was. Totals and rows stay as found. */
+  hardTotals?: ReportHardTotal[];
 } & ({ verification: SheetVerification } | { format: SheetVerification["format"]; sheets: ReportSheetInput[] });
 
 export type ReportSheet = {
@@ -85,4 +90,6 @@ export type ProvenanceReport = {
   macros?: ReportMacroItem[];
   /** Only when the person decided on a repair. */
   repairs?: ReportRepairs;
+  /** Only when a typed number sits where its neighbours are @SUM totals. The counts and rows above are not changed by it. */
+  hardTotals?: ReportHardTotal[];
 };

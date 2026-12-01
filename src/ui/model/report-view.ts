@@ -2,10 +2,11 @@
 // React and no DOM. It prints values the way the downloaded HTML page does, every stored digit, and
 // rounds nothing. ReportData is the part of the report this view reads; src/ui never names a type of
 // src/report (the purity test), so downloads.ts returns the real report typed as this shape.
-import type { Status, Tolerance, Totals, Value } from "../../verify/index.ts";
+import type { HardTotalFinding, Status, Tolerance, Totals, Value } from "../../verify/index.ts";
 import type { ReportRepairs } from "../../verify/repair.ts";
 import { COPY } from "../copy.ts";
 import { formatNumber } from "./format-value.ts";
+import { typedTotalItem } from "./hard-totals-view.ts";
 import { formatTenths, percentVerified } from "./totals.ts";
 
 export type ReportData = {
@@ -19,6 +20,7 @@ export type ReportData = {
   rows: { address: string; lotusFormula: string | null; excelFormula: string | null; cached: Value | null; recalculated: Value | null; status: Status; reason: { message: string } }[];
   macros?: { kind: "macro" | "unknown-opcode"; title: string; steps: { label: string; raw: string }[]; explanation: string | null; model: string | null; status: "pending" | "approved" | "rejected"; decidedAt: string | null; cells: string[] }[];
   repairs?: ReportRepairs;
+  hardTotals?: (HardTotalFinding & { sheet: string })[];
 };
 
 export type ReportRowModel = {
@@ -51,6 +53,13 @@ export type ReportModel = {
     items: { title: string; state: string; tone: "proposed" | "approved" | "rejected"; when: string | null; restore: string; detail: string; neighbours: string | null }[];
     afterLine: string;
     log: { at: string; text: string }[];
+  };
+  /** Typed numbers where the cells beside them are @SUM totals; null without findings. */
+  hardTotals: null | {
+    title: string;
+    notice: string;
+    limits: string;
+    items: { title: string; state: string; tone: "agrees" | "differs"; message: string; stands: string }[];
   };
   features: { label: string; detail: string }[];
   opcodes: { label: string; detail: string }[];
@@ -138,6 +147,18 @@ export function reportView(r: ReportData): ReportModel {
           log: repairs.events.map((e) => ({ at: e.at, text: `${e.action} ${e.id}` })),
         }
       : null,
+    hardTotals:
+      r.hardTotals && r.hardTotals.length > 0
+        ? {
+            title: COPY.hardTotalsTitle,
+            notice: COPY.hardTotalsReportUnchanged,
+            limits: COPY.hardTotalsLimits,
+            items: r.hardTotals.map((f) => {
+              const { title, state, tone, stands } = typedTotalItem(f);
+              return { title, state, tone, message: f.message, stands };
+            }),
+          }
+        : null,
     features: r.unsupportedFeatures.map((f) => ({
       label: f.name === null ? f.code : `@${f.name}`,
       detail: `${f.code}${f.rule ? ` ${f.rule}` : ""}, ${cellCount(f.count, f.addresses)}`,

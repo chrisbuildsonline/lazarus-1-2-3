@@ -16,7 +16,7 @@ import {
   type WorkbookStats,
 } from "../parser/index.ts";
 import { detectMacros, readNames, type DetectedMacro } from "../macro/index.ts";
-import { proposeRepair, verifyBytes, verifyWorkbook, type RepairProposal, type SheetVerification, type VerifyBytesResult } from "../verify/index.ts";
+import { findHardTotals, proposeRepair, verifyBytes, verifyWorkbook, type HardTotalFinding, type RepairProposal, type SheetVerification, type VerifyBytesResult } from "../verify/index.ts";
 import { sha256Hex } from "./hash.ts";
 
 export type VerifyRequest = { type: "verify"; id: number; name?: string; bytes: ArrayBuffer };
@@ -67,12 +67,17 @@ export type WireSheet = Omit<Sheet, "cells"> & { cells: Cell[] };
  * One sheet of a raised file: `name` is the sheet name, `verification.name` the file name.
  * `repairs`: the repairs the engine can prove for its mismatched cells (approve-fix), only when any.
  */
-export type RaisedSheet = { name: string; sheet: WireSheet; verification: SheetVerification; repairs?: RepairProposal[] };
+export type RaisedSheet = { name: string; sheet: WireSheet; verification: SheetVerification; repairs?: RepairProposal[]; hardTotals?: HardTotalFinding[] };
 
-/** A RaisedSheet, with `repairs` only when the engine proves one for a mismatched cell. */
+/**
+ * A RaisedSheet, with `repairs` only when the engine proves one for a mismatched cell, and `hardTotals`
+ * only when the sheet has a typed number where its neighbours are @SUM totals (hard-typed-totals spec).
+ * The verification is passed through as it is: findings are a separate reading and change no count.
+ */
 export function raisedSheet(name: string, sheet: Sheet, verification: SheetVerification): RaisedSheet {
   const repairs = verification.cells.flatMap((c) => (c.status === "mismatched" ? (proposeRepair(sheet, c) ?? []) : []));
-  return { name, sheet: sheetToWire(sheet), verification, ...(repairs.length > 0 ? { repairs } : {}) };
+  const hardTotals = findHardTotals(sheet);
+  return { name, sheet: sheetToWire(sheet), verification, ...(repairs.length > 0 ? { repairs } : {}), ...(hardTotals.length > 0 ? { hardTotals } : {}) };
 }
 
 export type RaisedFile = {
