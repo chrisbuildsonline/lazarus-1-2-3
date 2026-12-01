@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 // F23: Kiro use is shown, not claimed. docs/kiro-runs/ holds the unedited output of real kiro-cli
 // runs, each written by scripts/kiro-run.ts with its header and exit code, and the write-ups link it.
 const DIR = "docs/kiro-runs";
-const runs = readdirSync(DIR).filter((f) => f.endsWith(".txt"));
+// hook-log.txt is not a transcript: the custom agent's hooks append one line to it per event.
+const runs = readdirSync(DIR).filter((f) => f.endsWith(".txt") && f !== "hook-log.txt");
 const read = (name: string) => readFileSync(`${DIR}/${name}`, "utf8");
 
 describe("docs/kiro-runs", () => {
@@ -44,6 +45,13 @@ describe("docs/kiro-runs", () => {
     expect(text).toContain(`then: runCommand \`${hook.then.command}\``);
     expect(text).toMatch(/Tests\s+\d+ passed/);
     expect(text).toMatch(/----- exit code 0 -----/);
+  });
+
+  // agentSpawn is configured too, but kiro-cli 2.33.0 did not run it in --no-interactive sessions.
+  it("hook-log.txt holds only the lines the agent's hooks write, and postToolUse and stop fired", () => {
+    const lines = read("hook-log.txt").trim().split("\n");
+    for (const l of lines) expect(l).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ (agentSpawn [0-9a-f]{7,}|postToolUse fs_write .*|stop .*)$/);
+    for (const hook of ["postToolUse", "stop"]) expect(lines.some((l) => l.split(" ")[1] === hook), hook).toBe(true);
   });
 
   it("README.md and docs/devpost.md link the transcripts", () => {
