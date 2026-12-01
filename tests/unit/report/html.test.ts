@@ -62,11 +62,12 @@ describe("renderReportHtml", () => {
     expect(page).not.toContain("C:\\old");
   });
 
-  it("rounds the verified percentage down, and says No formulas for zero", () => {
-    const pct = (matched: number, formulas: number) => />(\d+)%</.exec(html([], { matched, formulas }))?.[1];
-    expect(/>(\d+)%</.exec(html([cell(0, "matched"), cell(1, "matched"), cell(2, "matched"), unverifiable]))![1]).toBe("75");
-    expect(pct(2, 1000)).toBe("0");
-    expect(pct(999, 1000)).toBe("99");
+  it("rounds the verified percentage down to tenths, as the app does, and says No formulas for zero", () => {
+    const pct = (matched: number, formulas: number) => />(\d+\.\d)%</.exec(html([], { matched, formulas }))?.[1];
+    expect(/>(\d+\.\d)%</.exec(html([cell(0, "matched"), cell(1, "matched"), cell(2, "matched"), unverifiable]))![1]).toBe("75.0");
+    expect(pct(7, 8)).toBe("87.5");
+    expect(pct(2, 1000)).toBe("0.2");
+    expect(pct(999, 1000)).toBe("99.9");
     expect(html([])).toContain("No formulas");
   });
 
