@@ -1,23 +1,24 @@
 # Design: Floppy boot (F17)
 
-Brought up to date with the code on 2026-11-30. Where the first design differed from what was built, this file now says what was built and why it matters (see "Differences from the first design").
+Brought up to date with the code on 2026-12-01 (first on 2026-11-30). Where the first design differed from what was built, this file now says what was built and why it matters (see "Differences from the first design").
 
 ## Layout
 
 ```
 src/ui/
-  model/boot.ts             BOOT phase constants, phaseAt, risenAt, bootWindow, countLine (pure)
+  model/boot.ts             BOOT phase constants, phaseAt, risenAt, bootWindow, fitNumber, countLine, findingLine (pure)
   io/boot-setting.ts        BOOT_SETTING = "lazarus:floppy-boot", shouldPlayBoot(storage) (read only)
   hooks/useBoot.ts          the clock: one requestAnimationFrame loop, Escape, reduced-motion timer
-  components/BootOverlay.tsx    the dialog: drive, text screen, status line, Skip / Continue
+  components/BootOverlay.tsx    the dialog: drive, text screen, status line, finding line, Skip / Continue
   components/FloppyDrive.tsx    original SVG: drive, disk, shutter, light (aria-hidden)
   components/SheetView.tsx  `quiet` prop: no sweep while the boot is armed or playing
   App.tsx                   boot state ("off" | "armed" | "done"), arm(count), focus on end
-  io/sample.ts              SampleKind gains "stakes" (HIST01Z1.WK1, ?url&no-inline)
-  components/SummonView.tsx the third sample button, "Open a 1993 budget disk"
-  copy.ts                   boot strings, stakesTitle, stakesMeta, stakesSampleLine
-  styles/app.css            overlay rules (existing tokens only)
-fixtures/omb-deficits-1993/ HIST01Z1.WK1 and LICENSE.txt
+  io/sample.ts              SampleKind gains "stakes" (TEPBAH.WK1, ?url&no-inline)
+  components/SummonView.tsx the third sample card, "Open a 1990s jobs budget", under the one primary pill
+  copy.ts                   boot strings, bootFinding and bootFindingEmpty, stakesTitle, stakesMeta, stakesSampleLine
+  styles/app.css            overlay rules (existing tokens only); the fade-out only under no-preference
+fixtures/dol-eta-budget-1999/ TEPBAH.WK1 and LICENSE.txt (the third sample)
+fixtures/omb-deficits-1993/ HIST01Z1.WK1 and LICENSE.txt (the first choice; now a values-only corpus file)
 fixtures/manifest.json      one new entry
 playwright.config.ts        storageState sets the opt-out for every spec
 e2e/
@@ -48,9 +49,15 @@ bootWindow(sheet: WireSheet, results: readonly CellResult[], maxCols = 8, maxRow
 // BootWindow = { cols: number[]; rows: number[]; cells: BootCell[]; formulas: number }
 ```
 
-Anchor: the first `mismatched` result in verify order; otherwise the first result; with no result, the top left of the used range. `span(at, lo, hi, count, before)` picks `count` consecutive indexes of the used range: from `lo` when the anchor is within the first `count`, else starting `before` indexes ahead of the anchor (half the columns, two rows), clamped to the used range. The overlay asks for 8 by 12 on a desktop and 4 by 9 on a phone. The window does not look at precedents: for `m21tab.wk3` it holds V44 and its row neighbours and not C44.
+Anchor: the first `mismatched` result in verify order; otherwise the first result; with no result, the top left of the used range. `span(at, lo, count, before)` picks `count` consecutive indexes: from `lo` when the anchor is within the first `count` of the used range, else starting `before` indexes ahead of the anchor (two rows). Columns are clamped to the used range (a wide sheet scrolls there); rows are not, so the window always has its full row count and a short sheet shows empty rows, as 1-2-3 did (the m21 file holds rows 44 to 46 and the screen shows rows 44 to 55). The overlay asks for 8 by 12 on a desktop and 4 by 9 on a phone. The window does not look at precedents: for `m21tab.wk3` it holds V44 and its row neighbours and not C44.
 
-Each `BootCell` has the text exactly as stored (`formatValue(cached, "cached")` for a formula cell, the label text, `formatNumber` for a number), its alignment, a `span` (a label runs on over empty cells to its right), and for formula cells their `rank` in verify order inside the window and their real `status`. `rank` and `status` drive the rise colour only.
+Rise order is verify order with the mismatched cells moved to the end, so the boot ends on the cell the file cannot prove: `rank` is assigned after that sort, and V44 has the last rank (`boot.test.ts`).
+
+`fitNumber(n, width = 7)` gives a number as a 1-2-3 column of that width showed it in General format: `String(n)` when it fits, else the shortest exponent or precision form that fits. It is applied on the screen only (numbers and a formula's remembered number); the sheet, the checks and the files use the stored double.
+
+`findingLine(results)` returns null unless a formula is mismatched with a numeric remembered value; else `COPY.bootFindingEmpty(cell, fitNumber(v, 10), inputs)` when the engine lists empty inputs ("V44 remembers 0.01228107, but C44 is gone: its own inputs can't produce it.") or `COPY.bootFinding(cell, value)`. `BootOverlay` renders it as `boot__finding` inside the same `role="status"` element as the count line, once the Count phase is final.
+
+Each `BootCell` has the text as stored (a label's text; a number or a formula's remembered number through `fitNumber`; a remembered text or error through `formatValue(cached, "cached")`), its alignment, a `span` (a label runs on over empty cells to its right), and for formula cells their `rank` in verify order inside the window (mismatched last) and their real `status`. `rank` and `status` drive the rise colour only.
 
 ## Overlay
 
@@ -62,9 +69,9 @@ Each `BootCell` has the text exactly as stored (`formatValue(cached, "cached")` 
 </div>
 ```
 
-`App.tsx` renders the page container with `inert` while `booting` (boot armed, a file raised, exactly one file in the batch). Focus: Skip on mount. On end, an effect focuses the phone cell sheet's close button when the view opened on a cell (the mismatch sample), else the Sheet `h1`. `countLine` gives "160 of 160 formulas matched", "7 of 8 formulas matched · 1 mismatched" (with ", n unverifiable" when there are any) or, with no formulas, "990 values read as stored. No formulas to check." The status bar of the screen shows the file's byte count and, while it rises, "n matched · n mismatched" from `partialTotals`.
+`App.tsx` renders the page container with `inert` while `booting` (boot armed, a file raised, exactly one file in the batch). Focus: Skip on mount. On end, an effect focuses the phone cell sheet's close button when the view opened on a cell (the mismatch sample), else the Sheet `h1`. `countLine` gives "160 of 160 formulas matched", "7 of 8 formulas matched · 1 mismatched" (with ", n unverifiable" when there are any) or, with no formulas, "990 values read as stored. No formulas to check." `findingLine` adds the red second line when a formula is mismatched. The status bar of the screen shows the file's byte count and, while it rises, "n matched · n mismatched" from `partialTotals`.
 
-Reduced motion (`useMatchMedia(REDUCED_MOTION)`): the final frame at once (every formula of the window risen, the count line shown), Continue instead of Skip, and the 2,000 ms timeout.
+Reduced motion (`useMatchMedia(REDUCED_MOTION)`): the final frame at once (every formula of the window risen, the count line and the finding shown), Continue instead of Skip, and the 2,000 ms timeout. The overlay does not fade out under reduced motion: `.boot[data-phase="count"] { animation: boot-out ... }` sits inside `@media (prefers-reduced-motion: no-preference)` in `app.css`. Before, the fade ran there too, and because reduced motion zeroes the durations it ended at once and hid the still frame.
 
 ## Art and tokens
 
@@ -83,28 +90,32 @@ export function shouldPlayBoot(storage = globalThis.localStorage): boolean // fa
 
 ## The stakes sample
 
-`SampleKind = "proof" | "mismatch" | "stakes"`. `SAMPLES.stakes = { name: "HIST01Z1.WK1", url }`, imported with `?url&no-inline` from `fixtures/omb-deficits-1993/HIST01Z1.WK1`. The first screen shows it as a third quiet button ("Open a 1993 budget disk", meta "HIST01Z1.WK1 · U.S. deficits 1789-1993") and `stakesSampleLine` names the source and the year.
+`SampleKind = "proof" | "mismatch" | "stakes" | "macros"`. `SAMPLES.stakes = { name: "TEPBAH.WK1", url }`, imported with `?url&no-inline` from `fixtures/dol-eta-budget-1999/TEPBAH.WK1`. The first screen shows it as the second ghost card under the one primary pill ("Open a 1990s jobs budget", meta "TEPBAH.WK1 · U.S. job training, FY 1984-99 · 246 formulas"), and `stakesSampleLine` names the source and the years. The first screen's order is: the pill "Open the 1991 file" (`SAMPLES.mismatch`, opened on V44), then "Summon the sample" (`SAMPLES.proof`) and the jobs budget.
 
-The file is OMB Table 1.1, receipts, outlays and deficits 1789 to 1993, from the February 1993 federal budget diskette (archive.org item ECONPL_ZIP, public domain under 17 U.S.C. 105). It has 990 cells and no formulas. `evidence.md` records the candidates, why none with formulas qualified, and the decision. The app says what it has: the Sheet view shows "No formulas" with the values read as stored, and the boot ends on "990 values read as stored. No formulas to check."
+The file is the U.S. Department of Labor, Employment and Training Administration's "Training and Employment Programs, Summary of Budget Authority, FY 1984 to Current (Dollars in 000's)", as published in 2001 (Internet Archive capture of `doleta.gov/budget/tepbah.wk1`, public domain under 17 U.S.C. 105). It has 1,327 cells and 246 formulas, most of them @SUM totals, and all 246 match exactly. `evidence.md` records the candidates and the two decisions: the values-only OMB table first, then this file once it was found. `HIST01Z1.WK1` stays in the corpus, and the app still says what a file without formulas has: the Sheet view shows "No formulas" with the values read as stored, and the boot ends on "990 values read as stored. No formulas to check." (`bootValues`).
 
 ## Unit tests (built)
 
 `tests/unit/ui/model/boot.test.ts`:
 
 - the phases total under 4,000 ms and change at 700, 1,200, 3,000 and 3,900 ms; `risenAt` is 0 before the Rise phase, never decreases, and is 160 at its end;
-- the window of `m21tab.wk3` holds V44 with the stored text `0.012281069011234387` and status mismatched; the window of KSBASE starts at the top left with ranked formulas; the window of the budget file has no ranks and its title label spans four columns;
-- `countLine` for KSBASE, m21 and the budget file.
+- the window of `m21tab.wk3` holds V44 with the stored value fitted to the screen (`0.01228`), status mismatched and the last rank, and shows 12 rows although the file holds three;
+- the window of KSBASE starts at the top left with ranked formulas; the window of `HIST01Z1.WK1` (values only) has no ranks and its title label spans four columns;
+- `fitNumber` keeps what fits and shortens the rest to 7 characters; `findingLine` gives the V44 sentence for m21 and null for KSBASE;
+- `countLine` for KSBASE, m21 and the values-only file.
+
+The unit test of the m21 count line (`boot.test.ts`, "the count line") expects "7 of 8 formulas matched, 1 mismatched" with a comma, while `countLine` and the e2e spec use " · ". The comma and the dot differ; this was found by reading the files, not by running the suite, and which side is stale is not established. Run `bun run test` and fix whichever side is wrong.
 
 Not written: `boot-setting`, the pure `useBoot` core, `BootOverlay` and `FloppyDrive` markup tests, the forbidden-word and colour-literal scan, the `SAMPLES.stakes` and `SummonView` tests, and `app-state`/`sweep` tests for boot state (the state lives in `App.tsx` and `sweep.ts` was not changed). `purity.test.ts` covers the setting file's `localStorage` use.
 
 ## e2e (`e2e/seance-floppy-boot.spec.ts`, built)
 
 1. 1440, KSBASE.WK1 with the opt-out cleared: the dialog is labelled "Raising KSBASE.WK1", Skip is focused, the page is `inert`, the art is `aria-hidden`; the elapsed time from the dialog appearing to it going is under 4,000 ms (measured with a `MutationObserver` on the page's clock); the status line reads "160 of 160 formulas matched"; then the `h1` is focused and the totals say 160, 0, 0; no unlit sweep cell remains. Screenshots `boot-rise-1440.png` and `boot-count-1440.png`.
-2. 1440, "Open a real mismatch" under reduced motion: one risen mismatched cell and seven matched, the line "7 of 8 formulas matched · 1 mismatched", axe with no serious or critical finding.
+2. 1440, "Open the 1991 file" under reduced motion: one risen mismatched cell and seven matched, the count line "7 of 8 formulas matched · 1 mismatched", the finding line "V44 remembers 0.01228107, but C44 is gone: its own inputs can't produce it.", axe with no serious or critical finding. (That V44 rises last is pinned in `boot.test.ts`, not in e2e.)
 3. Skip and Escape each end the boot within 300 ms, with the heading (or V44's drawer) holding focus.
-4. Reduced motion on KSBASE: the count line at once, Continue focused, no running animation of non-zero duration, Continue ends it. Screenshot `boot-reduced-1440.png`.
+4. Reduced motion on KSBASE: the count line at once, Continue focused, the overlay and the screen at opacity 1 (no fade-out), no running animation of non-zero duration, Continue ends it. Screenshot `boot-reduced-1440.png`.
 5. The opt-out key set in `localStorage` turns the boot off.
-6. 390, the budget diskette: the dialog fits (no sideways scroll), Skip is at least 44 px tall, the line is "990 values read as stored. No formulas to check.", then the sheet's meta line shows "OMB Table 1.1". Screenshot `boot-stakes-390.png`.
+6. 390, "Open a 1990s jobs budget" (TEPBAH.WK1): the dialog fits (no sideways scroll), Skip is at least 44 px tall, the line is "246 of 246 formulas matched", then the sheet's meta line shows "U.S. Department of Labor". Screenshot `boot-stakes-390.png`.
 
 Not written: a batch of two files or a DBF file playing no boot, and an axe run at 390.
 
@@ -114,8 +125,11 @@ Not written: a batch of two files or a DBF file playing no boot, and an axe run 
 - Boot state is `useState` in `App.tsx`, not in the reducer, and `SheetView` takes a `quiet` prop instead of `useSweep` taking a start time and duration. `sweep.ts` and `useSweep.ts` are unchanged.
 - No new colour tokens. The first design added `--drive-*` and `--dos-*` and called the overlay a palette exception.
 - Timings are 700, 500, 1,800 and 900 ms (3,900), not 800, 700, 2,000 and 300 (3,800).
-- The window does not hold the mismatch's precedents, and a phone window is 4 columns by 9 rows.
-- The third sample is a values-only file, so there is no formula count to quote and the overlay ends on a values line.
+- The window does not hold the mismatch's precedents, a phone window is 4 columns by 9 rows, and every window fills its row count with empty rows.
+- The mismatched cells rise last and a red finding line follows the count line; the first design ended on the count alone.
+- The screen fits numbers to 7 characters (`fitNumber`); the first design clipped and never rounded.
+- The overlay does not fade out under reduced motion.
+- The third sample changed from a values-only table (`HIST01Z1.WK1`, "Open a 1993 budget disk") to a file with 246 exact formulas (`TEPBAH.WK1`, "Open a 1990s jobs budget"). The values line stays in the code for files without formulas, and no bundled sample shows it.
 
 ## Decisions and alternatives
 
@@ -123,3 +137,4 @@ Not written: a batch of two files or a DBF file playing no boot, and an axe run 
 - The text screen shows stored values only: it is the "before", the grid is the "after". Showing the recalculated value there would blur what is remembered and what is raised.
 - The opt-out is read from `localStorage` and never written: the app creates no storage (`seance-visuals` forbade it), and a test can still switch the boot off.
 - The sample is named in the spec now that a file was found and its licence checked (`evidence.md`). The first design named none, because guessing a file and its licence from memory would break the fixtures rule.
+- The boot ends on the finding because the first screen leads with it: the pill opens the 1991 file, and the animation that follows must not end on a green count that hides the one red cell.

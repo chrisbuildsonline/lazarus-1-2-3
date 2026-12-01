@@ -1,6 +1,6 @@
 # Design: Approve a fix (F16)
 
-Brought up to date with the code on 2026-11-30. The first design named some types and files that were not built that way; "Differences from the first design" at the end lists them.
+Brought up to date with the code on 2026-12-01 (first on 2026-11-30). The first design named some types and files that were not built that way; "Differences from the first design" at the end lists them.
 
 ## Layout
 
@@ -20,9 +20,10 @@ src/ui/
   model/drawer-model.ts, grid-model.ts   `repaired` and `restored` marks
   io/downloads.ts                 passes the log to repairExport
   components/RepairCard.tsx       the drawer block
-  components/Drawer.tsx           renders RepairCard when the cell has a proposal
+  components/Drawer.tsx           renders RepairCard when the cell has a proposal; after approval the green repaired note replaces the red Why
   components/StatusPill.tsx       the Repaired pill (Matched tint, own glyph and text)
-  components/TotalsSurface.tsx    the after-repair line
+  components/TotalsSurface.tsx    the after-repair line and the "100.0% after repair" headline figure
+  components/ProofBar.tsx         the hatched repaired segment
   components/Grid.tsx, StatusList.tsx   cell--repaired, cell--restored
   styles/app.css                  block styles (tokens only)
 tests/
@@ -88,7 +89,9 @@ Where the proposals come from: `verify-protocol.ts` `raisedSheet(name, sheet, ve
 
 The drawer block (`RepairCard.tsx`), in order: heading ("Proposed repair", "Repair approved" or "Repair rejected"); "Restore C44 = 14.331..." (value through `formatNumber`); the equation and arithmetic in a mono inset; the sentence that it is worked out from the remembered result with no model and no guess; "Same column: C45 13.158, C46 14.688."; "With it, V44 recalculates to ... and matches."; the caveat; Approve repair (the one filled button) and Reject (ghost). After a decision the buttons become the Repaired or Mismatched pill, "Approved at <time>" or "Rejected at <time>. The cell stays mismatched.", and an Undo text button. From the second event on, an ordered list "Audit log of this repair". Focus moves to Undo after a decision and to Approve repair after an undo. `App.tsx` `decideRepair` dispatches the `repair` action with the time and an info toast ("Repair approved: C44 restored, V44 now matches.").
 
-`withRepairs(file, log)` gives the file as shown: for each approved repair the input is added to the wire sheet as a number cell and the target's `CellResult` gets `repaired: { input, value, at }`. Its `status` and the sheet's `totals` are untouched. With nothing approved it returns the same object. `grid-model` marks the target `repaired` and the input `restored`; `StatusPill` shows the Repaired pill (the Matched tokens, a check glyph, the word "Repaired") when `repaired` is set; `TotalsSurface` adds one line from `afterRepairs`: "1 repaired by you. After repair: 7 matched, 1 repaired, 0 mismatched, 0 unverifiable." only while a repair is approved.
+`withRepairs(file, log)` gives the file as shown: for each approved repair the input is added to the wire sheet as a number cell and the target's `CellResult` gets `repaired: { input, value, at }`. Its `status` and the sheet's `totals` are untouched. With nothing approved it returns the same object. `grid-model` marks the target `repaired` and the input `restored`; `StatusPill` shows the Repaired pill (the Matched tokens, a check glyph, the word "Repaired") when `repaired` is set; `TotalsSurface` adds one line from `afterRepairs`: "1 repaired by you. After repair: 7 matched, 1 repaired, 0 mismatched, 0 unverifiable." only while a repair is approved. The same `after` makes the headline tile show a second figure, `tile__after` "100.0% after repair" (`afterRepairPct(headline({ ...totals, matched: totals.matched + after.repaired }))`), next to the as-found "87.5%", and not during the sweep. `ProofBar` takes `repaired` and, when it is above 0, draws a hatched green `proof__seg--repaired` segment of `repaired / formulas` and a mismatched segment of the rest (`app.css`, "Repaired by the person: green, hatched, so it never reads as plain Matched"); its `aria-label` appends ", 1 of them repaired by you".
+
+The drawer of an approved cell (`drawerModel` with a `repair`): `raised` is `repair.recheck` and `raisedLabel` is "Raised, with C44 restored"; `sentence` is "Matches with C44 restored by your approved repair."; `cause` (the red "Why", "gives ERR, because the file no longer holds C44") is null; and `repairedNote` is set, which `Drawer.tsx` renders as `drawer__cause--repaired` under the heading "Repaired": "As found, C44 was empty and V44 gave ERR. With C44 restored to <value> by your approval, V44 gives back the number the file remembers. The file as found is unchanged in the report." A cell that is not repaired shows the as-found drawer as before.
 
 Sweep and boot: both run on the as-found statuses and end before a person can open a drawer, so a repair never changes them. The sweep is held off once it has ended, so a decision's new cells do not sweep again.
 
@@ -98,7 +101,7 @@ Sweep and boot: both run on the as-found statuses and end before a person can op
 
 ## Report
 
-`repairExport` also returns `report.repairs` (a `ReportRepairs`) when the log has any event: `items` for every proposal that has an event, with its state and `decidedAt`; `events` (the log, in order); and `after` (the after-repair totals, summed over the file's sheets). `buildReport` takes it as an optional input and includes `repairs` only when given; with no events the JSON and HTML are byte-identical to before. The HTML section lists the repairs, escapes every string, and says "Repaired cells are not counted as matched." A rejected repair is listed as rejected.
+`repairExport` also returns `report.repairs` (a `ReportRepairs`) when the log has any event: `items` for every proposal that has an event, with its state and `decidedAt`; `events` (the log, in order); and `after` (the after-repair totals, summed over the file's sheets). `buildReport` takes it as an optional input and includes `repairs` only when given; with no events the JSON and HTML are byte-identical to before. The HTML section lists the repairs, escapes every string, and says "Repaired cells are not counted as matched." A rejected repair is listed as rejected. The HTML headline uses tenths like the app (`Math.floor(matched * 1000 / formulas)`, so 87.5%) and, when the report has `repairs`, adds `<span class="after">` with the after-repair figure from `after.repaired`. That figure is formatted with a plain number template, so 100 prints as "100% after repair" while the app prints "100.0% after repair"; this is a known difference, found by reading, and no test covers the report's after figure.
 
 ## Tests (built)
 
@@ -110,7 +113,7 @@ Sweep and boot: both run on the as-found statuses and end before a person can op
 ## e2e (`e2e/seance-repair.spec.ts`, built)
 
 1. The engine proposes `C44 = L44 / V44` with neighbours C45 and C46 (checked in Node from the fixture).
-2. 1440, "Open a real mismatch": the block shows the restore, the equation, the neighbours and "does not prove"; axe. Approve: V44's grid cell reads "Repaired" and has `cell--repaired`, C44 is `cell--restored` with its label, the drawer title says Repaired, focus is on Undo, the after-repair line shows, the as-found totals image still says 7 matched, 1 mismatched, the toast is announced, axe, PNG. The XLSX read back holds C44's value and note; the JSON report has the as-found totals, one approved repair and the event order. Undo puts V44 back to Mismatched, C44 back to empty, focus on Approve repair, and removes the line.
+2. 1440, "Open the 1991 file" (the one primary pill, which opens V44's drawer): the block shows the restore, the equation, the neighbours and "does not prove"; axe. Approve: V44's grid cell reads "Repaired" and has `cell--repaired`, C44 is `cell--restored` with its label, the drawer title says Repaired, focus is on Undo, the after-repair line shows, the as-found totals image still says 7 matched, 1 mismatched (", 1 of them repaired by you"), the proof bar has one `proof__seg--repaired`, the headline tile shows "100.0% after repair", the drawer shows the raised value with C44 restored and the green as-found note ("As found, C44 was empty") with no ERR and no red Why, the toast is announced, axe, PNG. The XLSX read back holds C44's value and note; the JSON report has the as-found totals, one approved repair and the event order. Undo puts V44 back to Mismatched, C44 back to empty, focus on Approve repair, and removes the line.
 3. 1440, Reject: V44 stays Mismatched, "Repair rejected" and "Rejected at ... The cell stays mismatched."; undo then approve lists "rejected, undone, approved" in the audit log.
 4. 390, the phone cell sheet shows the block, approves it, Undo has focus, axe, PNGs.
 
@@ -128,4 +131,4 @@ Sweep and boot: both run on the as-found statuses and end before a person can op
 - Display state `repaired` instead of a fourth `Status`: the engine, the golden totals, the MCP tools and the report totals keep the three states that `product.md` promises.
 - Neighbours inform and do not gate: a column can legitimately jump, and a gate would make the tool decide plausibility for the person.
 - `CellResult` has no formula AST, so `repair.ts` decodes the formula again with the same decoder and dialect as `classify.ts`.
-- Steering: `product.md` lists "Editing spreadsheets" as out of scope and says the cached value is never edited to make cells match. This feature never touches a remembered value, adds an input only in the export, only after approval, and marks it. The sentence for `product.md` that task 8 asked for has not been added.
+- Steering: `product.md` lists "Editing spreadsheets" as out of scope and says the cached value is never edited to make cells match. This feature never touches a remembered value, adds an input only in the export, only after approval, and marks it. The sentence for `product.md` that task 8 asked for is now there ("The repair never touches a remembered value").

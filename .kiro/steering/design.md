@@ -53,6 +53,14 @@ Use the same pills in the grid, the report, and the approval queue.
 - Verification sweep: when a raised file first appears, formula cells light up one by one in verify order (green matched, rose mismatched, grey unverifiable) while the totals count up from zero to the engine's numbers. It is presentation only: cell labels carry the real status from the first frame, it ends with totals equal to the engine totals, it lasts at most about 2.5 seconds, and it never repeats for the same sheet. The grid opens scrolled just far enough to show the first formula column.
 - Small, quiet copy touches ("Raise", "Resurrected") are fine. No skulls, bats, drip fonts, or orange-and-black themes.
 
+## The first screen and the boot lead with the finding
+
+- The Summon view opens on the finding: an eyebrow ("For auditors, archivists and executors"), the h1 "This 1991 file remembers a number its own inputs can't produce.", one subtitle sentence, and then the one candle-wax pill, "Open the 1991 file". It opens `m21tab.wk3` on V44. "Summon the sample" and "Open a 1990s jobs budget" are ghost cards under it, never a second primary. On a phone the pill is sticky below the privacy line.
+- The floppy boot ends on the finding when a formula is mismatched: the mismatched cells rise last (rose, with a left mark), the count line reads "7 of 8 formulas matched · 1 mismatched", and a second line in the rose tint says "V44 remembers 0.01228107, but C44 is gone: its own inputs can't produce it." With no mismatch the boot ends on the count line alone. The text screen shows numbers fitted to 7 characters (the screen only; every check uses the stored double), and it always fills its row count (12 on a desktop, 9 on a phone), with empty rows when the sheet is short.
+- Under reduced motion the overlay is one still frame: it has no fade-out (a zeroed fade would leave it invisible), no running animation, and "Continue" in place of "Skip".
+- After an approved repair the totals tile shows the as-found figure with "100.0% after repair" beside it, the proof bar gets a hatched green segment so a repaired cell never reads as plain Matched, and the drawer swaps the red "Why" for a green as-found note.
+- A left-aligned label in the grid runs on over the empty cells to its right, as 1-2-3 showed it.
+
 ## Motion and accessibility
 
 - Short, gentle transitions (150 to 250ms). The sweep is the one longer motion (at most 2.5 s, one time). No animation loops, no flicker, no pulsing.
