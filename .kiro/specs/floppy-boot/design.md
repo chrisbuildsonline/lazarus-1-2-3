@@ -46,10 +46,10 @@ The Rise phase does not reuse the sweep's `planSweep`. It raises the window's fo
 
 ```ts
 bootWindow(sheet: WireSheet, results: readonly CellResult[], maxCols = 8, maxRows = 12): BootWindow
-// BootWindow = { cols: number[]; rows: number[]; cells: BootCell[]; formulas: number }
+// BootWindow = { cols: number[]; rows: number[]; cells: BootCell[]; formulas: number; gaps: number[]; ghosts: BootGhost[] }
 ```
 
-Anchor: the first `mismatched` result in verify order; otherwise the first result; with no result, the top left of the used range. `span(at, lo, count, before)` picks `count` consecutive indexes: from `lo` when the anchor is within the first `count` of the used range, else starting `before` indexes ahead of the anchor (two rows). Columns are clamped to the used range (a wide sheet scrolls there); rows are not, so the window always has its full row count and a short sheet shows empty rows, as 1-2-3 did (the m21 file holds rows 44 to 46 and the screen shows rows 44 to 55). The overlay asks for 8 by 12 on a desktop and 4 by 9 on a phone. The window does not look at precedents: for `m21tab.wk3` it holds V44 and its row neighbours and not C44.
+Anchor: the first `mismatched` result in verify order; otherwise the first result; with no result, the top left of the used range. `span(at, lo, count, before)` picks `count` consecutive indexes: from `lo` when the anchor is within the first `count` of the used range, else starting `before` indexes ahead of the anchor (two rows). Columns are clamped to the used range (a wide sheet scrolls there). Rows are clamped to the file: after `span`, rows past `lastUsedRow + PAD_ROWS` (`PAD_ROWS = 2`) are cut, so a short sheet shows at most two empty rows after its last row, as the dead-cell spec says (the m21 file holds rows 44 to 46 and the screen shows rows 44 to 48; a sheet longer than the window keeps the full row count). The overlay asks for 8 by 12 on a desktop and 4 by 9 on a phone. The window does not look at precedents, except the dead cell's empty inputs: `deadCell(results)` (`src/ui/model/dead-cell.ts`) gives them, the columns not already in the window (at most 2) go in front of it (the formula columns give up the room), `gaps` lists the columns a gap marker follows and `ghosts` the dead inputs inside the window. For `m21tab.wk3` at 1440 the columns are C, then P to V, and C44 is a ghost.
 
 Rise order is verify order with the mismatched cells moved to the end, so the boot ends on the cell the file cannot prove: `rank` is assigned after that sort, and V44 has the last rank (`boot.test.ts`).
 
@@ -69,7 +69,7 @@ Each `BootCell` has the text as stored (a label's text; a number or a formula's 
 </div>
 ```
 
-`App.tsx` renders the page container with `inert` while `booting` (boot armed, a file raised, exactly one file in the batch). Focus: Skip on mount. On end, an effect focuses the phone cell sheet's close button when the view opened on a cell (the mismatch sample), else the Sheet `h1`. `countLine` gives "160 of 160 formulas matched", "7 of 8 formulas matched · 1 mismatched" (with ", n unverifiable" when there are any) or, with no formulas, "990 values read as stored. No formulas to check." `findingLine` adds the red second line when a formula is mismatched. The status bar of the screen shows the file's byte count and, while it rises, "n matched · n mismatched" from `partialTotals`.
+`App.tsx` renders the page container with `inert` while `booting` (boot armed, a file raised, exactly one file in the batch). Focus: Skip on mount. On end, an effect focuses the phone cell sheet's close button when the view opened on a cell (the mismatch sample), else the Sheet `h1`. `countLine` gives "160 of 160 formulas matched", "7 of 8 formulas matched, 1 mismatched" (with ", n unverifiable" when there are any) or, with no formulas, "990 values read as stored. No formulas to check." `findingLine` adds the red second line when a formula is mismatched. The status bar of the screen shows the file's byte count and, while it rises, "n matched · n mismatched" from `partialTotals`.
 
 Reduced motion (`useMatchMedia(REDUCED_MOTION)`): the final frame at once (every formula of the window risen, the count line and the finding shown), Continue instead of Skip, and the 2,000 ms timeout. The overlay does not fade out under reduced motion: `.boot[data-phase="count"] { animation: boot-out ... }` sits inside `@media (prefers-reduced-motion: no-preference)` in `app.css`. Before, the fade ran there too, and because reduced motion zeroes the durations it ended at once and hid the still frame.
 
@@ -99,7 +99,7 @@ The file is the U.S. Department of Labor, Employment and Training Administration
 `tests/unit/ui/model/boot.test.ts`:
 
 - the phases total under 4,000 ms and change at 700, 1,200, 3,000 and 3,900 ms; `risenAt` is 0 before the Rise phase, never decreases, and is 160 at its end;
-- the window of `m21tab.wk3` holds V44 with the stored value fitted to the screen (`0.01228`), status mismatched and the last rank, and shows 12 rows although the file holds three;
+- the window of `m21tab.wk3` holds V44 with the stored value fitted to the screen (`0.01228`), status mismatched and the last rank, and shows 5 rows (44 to 48, the file's three and two empty ones), not 12;
 - the window of KSBASE starts at the top left with ranked formulas; the window of `HIST01Z1.WK1` (values only) has no ranks and its title label spans four columns;
 - `fitNumber` keeps what fits and shortens the rest to 7 characters; `findingLine` gives the V44 sentence for m21 and null for KSBASE;
 - `countLine` for KSBASE, m21 and the values-only file.
@@ -111,7 +111,7 @@ Not written: `boot-setting`, the pure `useBoot` core, `BootOverlay` and `FloppyD
 ## e2e (`e2e/seance-floppy-boot.spec.ts`, built)
 
 1. 1440, KSBASE.WK1 with the opt-out cleared: the dialog is labelled "Raising KSBASE.WK1", Skip is focused, the page is `inert`, the art is `aria-hidden`; the elapsed time from the dialog appearing to it going is under 4,000 ms (measured with a `MutationObserver` on the page's clock); the status line reads "160 of 160 formulas matched"; then the `h1` is focused and the totals say 160, 0, 0; no unlit sweep cell remains. Screenshots `boot-rise-1440.png` and `boot-count-1440.png`.
-2. 1440, "Open the 1991 file" under reduced motion: one risen mismatched cell and seven matched, the count line "7 of 8 formulas matched · 1 mismatched", the finding line "V44 remembers 0.01228107, but C44 is gone: its own inputs can't produce it.", axe with no serious or critical finding. (That V44 rises last is pinned in `boot.test.ts`, not in e2e.)
+2. 1440, "Open the 1991 file" under reduced motion: one risen mismatched cell and seven matched, the count line "7 of 8 formulas matched, 1 mismatched", the finding line "V44 remembers 0.01228107, but C44 is gone: its own inputs can't produce it.", axe with no serious or critical finding. (That V44 rises last is pinned in `boot.test.ts`, not in e2e.)
 3. Skip and Escape each end the boot within 300 ms, with the heading (or V44's drawer) holding focus.
 4. Reduced motion on KSBASE: the count line at once, Continue focused, the overlay and the screen at opacity 1 (no fade-out), no running animation of non-zero duration, Continue ends it. Screenshot `boot-reduced-1440.png`.
 5. The opt-out key set in `localStorage` turns the boot off.
@@ -125,9 +125,9 @@ Not written: a batch of two files or a DBF file playing no boot, and an axe run 
 - Boot state is `useState` in `App.tsx`, not in the reducer, and `SheetView` takes a `quiet` prop instead of `useSweep` taking a start time and duration. `sweep.ts` and `useSweep.ts` are unchanged.
 - No new colour tokens. The first design added `--drive-*` and `--dos-*` and called the overlay a palette exception.
 - Timings are 700, 500, 1,800 and 900 ms (3,900), not 800, 700, 2,000 and 300 (3,800).
-- The window does not hold the mismatch's precedents, a phone window is 4 columns by 9 rows, and every window fills its row count with empty rows.
+- The window holds the dead cell's empty input columns (dead-cell spec) but not other precedents, a phone window is 4 columns by 9 rows, and a window ends two empty rows after the file's last row instead of filling its row count (the first design and the first build filled it with empty rows; dead-cell requirement 7 replaced that, 2026-12-01).
 - The mismatched cells rise last and a red finding line follows the count line; the first design ended on the count alone.
-- The screen fits numbers to 7 characters (`fitNumber`); the first design clipped and never rounded.
+- The screen fits numbers to 7 characters (`fitNumber`, now in `src/ui/model/fit-number.ts` and re-exported by `boot.ts`; the grid uses the same function at 8 characters, `COLUMN_CHARS`); the first design clipped and never rounded. Only the screen is shortened: the checks, the sheet, the XLSX and the report keep the stored double.
 - The overlay does not fade out under reduced motion.
 - The third sample changed from a values-only table (`HIST01Z1.WK1`, "Open a 1993 budget disk") to a file with 246 exact formulas (`TEPBAH.WK1`, "Open a 1990s jobs budget"). The values line stays in the code for files without formulas, and no bundled sample shows it.
 

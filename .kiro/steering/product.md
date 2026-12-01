@@ -16,11 +16,15 @@ The person who has to trust an old Lotus 1-2-3 file before relying on it: an aud
 
 The Summon view opens with the finding, not with a feature list (`src/ui/copy.ts`, `src/ui/components/SummonView.tsx`):
 
-- The h1 is "This 1991 file remembers a number its own inputs can't produce." Under the eyebrow and above a one-sentence subtitle that says what the tool does.
+- The h1 is "This 1991 file remembers a number its own inputs can't produce." Under the eyebrow and above a one-sentence subtitle that names who pays when a file is silently wrong and says what the tool does: "When a 1990s spreadsheet is silently wrong, an estate, an audit or a grant review pays for it. Lazarus 1-2-3 checks every formula against the number the file remembers."
 - The one primary pill is "Open the 1991 file". It opens `fixtures/noaa-ala-wai-m21/m21tab.wk3` on V44, the one real formula that disagrees (V44 = L44/C44, and the file holds no C44). The drawer says why. This is the only primary action on the view.
 - Two ghost cards sit under it: "Summon the sample" (`KSBASE.WK1`, 160 of 160 matched) and "Open a 1990s jobs budget" (`TEPBAH.WK1`, U.S. Department of Labor budget authority FY 1984 to 1999, 246 formulas, all exact). The drop zone, the two pickers, the privacy line and the limits line follow.
 - The floppy boot ends on the same finding when a mismatch exists (see design.md).
-- Not built: the app has no Report tab (the report is a download), and approval and repair decisions last only until the page is closed.
+- The first screen ends with the limits line and a trademark line ("Lotus and 1-2-3 are trademarks of IBM; this project is not affiliated."). After the 1991 finding, the Sheet view offers "Next: a 1990s federal budget →", which opens `TEPBAH.WK1`, so the person goes from the one disagreement to a file where 246 formulas all match.
+- The grid shows a number longer than its column the way 1-2-3's General format did (fewer digits, never cut mid-number). That is for the screen only: the cell's accessible name, the hover and focus tooltip and the drawer carry every stored digit, and the checks, the XLSX and the report use the stored double and round nothing. This is not a claim that the file was rounded.
+- The drawer is a place to decide: on a desktop Escape closes it from anywhere (not while a modal is open); on a phone a proposed repair puts Approve repair in the sheet's bottom bar. After an approved repair it lists the restored input with its value, leads its diagnostics with the repair and the screen-reader status says Repaired.
+- The HTML report carries the same story: an approved repair is marked on its row ("Repaired by you"), an empty input reads "empty in the file", and byte sizes are grouped ("50,381 bytes").
+- Not built: the app has no Report tab (the report is a download), and approval and repair decisions last only until the page is closed. Not covered by a test: Escape closing the drawer from outside the grid and the "Repaired" screen-reader status (see `.kiro/specs/seance-ui/tasks.md`, 43).
 
 The mismatch is shown as a finding about the file, never as a reading error. The sample that matches everywhere stays one click away, so the tool is not read as "everything is wrong".
 
@@ -43,7 +47,7 @@ Rules that follow from this:
 
 - WKS/WK1 and WK3 parsing and DBF tables. DBF values are shown and written as read (a table has no formulas). A worksheet saved as values only (no formulas, such as `omb-deficits-1993/HIST01Z1.WK1`, 990 cells) reads the same way: "No formulas" and the number of values as stored, with no verification claim.
 - Approve a repair: for a mismatched formula with exactly one empty input, the engine works out that input by exact arithmetic and a person approves or rejects it. The cell then shows as "Repaired", never "Matched". The as-found counts and the headline percentage do not change; the headline tile adds "100.0% after repair" next to the as-found figure (87.5% for the NOAA file), and the proof bar gets a hatched repaired segment. The repair never touches a remembered value.
-- WK3 formulas are decoded with the Release 3 token table and verified like WK1 ones when they read only their own sheet. A formula that reads another sheet, uses a named reference or uses an unknown token keeps its stored result and is unverifiable.
+- WK3 formulas are decoded with the Release 3 token table and verified like WK1 ones. A formula that reads another sheet of the same workbook is recalculated in one dependency order across the sheets (`recalcWorkbook`), printed `Name!A1` in Excel text and compared with the stored result. A formula that reads a sheet the workbook lacks, one that reads another file, one that uses a named reference and one that uses an unknown token keeps its stored result and is unverifiable.
 - Formula rebuild (RPN to Excel syntax) and a deterministic recalculation engine.
 - XLSX output, provenance report (in-app and downloadable).
 - Macros: brace keys are translated into a plain-English step list and slash commands are listed key by key, for a human to approve. Macros are never executed.
