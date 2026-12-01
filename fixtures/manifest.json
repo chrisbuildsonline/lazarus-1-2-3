@@ -131,7 +131,7 @@
         {
           "cell": "5:NAME",
           "kind": "label",
-          "cached": "  Café"
+          "cached": "  Caf\u00e9"
         },
         {
           "cell": "6:PRICE",
@@ -173,6 +173,37 @@
           "cell": "J13",
           "kind": "formula",
           "cached": 6546225
+        }
+      ]
+    },
+    {
+      "path": "fixtures/dol-eta-dw-2002/02DW.WK1",
+      "format": "wk1",
+      "origin": "real",
+      "sourceUrl": "https://web.archive.org/web/20021022100619id_/http://www.doleta.gov:80/budget/02dw$.wk1",
+      "license": "US-Government-Work (public domain in the U.S., 17 U.S.C. 105)",
+      "sha256": "57589bedde1bc406956a3541933547014154d63c7723416246c6b6cc253e5336",
+      "counts": {
+        "cells": 330,
+        "formulas": 132,
+        "labels": 74,
+        "numbers": 124
+      },
+      "expectedValues": [
+        {
+          "cell": "A3",
+          "kind": "label",
+          "cached": "WIA Dislocated Worker Activities State Allotments"
+        },
+        {
+          "cell": "C64",
+          "kind": "number",
+          "cached": 1272032000
+        },
+        {
+          "cell": "D64",
+          "kind": "formula",
+          "cached": 1239200000
         }
       ]
     },

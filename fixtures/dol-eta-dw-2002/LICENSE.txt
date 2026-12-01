@@ -1,0 +1,16 @@
+Source: https://web.archive.org/web/20021022100619id_/http://www.doleta.gov:80/budget/02dw$.wk1
+Original URL: http://www.doleta.gov/budget/02dw$.wk1 (the Internet Archive's capture of 2002-10-22, byte for byte;
+  the capture of 2003-02-25 has the same SHA-256)
+Author: U.S. Department of Labor, Employment and Training Administration
+License: US-Government-Work (public domain in the U.S., 17 U.S.C. 105)
+Redistribution: allowed
+Retrieved: 2026-12-01
+Notes: Real WK1 file, committed unchanged except for the file name (02dw$.wk1 became 02DW.WK1, so the name
+  is safe in a URL). "WIA Dislocated Worker Activities State Allotments, Comparison of PY 2002 vs PY 2001":
+  the federal allotment to each state, 330 cells and 132 formulas, all of which recalculate to the stored
+  results. The PY 2001 column holds plain numbers, its "State Total" (C64, 1,272,032,000) and "Outlying
+  Area Total" (C73, 3,975,100) included, while the PY 2002 totals beside them (D64, D73) are @SUM formulas.
+  Both typed totals equal the sum of their column today. Aggregate public budget figures, no personal data.
+  Grant: 17 U.S.C. 105, "Copyright protection under this title is not available for any work of the United
+  States Government".
+  sha256 57589bedde1bc406956a3541933547014154d63c7723416246c6b6cc253e5336

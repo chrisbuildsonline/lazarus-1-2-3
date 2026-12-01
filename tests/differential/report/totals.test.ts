@@ -23,8 +23,8 @@ describe("report totals", () => {
     });
   }
 
-  it("the golden table holds the four real files", () => {
-    expect(Object.keys(golden).sort()).toEqual(["fixtures/dol-eta-budget-1999/TEPBAH.WK1", "fixtures/ksbase/KSBASE.WK1", "fixtures/libreoffice-wks-functions/gnome647171-1.wks", "fixtures/lotus123-wks/testLotus123.wks"]);
+  it("the golden table holds the five real files", () => {
+    expect(Object.keys(golden).sort()).toEqual(["fixtures/dol-eta-budget-1999/TEPBAH.WK1", "fixtures/dol-eta-dw-2002/02DW.WK1", "fixtures/ksbase/KSBASE.WK1", "fixtures/libreoffice-wks-functions/gnome647171-1.wks", "fixtures/lotus123-wks/testLotus123.wks"]);
     // A5 gives text and the file stored the text "Even": matched, no longer string-result (.kiro/specs/text-results).
     expect(golden["fixtures/libreoffice-wks-functions/gnome647171-1.wks"]!.byReason).toEqual({ exact: 4 });
   });

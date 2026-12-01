@@ -15,6 +15,23 @@
     ],
     "groups": []
   },
+  "fixtures/dol-eta-dw-2002/02DW.WK1": {
+    "formulas": 132,
+    "matched": 132,
+    "mismatched": 0,
+    "unverifiable": 0,
+    "exact": 132,
+    "withinTolerance": 0,
+    "byReason": {
+      "exact": 132
+    },
+    "maxRelativeDifference": 0,
+    "candidateOpcodes": [
+      10,
+      12
+    ],
+    "groups": []
+  },
   "fixtures/ksbase/KSBASE.WK1": {
     "formulas": 160,
     "matched": 160,
