@@ -101,6 +101,14 @@ export const wk3FormulaNotDecoded = (detail?: string): Unverifiable =>
     ? unverifiable("wk3-formula-not-decoded", undefined, "Formulas in WK3 files are not read yet. The stored result is kept as the file remembers it.")
     : unverifiable("wk3-formula-not-decoded", undefined, `This formula reads a cell on another sheet, and formulas that reach across sheets are not recalculated yet. The stored result is kept as the file remembers it (${detail}).`);
 
+/** A WK3 formula names a sheet the workbook does not have. The stored result is kept. */
+export const missingSheet = (letter: string): Unverifiable =>
+  unverifiable("wk3-formula-not-decoded", undefined, `This formula reads a cell on sheet ${letter}, and this workbook has no sheet ${letter}, so it cannot be recalculated. The stored result is kept as the file remembers it.`);
+
+/** A WK3 formula reads another sheet, but the sheet was verified alone, with no workbook to read it from. */
+export const crossSheetAlone = (): Unverifiable =>
+  unverifiable("wk3-formula-not-decoded", undefined, "This formula reads a cell on another sheet, and this sheet was checked on its own, so the other sheet is not available. The stored result is kept as the file remembers it.");
+
 export const undocumented = (rule: string, what: string): Unverifiable =>
   unverifiable("undocumented-semantics", rule, `The 1-2-3 documentation does not say what ${what} gives, so this formula cannot be checked (rule ${rule}).`);
 

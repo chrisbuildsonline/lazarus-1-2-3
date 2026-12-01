@@ -4,8 +4,12 @@
 /** The formula cell's own address, 0-based. Relative references resolve against it. `sheet` is the WK3 sheet byte (0 when absent). */
 export type Origin = { col: number; row: number; sheet?: number };
 
-/** A resolved cell reference, 0-based, with the absolute flag of each axis. */
-export type Ref = { col: number; row: number; colAbs: boolean; rowAbs: boolean };
+/**
+ * A resolved cell reference, 0-based, with the absolute flag of each axis.
+ * `sheet`: WK3 only, the absolute sheet byte of a reference to a sheet other than the formula's own
+ * (absent for the own sheet, so WK1, WKS and own-sheet trees are unchanged). `sheetAbs`: relbits bit 2 was clear.
+ */
+export type Ref = { col: number; row: number; colAbs: boolean; rowAbs: boolean; sheet?: number; sheetAbs?: true };
 
 export type BinaryOp =
   | "add"

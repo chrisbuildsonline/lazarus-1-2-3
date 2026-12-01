@@ -295,7 +295,7 @@ export const WK3_SPEC = {
     // 0x1D unary plus; 0x02 range = relbits, two corners; 0x03 return.
     // C2 = A1+B1+C1 on its own sheet: 10 + 20.5 + 30 = 60.5, matched.
     { kind: "formula", sheet: 2, col: 2, row: 1, cached: 60.5, rpn: [0x01, 0x07, 0, 0, 2, 0, 0x01, 0x07, 0, 0, 2, 1, 0x0f, 0x01, 0x07, 0, 0, 2, 2, 0x0f, 0x03] },
-    // D2 = +B:B1 (sheet 1 stores 1 there): a reference to another sheet, not followed, so unverifiable.
+    // D2 = +B:B1 (sheet 1 stores 1 there): a reference to another sheet (cross-sheet spec): matched, 1 = 1.
     { kind: "formula", sheet: 2, col: 3, row: 1, cached: 1, rpn: [0x01, 0x07, 0, 0, 1, 1, 0x1d, 0x03] },
     // E2 = @COLS(A1..C1) = 3: opcode 0x63 is in no table of this program, so unverifiable (unknown-opcode).
     { kind: "formula", sheet: 2, col: 4, row: 1, cached: 3, rpn: [0x02, 0x3f, 0, 0, 2, 0, 0, 0, 2, 2, 0x63, 0x03] },

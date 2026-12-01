@@ -3,7 +3,7 @@ import type { Expr, Origin } from "./ast.ts";
 import { decodeRpn, type Dialect } from "./decode.ts";
 import { diag, type FormulaDiagnostic } from "./diagnostics.ts";
 import { toExcelAst } from "./excel-ast.ts";
-import { printExcel } from "./print-excel.ts";
+import { printExcel, type SheetNamer } from "./print-excel.ts";
 
 export type FormulaTranslation = {
   status: "ok" | "unverifiable";
@@ -21,7 +21,7 @@ export function isUnverifiable(diagnostics: readonly FormulaDiagnostic[]): boole
   return diagnostics.some((d) => d.severity === "error" || d.code === "volatile-function");
 }
 
-export function translateFormula(rpn: Uint8Array, origin: Origin, dialect: Dialect = "wk1"): FormulaTranslation {
+export function translateFormula(rpn: Uint8Array, origin: Origin, dialect: Dialect = "wk1", sheetName?: SheetNamer): FormulaTranslation {
   const decoded = decodeRpn(rpn, origin, dialect);
   const diagnostics = [...decoded.diagnostics];
   let excel: string | null = null;
@@ -29,7 +29,7 @@ export function translateFormula(rpn: Uint8Array, origin: Origin, dialect: Diale
     const x = toExcelAst(decoded.ast, rpn.length);
     diagnostics.push(...x.diagnostics);
     if (x.ast) {
-      const p = printExcel(x.ast, rpn.length);
+      const p = printExcel(x.ast, rpn.length, sheetName);
       diagnostics.push(...p.diagnostics);
       excel = p.text;
       if (excel !== null && excel.length > MAX_TEXT) {

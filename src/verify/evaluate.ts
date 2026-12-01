@@ -1,6 +1,6 @@
 // evaluate: walks one Lotus AST over a context that reads cells (design.md "Evaluation").
 // Recursion follows the AST only, whose depth the decoder caps at MAX_DEPTH.
-import { MAX_DEPTH, OPCODES, type Expr } from "../formula/index.ts";
+import { MAX_DEPTH, OPCODES, sheetLetter, type Expr } from "../formula/index.ts";
 import { a1 } from "../parser/index.ts";
 import { FINANCE, npv } from "./finance.ts";
 import { corners, type Corner } from "./graph.ts";
@@ -29,12 +29,14 @@ import {
 /** One cell as a formula sees it: nothing there, a label, a stored double, or a formula's outcome. */
 export type CellRead = { t: "empty" } | { t: "label" } | { t: "number"; v: number } | { t: "formula"; o: Outcome<Value> };
 
-export type RangeItem = { col: number; row: number; read: CellRead };
+/** `sheet`: set only for a cell on another sheet than the formula's own. */
+export type RangeItem = { col: number; row: number; sheet?: number; read: CellRead };
 
 export type EvalContext = {
-  read(col: number, row: number): CellRead;
+  /** `sheet` is the sheet byte of a reference to another sheet; absent means the formula's own. */
+  read(col: number, row: number, sheet?: number): CellRead;
   /** The cells the sheet holds inside the rectangle (corners already normalised), in row-major order. */
-  rangeItems(from: Corner, to: Corner): Iterable<RangeItem>;
+  rangeItems(from: Corner, to: Corner, sheet?: number): Iterable<RangeItem>;
 };
 
 type Result = Outcome<Operand>;
@@ -42,7 +44,7 @@ type Result = Outcome<Operand>;
 const ok = (v: Operand): Result => ({ ok: true, v });
 
 /** A cell read as an operand: empty stays empty, a label is a flagged 0 (S01, U02), NaN is U12. */
-function operand(col: number, row: number, read: CellRead): Result {
+function operand(col: number, row: number, read: CellRead, sheet?: number): Result {
   switch (read.t) {
     case "empty":
       return ok({ t: "empty" });
@@ -53,7 +55,7 @@ function operand(col: number, row: number, read: CellRead): Result {
       return v ? ok(v) : { ok: false, u: undocumented("U12", `the special marker stored as the number in ${a1(col, row)}`) };
     }
     case "formula":
-      return read.o.ok ? read.o : { ok: false, u: dependsOnUnverifiable(a1(col, row), read.o.u) };
+      return read.o.ok ? read.o : { ok: false, u: dependsOnUnverifiable(sheet === undefined ? a1(col, row) : `${sheetLetter(sheet)}:${a1(col, row)}`, read.o.u) };
   }
 }
 
@@ -65,7 +67,7 @@ function ev(e: Expr, ctx: EvalContext): Result {
     case "paren":
       return ev(e.inner, ctx);
     case "ref":
-      return operand(e.ref.col, e.ref.row, ctx.read(e.ref.col, e.ref.row));
+      return operand(e.ref.col, e.ref.row, ctx.read(e.ref.col, e.ref.row, e.ref.sheet), e.ref.sheet);
     case "unary": {
       const a = ev(e.arg, ctx);
       return a.ok ? unary(e.op, a.v) : a;
@@ -91,7 +93,7 @@ const asValue = (r: Result): Outcome<Value> => (r.ok ? { ok: true, v: value(r.v)
 
 /** A cell inside a range: its operand, or why the formula there could not be checked. */
 function rangeCell(item: RangeItem): RangeCell {
-  const r = operand(item.col, item.row, item.read);
+  const r = operand(item.col, item.row, item.read, item.sheet);
   return r.ok ? r.v : { t: "unverifiable", u: r.u };
 }
 
@@ -105,7 +107,7 @@ function table(e: Expr, ctx: EvalContext): Range | Result {
   const rows = to.row - from.row + 1;
   const cols = to.col - from.col + 1;
   const cells: RangeCell[] = Array.from({ length: rows * cols }, () => ({ t: "empty" }));
-  for (const item of ctx.rangeItems(from, to)) cells[(item.row - from.row) * cols + item.col - from.col] = rangeCell(item);
+  for (const item of ctx.rangeItems(from, to, from.sheet)) cells[(item.row - from.row) * cols + item.col - from.col] = rangeCell(item);
   return { rows, cols, cells };
 }
 
@@ -113,7 +115,7 @@ function table(e: Expr, ctx: EvalContext): Range | Result {
 function listArg(e: Expr, ctx: EvalContext): ListArg {
   if (e.type === "range") {
     const { from, to } = corners(e);
-    return { range: true, cells: [...ctx.rangeItems(from, to)].map(rangeCell) };
+    return { range: true, cells: [...ctx.rangeItems(from, to, from.sheet)].map(rangeCell) };
   }
   const r = ev(e, ctx);
   return { range: false, cell: r.ok ? r.v : { t: "unverifiable", u: r.u } };

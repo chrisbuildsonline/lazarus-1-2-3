@@ -77,14 +77,41 @@ describe("WK3 operand tokens", () => {
     expect(r.ast).toEqual({ type: "range", from: ref(0, 0, true, true), to: ref(2, 4, false, false) });
   });
 
-  it("refuses a reference to another sheet, naming it", () => {
-    const r = run(at(0, 0, 2), 0x01, 0x07, 0x00, 0x00, 0x01, 0x01);
+  it("reads a reference to another sheet into the AST, with the absolute sheet byte", () => {
+    // relbits 7: column, row and sheet relative. D2 on sheet C (2) reads B:B1: sheet byte 1, column 1, row 0.
+    const r = run(at(3, 1, 2), 0x01, 0x07, 0x00, 0x00, 0x01, 0x01);
+    expect(codes(r)).toEqual([]);
+    expect(r.ast).toEqual({ type: "ref", ref: { ...ref(1, 0, false, false), sheet: 1 } });
+  });
+
+  it("marks the sheet absolute when relbits bit 2 is clear, and a reference to the own sheet carries no sheet", () => {
+    const abs = run(at(0, 0, 2), 0x01, 0x03, 0x00, 0x00, 0x01, 0x01);
+    expect(abs.ast).toEqual({ type: "ref", ref: { ...ref(1, 0, false, false), sheet: 1, sheetAbs: true } });
+    const own = run(at(0, 0, 2), 0x01, 0x07, 0x00, 0x00, 0x02, 0x01);
+    expect(own.ast).toEqual({ type: "ref", ref: ref(1, 0, false, false) });
+    expect(Object.keys((own.ast as { ref: object }).ref)).not.toContain("sheet");
+  });
+
+  it("reads a range whose two corners are on another sheet", () => {
+    const r = run(at(0, 0, 0), 0x02, 0x3f, 0x00, 0x00, 0x01, 0x00, 0x02, 0x00, 0x01, 0x01);
+    expect(r.diagnostics.filter((d) => d.severity === "error")).toEqual([]);
+    expect(r.ast).toEqual({ type: "range", from: { ...ref(0, 0, false, false), sheet: 1 }, to: { ...ref(1, 2, false, false), sheet: 1 } });
+  });
+
+  it("refuses a range whose corners are on different sheets (3-D), naming both", () => {
+    const r = run(at(0, 0, 0), 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00);
     expect(r.ast).toBeNull();
-    expect(codes(r)).toEqual(["foreign-reference"]);
-    expect(r.diagnostics[0]!.message).toContain("sheet B");
-    const range = run(at(0, 0, 0), 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00);
-    expect(range.ast).toBeNull();
-    expect(range.diagnostics.filter((d) => d.severity === "error").map((d) => d.code)).toEqual(["foreign-reference"]);
+    expect(r.diagnostics.filter((d) => d.severity === "error").map((d) => d.code)).toEqual(["reference-kind-unsupported"]);
+    const message = r.diagnostics.find((d) => d.severity === "error")!.message;
+    expect(message).toContain("sheet A");
+    expect(message).toContain("sheet B");
+    // One corner on the own sheet, one elsewhere, is the same case.
+    const mixed = run(at(0, 0, 2), 0x02, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x00);
+    expect(mixed.diagnostics.filter((d) => d.severity === "error").map((d) => d.code)).toEqual(["reference-kind-unsupported"]);
+  });
+
+  it("refuses a row past the grid on another sheet", () => {
+    expect(codes(run(at(0, 0, 0), 0x01, 0x00, 0x00, 0x20, 0x01, 0x00))).toEqual(["reference-out-of-grid"]);
   });
 
   it("refuses a row past the grid", () => {

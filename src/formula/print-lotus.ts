@@ -24,7 +24,13 @@ const BINARY: Record<BinaryOp, [string, number]> = {
 };
 const ATOM = 9;
 
-const ref = (r: Ref) => `${r.colAbs ? "$" : ""}${a1(r.col, 0).slice(0, -1)}${r.rowAbs ? "$" : ""}${r.row + 1}`;
+/** Lotus sheet letter for a WK3 sheet byte: 0 is A, 26 is AA. */
+export const sheetLetter = (index: number) => a1(index, 0).slice(0, -1);
+
+/** Release 3 text of a reference: `B:A1` on another sheet, `$B:A1` when its sheet is absolute. */
+const sheetPrefix = (r: Ref) => (r.sheet === undefined ? "" : `${r.sheetAbs ? "$" : ""}${sheetLetter(r.sheet)}:`);
+
+const ref = (r: Ref, withSheet = true) => `${withSheet ? sheetPrefix(r) : ""}${r.colAbs ? "$" : ""}${a1(r.col, 0).slice(0, -1)}${r.rowAbs ? "$" : ""}${r.row + 1}`;
 
 const precedence = (e: Expr) => (e.type === "binary" ? BINARY[e.op][1] : e.type === "unary" ? (e.op === "not" ? 2 : 6) : ATOM);
 
@@ -44,7 +50,7 @@ export function printLotus(e: Expr): string {
     case "ref":
       return ref(e.ref);
     case "range":
-      return `${ref(e.from)}..${ref(e.to)}`;
+      return `${ref(e.from)}..${ref(e.to, false)}`;
     case "paren":
       return `(${printLotus(e.inner)})`;
     case "unary":

@@ -4,7 +4,7 @@ import { parseWk1, type Diagnostic, type Sheet } from "../parser/index.ts";
 import { classifySheet } from "./classify.ts";
 import { sheetVerification, type SheetVerification } from "./report.ts";
 
-export { storedValue } from "./classify.ts";
+export { classifyWorkbook, storedValue } from "./classify.ts";
 export type { CellResult, InputRow, Status } from "./classify.ts";
 export { sumTotals, type SheetVerification, type Totals } from "./report.ts";
 export { TOLERANCE, type Tolerance } from "./tolerance.ts";

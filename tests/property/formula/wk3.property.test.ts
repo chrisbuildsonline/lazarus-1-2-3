@@ -78,13 +78,33 @@ describe("decodeRpn wk3 round trip", () => {
     );
   });
 
-  it("refuses the same tree written on another sheet when it holds a reference", () => {
+  it("reads the same tree written on another sheet with the sheet on every reference", () => {
     const withRef = expr.filter((e) => JSON.stringify(e).includes('"colAbs"'));
+    const onSheet = (e: Expr, sheet: number, abs: boolean): Expr => {
+      const r = (x: Ref): Ref => ({ ...x, sheet, ...(abs ? { sheetAbs: true as const } : {}) });
+      switch (e.type) {
+        case "ref":
+          return { type: "ref", ref: r(e.ref) };
+        case "range":
+          return { type: "range", from: r(e.from), to: r(e.to) };
+        case "unary":
+          return { ...e, arg: onSheet(e.arg, sheet, abs) };
+        case "binary":
+          return { ...e, left: onSheet(e.left, sheet, abs), right: onSheet(e.right, sheet, abs) };
+        case "paren":
+          return { type: "paren", inner: onSheet(e.inner, sheet, abs) };
+        case "call":
+          return { ...e, args: e.args.map((a) => onSheet(a, sheet, abs)) };
+        default:
+          return e;
+      }
+    };
     fc.assert(
-      fc.property(withRef, origin, fc.integer({ min: 1, max: 255 }), (e, o, d) => {
-        const r = decodeRpn(encodeRpn3(e, (o.sheet + d) % 256), o, "wk3");
-        expect(r.ast).toBeNull();
-        expect(r.diagnostics.filter((x) => x.severity === "error").map((x) => x.code)).toEqual(["foreign-reference"]);
+      fc.property(withRef, origin, fc.integer({ min: 1, max: 255 }), fc.boolean(), (e, o, d, sheetRel) => {
+        const other = (o.sheet + d) % 256;
+        const r = decodeRpn(encodeRpn3(e, other, sheetRel), o, "wk3");
+        expect(r.diagnostics.filter((x) => x.severity === "error")).toEqual([]);
+        expect(r.ast).toEqual(onSheet(e, other, !sheetRel));
       }),
       { numRuns: 500 },
     );

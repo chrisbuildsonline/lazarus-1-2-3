@@ -192,8 +192,8 @@ describe("lazarus cli", () => {
       return (JSON.parse(run.stdout) as { format: string; verify?: Record<string, unknown> }[])[0]!;
     });
     expect(listed.map((x) => [x.format, x.verify])).toEqual([
-      // wk3-sheets.wk3 Totals: C2 matched, D2 reads sheet B (not followed), E2 an unknown token.
-      ["wk3", { formulas: 3, matched: 1, mismatched: 0, unverifiable: 2, exact: 1, withinTolerance: 0, byReason: { exact: 1, "wk3-formula-not-decoded": 1, "unknown-opcode": 1 } }],
+      // wk3-sheets.wk3 Totals: C2 matched, D2 reads sheet B and matches, E2 an unknown token.
+      ["wk3", { formulas: 3, matched: 2, mismatched: 0, unverifiable: 1, exact: 2, withinTolerance: 0, byReason: { exact: 2, "unknown-opcode": 1 } }],
       ["dbf", { formulas: 0, matched: 0, mismatched: 0, unverifiable: 0, exact: 0, withinTolerance: 0, byReason: {} }],
     ]);
   });

@@ -122,7 +122,7 @@ Only nine tokens are `confirmed` by the two NOAA files: 0x01, 0x03, 0x04, 0x05, 
 
 Relbits finding: LO reads bit 0 as column relative and bit 1 as row relative; GN reads them swapped. `m3.wk3` shows LO is right: relbits 6 (column absolute, row relative) keeps column C and follows the row in the U and V formulas.
 
-A reference whose sheet byte is not the formula's own sheet is a foreign reference: `unverifiable` with `wk3-formula-not-decoded`. A token in no table is `unknown-opcode`.
+A reference whose sheet byte is not the formula's own sheet is read as a reference on that sheet (`Ref.sheet`, the absolute sheet byte; relbits bit 2 clear sets `sheetAbs`), printed `B:A1` in Lotus text and `Name!A1` in Excel text, and recalculated across the workbook (spec `.kiro/specs/cross-sheet/`). A sheet byte the workbook lacks is `unverifiable` with `wk3-formula-not-decoded`; a range whose corners are on different sheets is `reference-kind-unsupported`. A token in no table is `unknown-opcode`.
 
 ## ERR and NA stored doubles (rule S27)
 

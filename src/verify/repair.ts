@@ -7,7 +7,7 @@ import { decodeRpn, printLotus, type Expr } from "../formula/index.ts";
 import { a1, cellKey, cellsInRowMajorOrder, getCell, parseA1, type Sheet } from "../parser/index.ts";
 import { classify, storedValue, type CellResult } from "./classify.ts";
 import { evaluate } from "./evaluate.ts";
-import { filterRange } from "./graph.ts";
+import { filterRange, precedents } from "./graph.ts";
 import { dialectOf, recalcSheet, sheetContext } from "./recalc.ts";
 import type { Totals } from "./report.ts";
 import type { Reason } from "./value.ts";
@@ -68,6 +68,9 @@ export function proposeRepair(sheet: Sheet, result: CellResult): RepairProposal 
   if (!target || cell?.kind !== "formula") return null;
   const ast = decodeRpn(cell.rpn, { col: cell.col, row: cell.row, sheet: sheet.sheetIndex }, dialectOf(sheet)).ast;
   if (!ast || reads(ast, target) !== 1) return null;
+  // Repairs work on one sheet: a formula that reads another sheet has inputs this check does not follow.
+  const other = precedents(ast);
+  if (other.refs.some((r) => r.sheet !== undefined) || other.ranges.some((r) => r.from.sheet !== undefined)) return null;
 
   const asFound = recalcSheet(sheet);
   const ctx = sheetContext(sheet, asFound);

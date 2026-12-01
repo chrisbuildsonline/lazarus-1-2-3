@@ -21,7 +21,7 @@ const MAX_COL = 255;
 const MAX_ROW = 8191;
 
 /** Why an operand could not be read; null fields mean success. */
-type Fault = { code: "truncated-stream" | "non-finite-constant" | "reference-out-of-grid" | "foreign-reference"; message: string };
+type Fault = { code: "truncated-stream" | "non-finite-constant" | "reference-out-of-grid" | "reference-kind-unsupported"; message: string };
 
 const signed = (v: number, bits: number) => (v & (1 << (bits - 1)) ? v - (1 << bits) : v);
 
@@ -81,13 +81,17 @@ export function decodeRpn(rpn: Uint8Array, origin: Origin, dialect: Dialect = "w
     const col = reader.u8();
     if (row === null || sheet === null || col === null) return null;
     const own = origin.sheet ?? 0;
-    if (sheet !== own) {
-      return { code: "foreign-reference", message: `reference to ${sheetLetter(sheet)}:${a1(col, row)} on sheet ${sheetLetter(sheet)}, not this formula's sheet ${sheetLetter(own)}` };
-    }
     if (row > MAX_ROW) return { code: "reference-out-of-grid", message: `reference resolves to column ${col}, row ${row}, outside the 256 x 8192 grid` };
-    return { col, row, colAbs: (bits & 1) === 0, rowAbs: (bits & 2) === 0 };
+    const ref: Ref = { col, row, colAbs: (bits & 1) === 0, rowAbs: (bits & 2) === 0 };
+    // The sheet byte is the absolute sheet (LO ReadSRD, GN get_new_cellref); the own sheet is left out.
+    if (sheet !== own) {
+      ref.sheet = sheet;
+      if ((bits & 4) === 0) ref.sheetAbs = true;
+    }
+    return ref;
   };
 
+  const own3 = origin.sheet ?? 0;
   const readOperand = (name: OperandName, at: number, op: number): Expr | Fault => {
     const cut: Fault = { code: "truncated-stream", message: "stream ends inside the operand" };
     switch (name) {
@@ -151,6 +155,9 @@ export function decodeRpn(rpn: Uint8Array, origin: Origin, dialect: Dialect = "w
         const to = readCorner3((bits >> 3) & 7);
         if (to === null) return cut;
         if (isFault(to)) return to;
+        if ((from.sheet ?? own3) !== (to.sheet ?? own3)) {
+          return { code: "reference-kind-unsupported", message: `range from sheet ${sheetLetter(from.sheet ?? own3)} to sheet ${sheetLetter(to.sheet ?? own3)} spans sheets (a 3-D range), which is not read` };
+        }
         return { type: "range", from, to };
       }
     }

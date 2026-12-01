@@ -34,9 +34,9 @@ describe("buildReport over sheets", () => {
       ["B", "wk3", 0],
       ["Totals", "wk3", 3],
     ]);
-    expect(report.totals).toMatchObject({ formulas: 3, matched: 1, unverifiable: 2, byReason: { exact: 1, "wk3-formula-not-decoded": 1, "unknown-opcode": 1 } });
+    expect(report.totals).toMatchObject({ formulas: 3, matched: 2, unverifiable: 1, byReason: { exact: 2, "unknown-opcode": 1 } });
     expect(report.rows.map((r) => r.address)).toEqual(["Totals!C2", "Totals!D2", "Totals!E2"]);
-    expect(report.sheets![2]!.wording).toBe("WK3 formulas are recalculated when they read only their own sheet. A formula that reads another sheet keeps the result the file stored.");
+    expect(report.sheets![2]!.wording).toBe("WK3 formulas are recalculated across the sheets of the workbook. A formula that reads a sheet the workbook does not have, or a range spanning sheets, keeps the result the file stored.");
   });
 
   it("DBF: no formulas and the as-read line", () => {
