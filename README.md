@@ -115,18 +115,18 @@ Two tools built this: **Kiro** (kiro-cli) and **Claude Code**. Kiro wrote every 
 | `cross-sheet` | `6f9a327` | `6f9a327` (spec, tests and code in one commit) | 8/8 | **Kiro** |
 | `report-tab` | `3e32335` | `3e32335` (spec, tests and code in one commit) | 8/8 | **Kiro** |
 
-In all: 18 specs; Kiro built 4 features (31 tasks), Claude Code built 14 (the open tasks of `seance-ui`, `approve-fix` and `floppy-boot` are gaps Kiro itself listed when it reconciled those specs with the code, such as markup tests).
+In all: 20 specs; Kiro built 6 features (the last two, the Release 2 menu tree in `d2c37f6` and hard-typed totals in `8dc77e9`, from short prompts with its own spec), Claude Code built 14 (the open tasks of `seance-ui`, `approve-fix` and `floppy-boot` are gaps Kiro itself listed when it reconciled those specs with the code, such as markup tests).
 
-**Who built what, in lines.** Counted with `git blame` on the files as they are now: a line counts for Kiro when it was last changed in a commit that holds a Kiro build run (`014c4ca`, `8584e9c`, `6f9a327`, `3e32335`, `621a6f6`). Lines Kiro wrote that were edited later count for Claude Code, so this slightly undercounts Kiro.
+**Who built what, in lines.** Counted with `git blame` on the files as they are now: a line counts for Kiro when it was last changed in a commit that holds a Kiro build run (`014c4ca`, `8584e9c`, `6f9a327`, `3e32335`, `621a6f6`, `d2c37f6`, `8dc77e9`). Lines Kiro wrote that were edited later count for Claude Code, so this slightly undercounts Kiro.
 
 | Part | Lines now | Kiro | Claude Code |
 | --- | ---: | ---: | ---: |
-| `.kiro/` (specs, steering, hooks, agent) | 7,310 | 7,310 (100%) | 0 |
-| `src/` (app, parser, engine, report) | 14,784 | 1,581 (10.7%) | 13,203 |
-| `tests/` (unit, property, differential) | 19,524 | 2,032 (10.4%) | 17,492 |
-| `e2e/` (Playwright) | 4,150 | 548 (13.2%) | 3,602 |
-| `mcp/`, `scripts/` | 1,439 | 4 | 1,435 |
-| **Code and tests** (`src`, `tests`, `e2e`, `mcp`, `scripts`) | **39,897** | **4,165 (10.4%)** | **35,732** |
+| `.kiro/` (specs, steering, hooks, agent) | 7,697 | 7,697 (100%) | 0 |
+| `src/` (app, parser, engine, report) | 15,637 | 2,353 (15.0%) | 13,284 |
+| `tests/` (unit, property, differential) | 20,720 | 3,200 (15.4%) | 17,520 |
+| `e2e/` (Playwright) | 4,507 | 781 (17.3%) | 3,726 |
+| `mcp/`, `scripts/` | 1,440 | 4 | 1,436 |
+| **Code and tests** (`src`, `tests`, `e2e`, `mcp`, `scripts`) | **42,304** | **6,338 (15.0%)** | **35,966** |
 
 The README, the Devpost text, the demo script and the images were written by Claude Code. Every `.kiro/` file was written with kiro-cli (for the specs of Nov 14 to 27 without a transcript, see above); ticking a task box is the one hand edit allowed there.
 
