@@ -16,10 +16,11 @@ function input(path: string): ReportInput {
 }
 
 // Recorded before the macros section existed (JSON sha256, HTML sha256), with toolVersion 0.0.0; the HTML
-// hashes were re-recorded when the headline took tenths (87.5%, as in the app).
+// hashes were re-recorded when the headline took tenths (87.5%, as in the app), and KSBASE again when
+// sizes took thousands separators (24,291 bytes, as in the app).
 const BEFORE: [string, string, string][] = [
   ["fixtures/mixed/mixed.wk1", "5a10ebdc1b42d1d76661075c60fdc5b271946886d9221c4290e8b38d8284271f", "e087f58c73e42a8acfa208d480bd77523fadba8bb82e265cc22667ac3f1983b4"],
-  ["fixtures/ksbase/KSBASE.WK1", "a207bb5d803a90b250918d3551a1b1b7b6dd97f03041445a0bcbbdd73fdc9825", "93c97042e3f1fe46a13110883e704a3266f1d8ad435959b732c64394bcf952ae"],
+  ["fixtures/ksbase/KSBASE.WK1", "a207bb5d803a90b250918d3551a1b1b7b6dd97f03041445a0bcbbdd73fdc9825", "33690f29412fa75ee3f88bd6f39a636b4d952e141cfa525af4c1ab9fc1127e29"],
   ["fixtures/macros/macros.wk1", "83ed0743dbd816e32265159e65e31bcc8673f442d003cc0b73e4d5cbf856270b", "5a388dbcda23fefda7748a516f377623f5c3885cdcc6ce6b1cfbf4c4ded69910"],
 ];
 

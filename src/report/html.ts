@@ -11,6 +11,9 @@ const t = (x: string): string => escapeHtml(x);
 const showValue = (v: Value | null): string =>
   t(v === null ? "none" : v.t === "num" ? String(v.v) : v.t === "str" ? `"${v.v}"` : v.t === "err" ? "ERR" : "NA");
 
+/** 50381 -> "50,381", as the app shows sizes. */
+const grouped = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, ",");
+
 const PILL: Record<Status, string> = {
   matched: '<span class="pill pill-matched">Matched</span>',
   mismatched: '<span class="pill pill-mismatched">Mismatched</span>',
@@ -78,7 +81,7 @@ td.reason { min-width: 260px; color: var(--text-muted); }
 function facts(r: ProvenanceReport): string {
   const tol = `relative ${r.tolerance.relative}, absolute ${r.tolerance.absolute}`;
   const fact = (label: string, value: string, cls = "") => `<div${cls}><span class="label">${label}</span><span>${value}</span></div>`;
-  return `<div class="facts">${fact("SHA-256", `<code>${t(r.source.sha256)}</code>`, ' class="hash"')}${fact("Format", t(r.source.format.toUpperCase()))}${fact("Size", t(`${r.source.byteLength} bytes`))}${fact("Tool", t(`${r.tool.name} ${r.tool.version}`))}${fact("Tolerance", t(tol))}</div>`;
+  return `<div class="facts">${fact("SHA-256", `<code>${t(r.source.sha256)}</code>`, ' class="hash"')}${fact("Format", t(r.source.format.toUpperCase()))}${fact("Size", t(`${grouped(r.source.byteLength)} bytes`))}${fact("Tool", t(`${r.tool.name} ${r.tool.version}`))}${fact("Tolerance", t(tol))}</div>`;
 }
 
 function summary(r: ProvenanceReport): string {
@@ -182,12 +185,22 @@ function features(r: ProvenanceReport): string {
   return `<section id="features" class="features"><div><h2>Unsupported features</h2>${list(r.unsupportedFeatures.map(feature))}</div><div><h2>Unknown opcodes</h2>${list(r.unknownOpcodes.map(opcode))}</div></section>`;
 }
 
-const inputRow = (i: InputRow) => `<li><code>${t(i.address)}</code> ${t(`${i.kind}, now `)}${showValue(i.value)}${t(", stored ")}${showValue(i.cached)}</li>`;
+type Restored = { input: string; value: number; at: string | null; cell: string; recheck: number };
 
-function row(r: ReportRow): string {
+const inputRow = (i: InputRow, restored: Restored | undefined) =>
+  i.kind === "empty"
+    ? `<li><code>${t(i.address)}</code> ${t(restored?.input === i.address ? `empty in the file; restored to ${restored.value} by your approved repair` : "empty in the file")}</li>`
+    : `<li><code>${t(i.address)}</code> ${t(`${i.kind}, now `)}${showValue(i.value)}${t(", stored ")}${showValue(i.cached)}</li>`;
+
+/** The row of a cell the person repaired keeps its as-found status and gets the repair next to it. */
+function row(r: ReportRow, restored?: Restored): string {
   const formula = (f: string | null) => (f === null ? '<span class="muted">none</span>' : `<code>${t(f)}</code>`);
-  const inputs = r.inputs?.length ? `<ul class="inputs">${r.inputs.map(inputRow).join("")}${r.inputsOmitted ? `<li>${t(`and ${r.inputsOmitted} more`)}</li>` : ""}</ul>` : "";
-  return `<tr><td class="c-cell"><code>${t(r.address)}</code></td><td class="c-lotus">${formula(r.lotusFormula)}</td><td class="c-excel">${formula(r.excelFormula)}</td><td class="num c-stored">${showValue(r.cached)}</td><td class="num c-recalc">${showValue(r.recalculated)}</td><td class="c-status">${PILL[r.status]}</td><td class="reason">${t(r.reason.message)}${inputs}</td></tr>`;
+  const inputs = r.inputs?.length ? `<ul class="inputs">${r.inputs.map((i) => inputRow(i, restored)).join("")}${r.inputsOmitted ? `<li>${t(`and ${r.inputsOmitted} more`)}</li>` : ""}</ul>` : "";
+  const pill = restored ? `${PILL[r.status]} <span class="pill pill-approved">Repaired by you</span>` : PILL[r.status];
+  const repaired = restored
+    ? `<p class="kept">${t(`${restored.input} restored to ${restored.value} by your approved repair${restored.at ? ` (${restored.at})` : ""}. With it, ${restored.cell} recalculates to ${restored.recheck}.`)}</p>`
+    : "";
+  return `<tr><td class="c-cell"><code>${t(r.address)}</code></td><td class="c-lotus">${formula(r.lotusFormula)}</td><td class="c-excel">${formula(r.excelFormula)}</td><td class="num c-stored">${showValue(r.cached)}</td><td class="num c-recalc">${showValue(r.recalculated)}</td><td class="c-status">${pill}</td><td class="reason">${t(r.reason.message)}${repaired}${inputs}</td></tr>`;
 }
 
 export function renderReportHtml(r: ProvenanceReport): string {
@@ -204,7 +217,14 @@ export function renderReportHtml(r: ProvenanceReport): string {
     features(r),
     '<section id="cells"><h2>Every formula</h2><div class="scroll"><table><thead><tr><th>Cell</th><th>Lotus formula</th><th>Excel formula</th><th>Stored</th><th>Recalculated</th><th>Status</th><th>Reason</th></tr></thead><tbody>',
   ];
-  for (const x of r.rows) out.push(row(x));
+  // Approved repairs by the row address they belong to ("V44", or "A!V44" when the report names sheets).
+  const qualified = (r.sheets?.length ?? 0) > 1;
+  const restored = new Map(
+    (r.repairs?.items ?? [])
+      .filter((x) => x.state === "approved")
+      .map((x) => [qualified ? `${x.sheet}!${x.cell}` : x.cell, { input: x.input, value: x.value, at: x.decidedAt, cell: x.cell, recheck: x.recheck }]),
+  );
+  for (const x of r.rows) out.push(row(x, restored.get(x.address)));
   out.push("</tbody></table></div></section></main></body></html>\n");
   return out.join("");
 }

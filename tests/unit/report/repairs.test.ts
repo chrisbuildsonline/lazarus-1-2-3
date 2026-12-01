@@ -44,3 +44,25 @@ describe("the report's after-repair figure", () => {
     expect(html).toContain("100.0% after repair");
   });
 });
+
+describe("a repaired row in the report tells the repaired story next to the as-found one", () => {
+  it("V44's row gets a Repaired pill and the restore; C44 reads as empty in the file, restored by your repair; sizes are grouped as in the app", async () => {
+    const m21 = await raiseFixture("fixtures/noaa-ala-wai-m21/m21tab.wk3");
+    const sheets = m21.sheets.map((s) => ({ name: s.name, verification: s.verification, values: s.sheet.cells.length }));
+    const html = renderReportHtml(buildReport({ ...scalars, byteLength: 50381, format: "wk3", sheets, ...repairExport(m21, approveRepair(emptyLog, "A!V44", "t1")).report }));
+    const v44 = html.slice(html.indexOf("<code>V44</code></td>"), html.indexOf("</tr>", html.indexOf("<code>V44</code></td>")));
+    expect(v44).toContain('<span class="pill pill-approved">Repaired by you</span>');
+    expect(v44).toContain("C44 restored to 14.331 by your approved repair (t1). With it, V44 recalculates to 0.012281069011234387.");
+    expect(v44).toContain("<code>C44</code> empty in the file; restored to 14.331 by your approved repair");
+    expect(v44).not.toContain("now none");
+    expect(html).toContain("50,381 bytes");
+  });
+
+  it("an empty input of a row without a repair reads as empty in the file", async () => {
+    const m21 = await raiseFixture("fixtures/noaa-ala-wai-m21/m21tab.wk3");
+    const sheets = m21.sheets.map((s) => ({ name: s.name, verification: s.verification, values: s.sheet.cells.length }));
+    const html = renderReportHtml(buildReport({ ...scalars, format: "wk3", sheets }));
+    expect(html).toContain("<code>C44</code> empty in the file</li>");
+    expect(html).not.toContain("Repaired by you");
+  });
+});
