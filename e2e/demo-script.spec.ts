@@ -43,39 +43,8 @@ test("the demo script runs on the shipped fixtures", async ({ page }) => {
   await page.goto("/");
   await expect(h1(page, "This 1991 file remembers a number its own inputs can't produce.")).toBeVisible();
 
-  // Scene 2: "Summon the sample" raises KSBASE.WK1, every formula proven.
-  await page.getByRole("button", { name: "Summon the sample" }).click();
-  await expect(h1(page, "KSBASE.WK1")).toBeVisible();
-  const ks = golden[KSBASE]!;
-  expect([ks.formulas, ks.matched, ks.mismatched, ks.unverifiable]).toEqual([160, 160, 0, 0]);
-  await expectTotals(page, ks);
-  await expect(page.getByRole("region", { name: "Totals" }).locator(".tile__value--display")).toHaveText("100.0%");
-
-  // Scene 3: O3 in the drawer, the Lotus formula next to the Excel one, remembered = raised.
-  await page.getByRole("grid").evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
-  await cell(page, "O3").click();
-  await expect(drawer(page)).toHaveAccessibleName("Cell O3");
-  await expect(drawer(page).locator(".pill")).toHaveText("Matched");
-  await expect(drawer(page).locator(".drawer__formula .mono-block")).toHaveCount(2);
-  await expect(drawer(page).locator(".stat__value")).toHaveText([o3Cached, o3Cached]);
-  await page.keyboard.press("Escape");
-
-  // Scene 4: a real WKS file whose A5 is an @IF that returns text. The stored text is read and
-  // compared, so all four formulas are proven (text-results spec).
-  await drop(page, GNOME);
-  const gn = golden[GNOME]!;
-  expect([gn.matched, gn.mismatched, gn.unverifiable]).toEqual([4, 0, 0]);
-  await expectTotals(page, gn);
-  const a5 = verifyBytes(new Uint8Array(readFileSync(GNOME))).verification.cells.find((c) => c.address === "A5")!;
-  expect([a5.status, a5.cached]).toEqual(["matched", { t: "str", v: "Even" }]);
-  await cell(page, "A5").click();
-  await expect(drawer(page).locator(".pill")).toHaveText("Matched");
-  await expect(drawer(page).locator(".stat__value")).toHaveText(['"Even"', '"Even"']);
-  await page.keyboard.press("Escape");
-
-  // Scene 5: the real mismatch, one click from the Summon view. m21tab.wk3 opens filtered to
+  // Scene 2: the finding, the one pill of the Summon view. m21tab.wk3 opens filtered to
   // Mismatched with V44 red in the grid and its drawer open: the stored value, ERR, and why.
-  await page.goto("/");
   await page.getByRole("button", { name: /Open the 1991 file/ }).click();
   await expect(h1(page, "m21tab.wk3")).toBeVisible();
   const [m21] = verifyWorkbookBytes(new Uint8Array(readFileSync(M21))).verifications;
@@ -91,13 +60,45 @@ test("the demo script runs on the shipped fixtures", async ({ page }) => {
   await expect(drawer(page).locator(".stat__value")).toHaveText([formatNumber((v44.cached as { v: number }).v), "ERR"]);
   await expect(drawer(page).locator(".drawer__cause")).toContainText("the file no longer holds C44");
 
-  // Scene 5b: approve the fix. The engine proposes restoring C44 from the remembered V44; approved,
+  // Scene 3: approve the fix. The engine proposes restoring C44 from the remembered V44; approved,
   // V44 turns green as Repaired while the as-found totals stay as they were.
   const repair = drawer(page).locator(".repair");
   await expect(repair).toContainText("Restore C44 = 14.331");
   await repair.getByRole("button", { name: "Approve repair" }).click();
   await expect(cell(page, "V44")).toHaveAttribute("aria-label", /Repaired$/);
   await expect(page.locator(".totals__note--repaired")).toContainText("After repair: 7 matched, 1 repaired, 0 mismatched");
+  await expect(page.locator(".tile__after")).toHaveText("100.0% after repair");
+  await page.keyboard.press("Escape");
+
+  // Scene 4: "Summon the sample" raises KSBASE.WK1, every formula proven.
+  await page.goto("/");
+  await page.getByRole("button", { name: "Summon the sample" }).click();
+  await expect(h1(page, "KSBASE.WK1")).toBeVisible();
+  const ks = golden[KSBASE]!;
+  expect([ks.formulas, ks.matched, ks.mismatched, ks.unverifiable]).toEqual([160, 160, 0, 0]);
+  await expectTotals(page, ks);
+  await expect(page.getByRole("region", { name: "Totals" }).locator(".tile__value--display")).toHaveText("100.0%");
+
+  // Scene 4b: O3 in the drawer, the Lotus formula next to the Excel one, remembered = raised.
+  await page.getByRole("grid").evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+  await cell(page, "O3").click();
+  await expect(drawer(page)).toHaveAccessibleName("Cell O3");
+  await expect(drawer(page).locator(".pill")).toHaveText("Matched");
+  await expect(drawer(page).locator(".drawer__formula .mono-block")).toHaveCount(2);
+  await expect(drawer(page).locator(".stat__value")).toHaveText([o3Cached, o3Cached]);
+  await page.keyboard.press("Escape");
+
+  // Scene 5: a real WKS file whose A5 is an @IF that returns text. The stored text is read and
+  // compared, so all four formulas are proven (text-results spec).
+  await drop(page, GNOME);
+  const gn = golden[GNOME]!;
+  expect([gn.matched, gn.mismatched, gn.unverifiable]).toEqual([4, 0, 0]);
+  await expectTotals(page, gn);
+  const a5 = verifyBytes(new Uint8Array(readFileSync(GNOME))).verification.cells.find((c) => c.address === "A5")!;
+  expect([a5.status, a5.cached]).toEqual(["matched", { t: "str", v: "Even" }]);
+  await cell(page, "A5").click();
+  await expect(drawer(page).locator(".pill")).toHaveText("Matched");
+  await expect(drawer(page).locator(".stat__value")).toHaveText(['"Even"', '"Even"']);
   await page.keyboard.press("Escape");
 
   // Scene 6: macros become steps to approve. Approving records a decision and changes no cell.

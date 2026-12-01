@@ -74,8 +74,10 @@ async function open(page: import("@playwright/test").Page) {
 test("(a) ?url&no-inline gives /assets/ URLs that serve the exact fixture bytes", async ({ page }) => {
   await open(page);
   const urls = await page.evaluate(() => probe.urls);
-  expect(urls.ksbase).toMatch(/^\/assets\/KSBASE-[\w-]+\.WK1$/);
-  expect(urls.functions).toMatch(/^\/assets\/functions-[\w-]+\.wk1$/);
+  // The build uses relative paths (it also serves from a sub-path, GitHub Pages), so Vite resolves
+  // the asset URL against the page: the path is still under /assets/.
+  expect(new URL(urls.ksbase, page.url()).pathname).toMatch(/^\/assets\/KSBASE-[\w-]+\.WK1$/);
+  expect(new URL(urls.functions, page.url()).pathname).toMatch(/^\/assets\/functions-[\w-]+\.wk1$/);
   const ksbase = await page.evaluate((u) => probe.asset(u), urls.ksbase);
   expect(ksbase.length).toBe(24_291);
   expect(ksbase.sha256).toBe(sha("fixtures/ksbase/KSBASE.WK1"));

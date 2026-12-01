@@ -1,45 +1,44 @@
 # Lazarus 1-2-3
 
-![Lazarus 1-2-3: a 1991 floppy boots, and its formulas rise into a modern grid, checked](docs/thumbnail.png)
+![Lazarus 1-2-3: V44 of a 1991 file rises from red ERR to green, repaired](docs/thumbnail.png)
 
-**Dead files, living proof.** Lazarus 1-2-3 raises Lotus 1-2-3 spreadsheets from the floppy era: it reads the binary file in your browser, rebuilds every formula for Excel, recalculates it with its own engine, and checks each result against the number the file remembers. Matched, mismatched or unverifiable, every formula cell says which, and why. What cannot be proven is said, never hidden.
+**This 1991 file remembers a number its own inputs can't produce.** Lazarus 1-2-3 is for the person who has to trust an old Lotus 1-2-3 file before relying on it: an auditor, an archivist, an executor, a researcher re-using 1990s data. It reads the file in your browser, rebuilds every formula, recalculates it with its own engine and checks each result against the number the file remembers. Matched, mismatched or unverifiable, every formula cell says which, and why.
+
+LibreOffice and Excel's old converters will open many WK1 and WK3 files. What they don't do is tell you whether each formula still produces the number on the page. That is the job here: proof per cell, and a report you can hand on.
 
 Built for [Kiroween 2026](https://kiroween.devpost.com/), category **Resurrection**. MIT licensed. No account, no upload, no key.
 
-**Try it in 10 seconds** (Docker only):
+**Try it:** https://chrisbuildsonline.github.io/lazarus-1-2-3/ (GitHub Pages, built by `.github/workflows/pages.yml`), or in Docker:
 
 ```sh
 docker build -t lazarus . && docker run --rm -p 4173:4173 lazarus
 ```
 
-Open http://localhost:4173 and press **Summon the sample**. Then try **Open a real mismatch** and **Open a 1993 budget disk**. Set another port with `-e PORT=8080 -p 8080:8080`.
-
-## Who it is for
-
-Spreadsheets were where accountants, clerks, scientists and small governments kept their numbers from the mid 1980s to the mid 1990s, and Lotus 1-2-3 files still sit on floppies, old file servers and in executors' boxes. Modern tools either refuse them or convert them without saying whether a formula changed on the way. When the file is evidence (an estate, an audit, a grant, a court case), silently wrong is worse than unreadable. Lazarus 1-2-3 is for the person who has to stand behind the number: an archivist, an auditor, an executor, a researcher re-using 1991 field data.
+Open http://localhost:4173 and press **Open the 1991 file**. Then **Summon the sample** and **Open a 1990s jobs budget**. Another port: `-e PORT=8080 -p 8080:8080`.
 
 ## What it does
 
 | | |
 | --- | --- |
-| ![The disk goes into the drive and the formulas rise](docs/gallery/01-boot.png) | **Boot it from the floppy.** Opening one file plays a 4-second resurrection: the disk slides into a drive, a text-mode screen shows the real cells exactly as stored, then each formula rises into the modern grid, green when it matches, red when it does not, and it ends on the engine's count. Skip or Escape end it; reduced motion gets one still frame. |
-| ![160 of 160 formulas matched](docs/gallery/02-proof.png) | **Proof, cell by cell.** Every formula is recalculated and compared with the stored value. The sample, `KSBASE.WK1` (a real soil survey, CC0), shows 160 of 160 matched. Each formula cell opens a drawer with both values, the Lotus and Excel formulas and the inputs. |
-| ![V44 is red: the file no longer holds C44](docs/gallery/03-mismatch.png) | **A real mismatch, explained.** In a 1991 NOAA sediment-core file from Honolulu's Ala Wai Canal, V44 is `L44/C44` but C44 is empty, so the remembered 0.0122 cannot be re-derived. The app shows it red with the reason. It is a finding about the file, not a reading error. |
-| ![Proposed repair: restore C44 = 14.331](docs/gallery/04-repair.png) | **Approve a fix.** For a mismatch caused by one empty input, the engine works out the one value that gives the remembered result by undoing the formula's arithmetic (no model, no guess), checks it, and shows its neighbours in the column. Approve and V44 goes green as **Repaired** (never "Matched"), C44 is restored in the XLSX with a note, and the report keeps an audit log. The as-found totals never change. |
-| ![U.S. deficits 1789 to 1993 from a 1993 federal diskette](docs/gallery/05-budget.png) | **A floppy with stakes.** OMB Table 1.1, the U.S. deficit from 1789 to 1993, as shipped on the February 1993 federal budget diskette. Values only: the app reads all 990 cells as stored and says there is no formula to check. |
-| ![Downloads: XLSX and a provenance report](docs/gallery/06-report.png) | **Leave with proof.** Download the XLSX (formulas with the values the file remembered) and a provenance report (HTML or JSON) with the SHA-256 of the file, every formula's status and reason, your repair decisions and what could not be verified. |
+| ![The 1991 file boots and V44 turns red](docs/gallery/01-boot.png) | **The finding, first.** "Open the 1991 file" boots a real NOAA sediment-core worksheet from 1991 (Ala Wai Canal, Honolulu, public domain). A disk slides into a drive, the stored cells come up on a text screen and each formula rises, green when it matches. V44 rises last and turns red: it divides by C44, but C44 is gone, so its own inputs can't produce the 0.0122 it remembers. Under 4 seconds; Skip or Escape end it; reduced motion gets one still frame. |
+| ![160 of 160 formulas matched](docs/gallery/02-proof.png) | **Proof, cell by cell.** `KSBASE.WK1` (a real soil survey, CC0) shows 160 of 160 matched. Each formula cell opens a drawer with both values, the Lotus and Excel formulas and its inputs. |
+| ![V44 is red: the file no longer holds C44](docs/gallery/03-mismatch.png) | **A mismatch, explained.** V44 shows red with the stored value, the recalculated ERR and the reason. It is a finding about the file, not a reading error. |
+| ![Approved: V44 repaired, 100% after repair](docs/gallery/04-repair.png) | **Approve a fix, and see it pay off.** The engine works out the one value of C44 that gives back what the file remembers (C44 = L44 / V44 = 14.331) by undoing the formula's arithmetic, with no model and no guess, and checks that no other cell changes. Approve, and V44 turns green as **Repaired** (never "Matched"), the proof bar gets a repaired segment and 87.5% reads "100.0% after repair". C44 goes into the XLSX with a note, and the report keeps an audit log. The as-found figures never change. |
+| ![The 1990s jobs budget: 246 of 246](docs/gallery/05-budget.png) | **A 1990s federal budget.** The U.S. Department of Labor's job-training budget, FY 1984 to 1999 (Job Corps, summer jobs, disaster job training), as the Department published it: 246 formulas, most of them @SUM totals, every one re-derived and matched. |
+| ![Downloads: XLSX and a provenance report](docs/gallery/06-report.png) | **Leave with proof.** The XLSX keeps each formula with the value the file remembered; the provenance report (HTML or JSON) has the file's SHA-256, every formula's status and reason, your repair decisions and what could not be verified. |
 
-Macros (the brace keystroke language and slash commands) become plain steps that a person approves or rejects in the Macros step. They are never run. A model is used in one place only, to explain a macro in words: a recorded explanation first (labelled "recorded fixture" in the app), then a local Ollama if one is running. It never sees a cell value and never touches a number.
+Macros (the brace keystroke language and slash commands) become plain steps that a person approves or rejects in the Macros step; they are never run. A model is used in one place only, to explain a macro in words: a recorded explanation first (labelled "recorded fixture" in the app), then a local Ollama if one is running. It never sees a cell value and never touches a number.
 
 ## Measured on the fixture corpus
 
-Measured by running `bun run lazarus fixtures --verify` and by parsing each file with `parseWorkbook` from `src/parser`. The corpus has 18 spreadsheet files: 9 real files from public sources and 9 synthetic test files made by `scripts/gen-fixtures.ts`. Each has a `LICENSE.txt` next to it and an entry in `fixtures/manifest.json`.
+Measured by running `bun run lazarus fixtures --verify` and by parsing each file with `parseWorkbook` from `src/parser`. The corpus has 19 spreadsheet files: 10 real files from public sources and 9 synthetic test files made by `scripts/gen-fixtures.ts`. Each has a `LICENSE.txt` next to it and an entry in `fixtures/manifest.json`.
 
 | File | Format | Origin | Cells | Formulas | Matched | Mismatched | Unverifiable |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | `ksbase/KSBASE.WK1` | WK1 | real | 1,250 | 160 | 160 | 0 | 0 |
 | `lotus123-wks/testLotus123.wks` | WKS | real | 33 | 10 | 10 | 0 | 0 |
-| `libreoffice-wks-functions/gnome647171-1.wks` | WKS | real | 7 | 4 | 3 | 0 | 1 |
+| `libreoffice-wks-functions/gnome647171-1.wks` | WKS | real | 7 | 4 | 4 | 0 | 0 |
+| `dol-eta-budget-1999/TEPBAH.WK1` | WK1 | real | 1,327 | 246 | 246 | 0 | 0 |
 | `census-delaware-1992/92stlde.wk1` | WK1 | real | 357 | 0 | 0 | 0 | 0 |
 | `omb-deficits-1993/HIST01Z1.WK1` | WK1 | real | 990 | 0 | 0 | 0 | 0 |
 | `format-corpus-peytrend/PEYTREND.WK3` | WK3 | real | 1,034 | 0 | 0 | 0 | 0 |
@@ -49,27 +48,51 @@ Measured by running `bun run lazarus fixtures --verify` and by parsing each file
 | 7 synthetic WK1 files | WK1 | synthetic | 132 | 28 | 27 | 0 | 1 |
 | `wk3-sheets/wk3-sheets.wk3` | WK3 | synthetic | 18 (3 sheets) | 3 | 1 | 0 | 2 |
 | `dbf-table/dbf-table.dbf` | DBF | synthetic | 29 values | 0 | 0 | 0 | 0 |
-| **All 18 files** | | | **6,665** | **888** | **883** | **1** | **4** |
+| **All 19 files** | | | **7,992** | **1,134** | **1,130** | **1** | **3** |
 
-- `HIST01Z1.WK1` is OMB Table 1.1, U.S. receipts, outlays and deficits from 1789 to 1993, as shipped on the February 1993 federal diskette with "A Vision of Change for America" (public domain, `fixtures/omb-deficits-1993/LICENSE.txt`). The table was saved as values, so it has no formulas to check: the app reads all 990 cells as stored and writes them to XLSX.
-- The five real Lotus files with formulas hold 857 formulas: 855 recalculate to the number the file stored, 1 is mismatched and 1 is unverifiable. The unverifiable one, in `gnome647171-1.wks`, returns text ("Odd" or "Even"), and the parser does not read a stored text result yet.
+- `HIST01Z1.WK1` is OMB Table 1.1, U.S. receipts, outlays and deficits from 1789 to 1993, from the February 1993 federal diskette with "A Vision of Change for America" (public domain, `fixtures/omb-deficits-1993/LICENSE.txt`). It holds values only, no formulas, so there is nothing to verify: the app reads all 990 cells as stored, says so, and writes them to XLSX.
+- The six real Lotus files with formulas hold 1,103 formulas: 1,102 recalculate to the number (or text) the file stored and 1 is mismatched. A5 of `gnome647171-1.wks` returns text ("Odd" or "Even"); since the text-results feature (which Kiro built, see below) it is compared with the text the file stored, "Even", and matches.
+- `TEPBAH.WK1` is the U.S. Department of Labor's "Training and Employment Programs, Summary of Budget Authority, FY 1984 to Current", as the Department published it in 2001 (public domain, `fixtures/dol-eta-budget-1999/LICENSE.txt`): 246 formulas, most of them @SUM totals of Job Corps, summer youth jobs, disaster job training and the other programs, all exact.
 - The two NOAA files are Lotus 1-2-3 Release 3 worksheets of sediment cores from the Ala Wai Canal, Hawaii (1991, NOAA NCEI data set G02887, public domain). All 675 formulas of `m3.wk3` match (484 exactly, 191 within the documented tolerance: the file stores 10-byte results). In `m21tab.wk3`, V44 is `L44/C44`, but the file holds no C44 (C45 and C46 are there), so 1-2-3 itself would give ERR today. The stored 0.01228 means C44 held about 14.33 when the sheet was last recalculated and was cleared after that. That is a real finding about the file, not a decoding error, and it stays mismatched.
 - The 7 synthetic WK1 files are `basic-values`, `dates`, `formulas`, `functions`, `labels`, `macros` and `mixed`. Their 27 test formulas all match. The 28th, on A10 of `macros.wk1`, uses an opcode on purpose that the engine does not know, so it is unverifiable and goes to the approval queue.
 - In the synthetic WK3 file, `Totals!C2` (A1+B1+C1) matches. D2 reads a cell on another sheet, which is not followed yet (`wk3-formula-not-decoded`), and E2 uses a token no table here holds (`unknown-opcode`); both keep their stored result.
 - Before WK3 formulas were decoded, all 683 formulas of the two NOAA files were unverifiable. Now 682 match and 1 is mismatched.
 - DBF counts are values only, without the field-name row. A table has no formulas, so it has nothing to verify. `ne_110m_land.dbf` reads as 127 records and 3 fields (127 text, 254 numbers). `dbf-table.dbf` has 7 records, one of them deleted and left out, and 6 fields.
-- All 11 WK1 and WKS files (4 real, 7 synthetic) round-trip through the XLSX writer: reading the workbook back with exceljs returns every cell's value, formula text and stored result, and no extra cell (`tests/differential/xlsx/roundtrip.test.ts`).
+- All 11 WK1 and WKS files of the round-trip test (4 real, 7 synthetic) round-trip through the XLSX writer: reading the workbook back with exceljs returns every cell's value, formula text and stored result, and no extra cell (`tests/differential/xlsx/roundtrip.test.ts`).
 
 ## How Kiro was used
 
-Kiro wrote the plan before the code, every time. All of `.kiro/` was produced by kiro-cli (`kiro-cli chat --no-interactive --trust-tools=fs_read,fs_write ...`) and committed unedited; the one hand edit allowed is ticking a task when its test gate passes. The transcripts of real runs are in [`docs/kiro-runs/`](docs/kiro-runs/README.md).
+Kiro planned every feature and built one end to end. Everything in `.kiro/` was produced by kiro-cli (`kiro-cli chat --no-interactive ...`) and committed unedited; the one hand edit allowed is ticking a task when its gate passes. Transcripts of the real runs, unedited, are in [`docs/kiro-runs/`](docs/kiro-runs/README.md).
 
-- **Spec-driven development.** 14 specs in `.kiro/specs/`, one per feature, each with `requirements.md` (EARS), `design.md` and `tasks.md`; seven also keep an `evidence.md` with the sources behind decisions, such as which open-source readers confirm a WK3 record layout. Example run: [`spec-approve-fix-and-floppy-boot.txt`](docs/kiro-runs/spec-approve-fix-and-floppy-boot.txt), where Kiro read the steering and the code, then wrote the specs for the two newest features before either had code.
+**What Kiro built, not only planned.** In [`kiro-builds-text-results.txt`](docs/kiro-runs/kiro-builds-text-results.txt) kiro-cli read the steering, the LibreOffice and Gnumeric Lotus readers and the fixture bytes, wrote `.kiro/specs/text-results/` (requirements, design, 7 tasks), then wrote the failing tests and the code: the WK1/WKS parser keeps the STRING record that follows a text formula, and classification compares the recalculated text with it. It regenerated the golden counts and ran the checks itself. The last unverifiable real formula, A5 of `gnome647171-1.wks`, went from unverifiable to matched (commit `014c4ca`; 49 tool calls in the transcript; by its own count 37 tests in five new files and 11 new cases in existing ones).
+
+**Spec to commits.** Each spec was written by kiro-cli before its feature had code; Claude Code built the other features against them, test first, and Kiro brought the specs back in line with the code afterwards ([`spec-reconcile-approve-fix-floppy-boot.txt`](docs/kiro-runs/spec-reconcile-approve-fix-floppy-boot.txt), [`spec-tick-after-gate.txt`](docs/kiro-runs/spec-tick-after-gate.txt)).
+
+| Spec (`.kiro/specs/`) | Spec commit (kiro-cli) | First code commit | Tasks ticked | Built by |
+| --- | --- | --- | ---: | --- |
+| `scaffold` | `b469929` | `bfeaeb9` | 10/10 | Claude Code |
+| `fixtures` | `1e7ba7b` | `e48c8a6` | 17/17 | Claude Code |
+| `wk1-parser` | `0d54ed9` | `37fb987` | 23/23 | Claude Code |
+| `formula-translator` | `b2c13d8` | `7027f3c` | 39/39 | Claude Code |
+| `verification-engine` | `05c7419` | `48ba95d` | 62/62 | Claude Code |
+| `xlsx-writer` | `390715e` | `7b0ccc6` | 25/25 | Claude Code |
+| `seance-ui` | `fb4d153` | `1078cc1` | 41/41 | Claude Code |
+| `wk3-dbf-readers` | `62cd9f7` | `2ca3235` | 16/16 | Claude Code |
+| `macro-translator` | `194fba2` | `c9da78a` | 14/14 | Claude Code |
+| `lotus-oracle-mcp` | `496bc18` | `7197bb6` | 7/7 | Claude Code |
+| `wk3-formulas` | `6f6b4bb` | `48212fd` (7 minutes before the spec was committed) | 15/16 | Claude Code |
+| `seance-visuals` | `8598994` | `1214ed9` | 7/7 | Claude Code |
+| `approve-fix` | `1b135aa` | `8533963` (written while kiro-cli was still writing this spec, committed 7 minutes before it) | 9/17 | Claude Code |
+| `floppy-boot` | `1b135aa` | `4697283` | 9/16 | Claude Code |
+| `text-results` | `014c4ca` | `014c4ca` (one commit: spec, tests and code) | 7/7 | **Kiro (kiro-cli)** |
+
+The open tasks of `approve-fix` and `floppy-boot` are the gaps Kiro itself listed when it reconciled the specs with the code (markup tests, a phone-size window test and the like); each has a note in its `tasks.md`.
+
 - **Steering.** `product.md`, `tech.md`, `structure.md` and `ai-boundaries.md` are always included; `ai-boundaries.md` holds the rule that the model never computes, rounds or edits a number. `lotus-format.md` (record and token notes) is included for parser, formula, MCP, test and fixture files, and `design.md` for the UI.
-- **MCP.** `.kiro/settings/mcp.json` starts the project's own server, lotus-oracle, so Kiro checks a parser change against the real files instead of reasoning about it. In [`mcp-lotus-oracle.txt`](docs/kiro-runs/mcp-lotus-oracle.txt) Kiro calls `verify_file`, `opcode_lookup` and `diff_workbooks` and quotes the numbers they return.
-- **Hooks.** Four IDE agent hooks in `.kiro/hooks/` run one test slice each when a parser, formula, engine or fixture file is saved or created; [`hook-opcode-coverage.txt`](docs/kiro-runs/hook-opcode-coverage.txt) and [`hook-parser-differential.txt`](docs/kiro-runs/hook-parser-differential.txt) are their commands run by hand (16 and 280 tests pass).
-- **Custom agent.** `.kiro/agents/lazarus.json` (written by Kiro, [`agent-lazarus.txt`](docs/kiro-runs/agent-lazarus.txt)) bundles the MCP server, the steering files, a `postToolUse` hook that checks the fixture manifest after a write, and an `agentSpawn` hook meant to put the corpus's verified counts in context. That last one did not work: in two `--no-interactive` runs the agent said plainly it never got the hook output, even after Kiro raised the hook's limits. The transcripts are kept as they happened.
-- **Property-based testing.** fast-check suites (`tests/property`) throw arbitrary and mutated bytes at the WK1, WK3 and DBF readers, the formula translator, the verifier, the XLSX writer and the macro reader, as the specs required.
+- **MCP.** `.kiro/settings/mcp.json` starts the project's own server, lotus-oracle, so Kiro checks a change against the real files instead of reasoning about it. In [`mcp-lotus-oracle.txt`](docs/kiro-runs/mcp-lotus-oracle.txt) Kiro calls `verify_file`, `opcode_lookup` and `diff_workbooks` and quotes the numbers they return.
+- **Hooks.** Four IDE agent hooks in `.kiro/hooks/` run one test slice each when a parser, formula, engine or fixture file is saved or created; [`hook-opcode-coverage.txt`](docs/kiro-runs/hook-opcode-coverage.txt) and [`hook-parser-differential.txt`](docs/kiro-runs/hook-parser-differential.txt) are their commands run by hand.
+- **Custom agent.** `.kiro/agents/lazarus.json` (written by Kiro) bundles the MCP server, the steering files and a `postToolUse` hook that checks the fixture manifest after a write. Its `agentSpawn` hook did not reach the model in `--no-interactive` runs; the agent said so instead of making numbers up, and those transcripts are kept as they happened.
+- **Property-based testing.** fast-check suites throw arbitrary and mutated bytes at the readers, the formula translator, the verifier, the XLSX writer, the macro reader and, since the text-results spec, the STRING record reader.
 
 ### The four IDE hooks
 
@@ -103,7 +126,7 @@ Run it with `bun run oracle:mcp` (or `bun mcp/lotus-oracle/server.ts`). Kiro pic
 
 **XLSX and report.** `src/xlsx` writes each formula with the number the file remembered, never the recalculated one, and the same input gives byte-identical output. Only `src/xlsx/exceljs-adapter.ts` imports exceljs. `src/report` builds the provenance report as JSON and as a self-contained HTML page. A WK3 workbook gets one worksheet per sheet. A DBF table is written as read: field names in row 1, deleted records left out. The writer and the report page also run in Chromium with no network request.
 
-**Browser app** (`bun run build`, then `bun run preview`). The Summon view takes one file, several files or a whole folder (dropped, or chosen with "Choose file" and "Choose folder"), or "Summon the sample". "Open a real mismatch" raises the NOAA file `m21tab.wk3` and opens it on V44, the one real formula that disagrees, with the reason in the cell drawer. Parsing, verification and hashing run in a Web Worker. The Sheet view shows the percentage verified, the matched, mismatched and unverifiable counts with a proof bar, the grid with a status on every formula cell (a status list on phones), filters by status, and a cell drawer with both formulas and both values. A WK3 workbook gets one tab per sheet. A DBF table shows "No formulas" and the number of values as read. The app downloads the XLSX and the report as HTML or JSON. A batch gets a file list at the left.
+**Browser app** (`bun run build`, then `bun run preview`). The Summon view takes one file, several files or a whole folder (dropped, or chosen with "Choose file" and "Choose folder"), or a sample. The one primary action, "Open the 1991 file", raises the NOAA file `m21tab.wk3` and opens it on V44, the one real formula that disagrees, with the reason in the cell drawer; "Summon the sample" and "Open a 1990s jobs budget" sit under it. Parsing, verification and hashing run in a Web Worker. The Sheet view shows the percentage verified, the matched, mismatched and unverifiable counts with a proof bar, the grid with a status on every formula cell (a status list on phones), filters by status, and a cell drawer with both formulas and both values. A WK3 workbook gets one tab per sheet. A DBF table, or a worksheet saved as values only, shows "No formulas" and the number of values as read. A label runs on over the empty cells to its right, as 1-2-3 showed it. The app downloads the XLSX and the report as HTML or JSON. A batch gets a file list at the left.
 
 Measured in the Playwright tests: the sample shows 160 matched, 0 mismatched, 0 unverifiable, 100.0% verified. Every request in a full session is a GET for the page or a file under `/assets/`, and a fetch to another origin is blocked by the page's Content-Security-Policy. axe finds no violation on any view. The longest main-thread task while a generated 5,000-formula sheet is raised was 94.0 ms and 105.0 ms in two full runs of the suite (limit 200 ms). A full 8,192-row by 256-column sheet keeps fewer than 2,000 grid cells in the page.
 
@@ -119,7 +142,7 @@ The sample behind "Summon the sample" is `fixtures/ksbase/KSBASE.WK1`, a real Lo
 
 **Repairs.** `src/verify/repair.ts` proposes a repair only for a mismatched formula with exactly one empty input that it reads once, through `+ - * /`, unary minus and parentheses. It solves for that input by undoing each operation, recalculates the sheet with the input restored, and proposes nothing unless the formula then matches within the one tolerance and no other formula changes its status. Decisions are an append-only log per file (approve, reject, undo). The XLSX writes an approved input with a note that it was back-solved and approved; the reports add a `repairs` section with the log and the after-repair counts. Repaired cells are never counted as matched.
 
-**Floppy boot.** `src/ui/components/BootOverlay.tsx` and `FloppyDrive.tsx` (original inline SVG, no maker's name or trade dress), timed by `src/ui/model/boot.ts`: insert 700 ms, text screen 500 ms, rise 1,800 ms, count 900 ms. It is a labelled modal dialog with Skip focused; the page behind it is inert. It changes no value: every number on it is stored in the file or an engine total.
+**Floppy boot.** `src/ui/components/BootOverlay.tsx` and `FloppyDrive.tsx` (original inline SVG, no maker's name or trade dress), timed by `src/ui/model/boot.ts`: insert 700 ms, text screen 500 ms, rise 1,800 ms, count 900 ms. A mismatched cell rises last, so the boot ends on the finding. It is a labelled modal dialog with Skip focused; the page behind it is inert. It changes no value: every number on it is stored in the file or an engine total.
 
 ## Settings
 
@@ -135,7 +158,7 @@ cd lazarus-1-2-3
 bun install
 bun run lazarus fixtures --verify          # inventory and verify every fixture
 bun run lazarus fixtures/ksbase/KSBASE.WK1 --xlsx ksbase.xlsx --report ksbase.html
-bun run build && bun run preview           # the browser app on http://localhost:4173
+bun run build && bun run preview           # the browser app on http://localhost:4173 (relative paths: dist/ also serves from a sub-path)
 ```
 
 To run the checks: `bun run typecheck`, `bun run test`, and for the browser tests `bunx playwright install chromium` once, then `CI=1 bun run e2e`.
@@ -148,7 +171,7 @@ The app, with nothing to install but Docker and no key or account:
 docker build -t lazarus . && docker run --rm -p 4173:4173 lazarus
 ```
 
-Open http://localhost:4173 and press "Summon the sample" (the bundled `KSBASE.WK1`), or drop in any file from `fixtures/`. The default (last) target of the `Dockerfile`, `app`, runs `bun run build` and then `bun run preview`, which serves `dist/` on `0.0.0.0` at `$PORT` (4173 unless set; the port is strict, so a taken port is an error instead of another port). `bun run docker:app` runs the same two commands.
+Open http://localhost:4173 and press "Open the 1991 file", or "Summon the sample" (the bundled `KSBASE.WK1`), or drop in any file from `fixtures/`. The default (last) target of the `Dockerfile`, `app`, runs `bun run build` and then `bun run preview`, which serves `dist/` on `0.0.0.0` at `$PORT` (4173 unless set; the port is strict, so a taken port is an error instead of another port). `bun run docker:app` runs the same two commands.
 
 To run the checks in Docker:
 
