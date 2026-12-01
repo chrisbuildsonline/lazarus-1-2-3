@@ -79,19 +79,19 @@ Two tools built this: **Kiro** (kiro-cli) and **Claude Code**. Kiro wrote every 
 | `formula-translator` | `b2c13d8` | `7027f3c` | 39/39 | Claude Code |
 | `verification-engine` | `05c7419` | `48ba95d` | 62/62 | Claude Code |
 | `xlsx-writer` | `390715e` | `7b0ccc6` | 25/25 | Claude Code |
-| `seance-ui` | `fb4d153` | `1078cc1` | 41/41 | Claude Code |
+| `seance-ui` | `fb4d153` | `1078cc1` | 42/45 | Claude Code |
 | `wk3-dbf-readers` | `62cd9f7` | `2ca3235` | 16/16 | Claude Code |
 | `macro-translator` | `194fba2` | `c9da78a` | 14/14 | Claude Code |
 | `lotus-oracle-mcp` | `496bc18` | `7197bb6` | 7/7 | Claude Code |
 | `wk3-formulas` | `6f6b4bb` | `48212fd` (7 minutes before the spec was committed) | 15/16 | Claude Code |
 | `seance-visuals` | `8598994` | `1214ed9` | 7/7 | Claude Code |
-| `approve-fix` | `1b135aa` | `8533963` (written while kiro-cli was still writing this spec, committed 7 minutes before it) | 9/17 | Claude Code |
-| `floppy-boot` | `1b135aa` | `4697283` | 11/19 | Claude Code |
+| `approve-fix` | `1b135aa` | `8533963` (written while kiro-cli was still writing this spec, committed 7 minutes before it) | 10/19 | Claude Code |
+| `floppy-boot` | `1b135aa` | `4697283` | 12/20 | Claude Code |
 | `text-results` | `014c4ca` | `014c4ca` (spec, tests and code in one commit) | 7/7 | **Kiro** |
 | `dead-cell` | `8584e9c` | `8584e9c` (spec, tests and code in one commit) | 8/8 | **Kiro** |
 | `cross-sheet` | `6f9a327` | `6f9a327` (spec, tests and code in one commit) | 8/8 | **Kiro** |
 
-In all: 17 specs; Kiro built 3 features (23 tasks), Claude Code built 14 (the open tasks of `approve-fix` and `floppy-boot` are gaps Kiro itself listed when it reconciled those specs, such as markup tests).
+In all: 17 specs; Kiro built 3 features (23 tasks), Claude Code built 14 (the open tasks of `seance-ui`, `approve-fix` and `floppy-boot` are gaps Kiro itself listed when it reconciled those specs with the code, such as markup tests and the Report tab).
 
 - **Steering.** `product.md`, `tech.md`, `structure.md` and `ai-boundaries.md` are always included; `ai-boundaries.md` holds the rule that the model never computes, rounds or edits a number. `lotus-format.md` (record and token notes) is included for parser, formula, MCP, test and fixture files, and `design.md` for the UI.
 - **MCP.** `.kiro/settings/mcp.json` starts the project's own server, lotus-oracle, so Kiro checks a change against the real files instead of reasoning about it. In [`mcp-lotus-oracle.txt`](docs/kiro-runs/mcp-lotus-oracle.txt) Kiro calls `verify_file`, `opcode_lookup` and `diff_workbooks` and quotes the numbers they return.
@@ -127,7 +127,7 @@ Run it with `bun run oracle:mcp` (or `bun mcp/lotus-oracle/server.ts`). Kiro pic
 
 **Readers.** `src/parser` has `parseWk1` (WK1 and WKS), `parseWk3`, `parseDbf` and `parseWorkbook`, which picks the reader from the bytes, never the file name. The WK3 record layouts were read from two independent open-source readers (LibreOffice and Gnumeric). The BOF version word and the sheet-name record rest on LibreOffice alone. Sources, line by line, are in `.kiro/specs/wk3-dbf-readers/evidence.md`. `PEYTREND.WK3` (openpreserve format corpus, CC0) has no formulas; the two NOAA files have 683.
 
-**Formulas and verification.** `src/formula` decodes the RPN tokens of a WK1/WKS formula, and of a WK3 formula with the Release 3 token table (`src/formula/opcodes-wk3.ts`, read from LibreOffice's `lotform.cxx` and Gnumeric's `lotus-formula.c`), and prints an Excel formula. `src/verify` recalculates the sheet with its own deterministic engine (cycle detection, the documented tolerance in one file) and classifies every formula cell as matched, mismatched or unverifiable with a reason. The stored values are the oracle and are never changed. A WK3 workbook gets one result per sheet. A WK3 formula that reads only its own sheet is recalculated and compared like a WK1 one; a formula that reads another sheet is unverifiable with the reason `wk3-formula-not-decoded`, and named-range and error-reference tokens stop decoding with a reason, never a guessed match.
+**Formulas and verification.** `src/formula` decodes the RPN tokens of a WK1/WKS formula, and of a WK3 formula with the Release 3 token table (`src/formula/opcodes-wk3.ts`, read from LibreOffice's `lotform.cxx` and Gnumeric's `lotus-formula.c`), and prints an Excel formula. `src/verify` recalculates the sheet with its own deterministic engine (cycle detection, the documented tolerance in one file) and classifies every formula cell as matched, mismatched or unverifiable with a reason. The stored values are the oracle and are never changed. A WK3 workbook gets one result per sheet. A WK3 formula is recalculated and compared like a WK1 one, also when it reads another sheet of the workbook (one dependency order across sheets, with cycle detection); a reference to a sheet the workbook lacks is unverifiable with the reason `wk3-formula-not-decoded`, and named-range and error-reference tokens stop decoding with a reason, never a guessed match.
 
 **XLSX and report.** `src/xlsx` writes each formula with the number the file remembered, never the recalculated one, and the same input gives byte-identical output. Only `src/xlsx/exceljs-adapter.ts` imports exceljs. `src/report` builds the provenance report as JSON and as a self-contained HTML page. A WK3 workbook gets one worksheet per sheet. A DBF table is written as read: field names in row 1, deleted records left out. The writer and the report page also run in Chromium with no network request.
 
