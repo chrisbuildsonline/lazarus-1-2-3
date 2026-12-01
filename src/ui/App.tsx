@@ -23,11 +23,17 @@ import type { DownloadKind } from "./model/file-names.ts";
 import { collectDropped } from "./io/drop.ts";
 import { createAppExplainer } from "./io/explainer.ts";
 import { loadSample, SAMPLES, type SampleKind } from "./io/sample.ts";
+import type { AppState } from "./model/app-state.ts";
 import type { FoundFile, Skipped } from "./model/entries.ts";
 import { withRepairs } from "./model/repairs.ts";
 import { emptyLog, type RepairAction } from "../verify/repair.ts";
 
 const UNFINISHED = new Set(["queued", "reading", "checking"]);
+
+type HistoryEntry = { lazarus: "file"; step: AppState["step"]; cell: string | null; depth: number };
+/** Deep links: ?sample=noaa and the like open a sample (fix round 4). */
+const SAMPLE_SLUG: Record<SampleKind, string> = { mismatch: "noaa", proof: "ksbase", stakes: "budget", macros: "macros" };
+const SLUG_SAMPLE = Object.fromEntries(Object.entries(SAMPLE_SLUG).map(([k, v]) => [v, k as SampleKind]));
 
 const SAMPLE_LINE: Record<SampleKind, string> = { proof: COPY.sampleLine, mismatch: COPY.mismatchSampleLine, stakes: COPY.stakesSampleLine, macros: COPY.macrosSampleLine };
 
@@ -69,24 +75,40 @@ export function App() {
     document.title = pageTitle;
   }, [pageTitle]);
 
-  // The way home (fix round 3). Raising a file pushes one history entry, so the browser's Back
-  // button returns to the start; the wordmark and "Open another file" go back through it too.
+  // History (fix rounds 3 and 4). Raising a file pushes an entry; so do a step tab and an open cell,
+  // so Back closes the cell, then steps back through the tabs, then goes home. Decisions are app
+  // state and stay. A sample gets a shareable URL (?sample=noaa); closing a cell is a step back.
   const goHome = useCallback(() => {
     setBoot("off");
     setFromSample(null);
     dispatch({ type: "reset" });
   }, [dispatch]);
-  const home = useCallback(() => (history.state?.lazarus ? history.back() : goHome()), [goHome]);
+  const home = useCallback(() => (history.state?.lazarus ? history.go(-history.state.depth) : goHome()), [goHome]);
+  const closeCell = useCallback(() => (history.state?.cell ? history.back() : dispatch({ type: "closeCell" })), [dispatch]);
   useEffect(() => {
-    if (state.view === "sheet" && !history.state?.lazarus) history.pushState({ lazarus: "file" }, "");
-  }, [state.view]);
+    if (state.view !== "sheet") return;
+    const h: HistoryEntry | null = history.state?.lazarus ? history.state : null;
+    const cell = state.cell?.address ?? null;
+    if (!h) {
+      const base: HistoryEntry = { lazarus: "file", step: state.step, cell: null, depth: 1 };
+      history.pushState(base, "", fromSample ? `?sample=${SAMPLE_SLUG[fromSample]}` : undefined);
+      if (cell) history.pushState({ ...base, cell, depth: 2 }, "");
+      return;
+    }
+    if (h.step === state.step && h.cell === cell) return;
+    if (h.step === state.step && h.cell && cell) history.replaceState({ ...h, cell }, "");
+    else history.pushState({ lazarus: "file", step: state.step, cell, depth: h.depth + 1 }, "");
+  }, [state.view, state.step, state.cell?.address, fromSample]);
   useEffect(() => {
     const pop = (e: PopStateEvent) => {
-      if (!e.state?.lazarus) goHome();
+      const h = e.state as HistoryEntry | null;
+      if (!h?.lazarus) return goHome();
+      dispatch({ type: "setStep", step: h.step });
+      if (h.cell) dispatch({ type: "openCell", address: h.cell });
     };
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
-  }, [goHome]);
+  }, [goHome, dispatch]);
 
   // A chosen row remounts the sheet (it is keyed by file), so the focus goes back to that row.
   const rowFocus = useRef(false);
@@ -131,7 +153,9 @@ export function App() {
     dispatch({ type: "repair", sheet: state.sheetIndex, cell, action, at: new Date().toISOString() });
     const input = file?.sheets[state.sheetIndex]?.repairs?.find((r) => r.cell === cell)?.input.address ?? "";
     const text = action === "approve" ? COPY.repairToastApproved(cell, input) : action === "reject" ? COPY.repairToastRejected(cell) : COPY.repairToastUndone;
-    dispatch({ type: "toast", kind: "info", text });
+    // On a phone the decision shows in place (the cell sheet's title, its bar, the live region), so no
+    // toast covers the screen (fix round 4).
+    if (!phone) dispatch({ type: "toast", kind: "info", text });
   };
   const undoLast = () => {
     if (!queue || queue.history.length === 0) return;
@@ -156,6 +180,16 @@ export function App() {
     },
     [summon, dispatch, arm],
   );
+
+  // Deep links: ?sample=noaa (or ksbase, budget, macros) opens that sample once, on the first load. The
+  // landing entry becomes the start page, so Back from the sample goes home.
+  useEffect(() => {
+    const kind = SLUG_SAMPLE[new URLSearchParams(location.search).get("sample") ?? ""];
+    if (!kind) return;
+    history.replaceState(null, "", location.pathname);
+    void summonSample(kind);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on the first load
+  }, []);
 
   const summonFiles = useCallback(
     (found: FoundFile<File>[], skipped: Skipped[] = []) => {
@@ -311,7 +345,7 @@ export function App() {
         onSelectFile={selectFile}
         onFilter={(filter) => dispatch({ type: "setFilter", filter })}
         onOpenCell={(address) => dispatch({ type: "openCell", address })}
-        onCloseCell={() => dispatch({ type: "closeCell" })}
+        onCloseCell={closeCell}
         onCopy={copyText}
         repairs={repairs}
         onRepair={decideRepair}

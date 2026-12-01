@@ -9,6 +9,9 @@ test("1440: Back, the wordmark and Open another file all go home", async ({ page
   await page.goto("/");
   await home(page).click();
   await expect(page.getByRole("heading", { level: 1, name: "m21tab.wk3" })).toBeVisible();
+  // The file opens on V44's cell: the first Back closes the cell, the second goes home.
+  await page.goBack();
+  await expect(page.getByRole("complementary", { name: "Cell V44" })).toHaveCount(0);
   await page.goBack();
   await expect(home(page)).toBeVisible();
   expect(new URL(page.url()).pathname).toBe("/");
@@ -42,5 +45,50 @@ test("390: the wordmark goes home on a phone, and Back from the sheet does too",
   await page.getByRole("button", { name: "Summon the sample" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "KSBASE.WK1" })).toBeVisible();
   await page.goBack();
+  await expect(home(page)).toBeVisible();
+});
+
+test("1440: Back closes the cell and steps back through the tabs, and the approval stays", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await home(page).click();
+  const drawer = page.getByRole("complementary", { name: "Cell V44" });
+  await drawer.getByRole("button", { name: "Approve repair" }).click();
+  await page.getByRole("tablist", { name: "Steps" }).getByRole("tab", { name: "Report" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Report" })).toBeVisible();
+  expect(new URL(page.url()).search).toBe("?sample=noaa");
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "m21tab.wk3" })).toBeVisible();
+  await expect(drawer).toBeVisible();
+  await expect(page.locator(".tile__after")).toHaveText("100.0% after repair");
+  await page.goBack();
+  await expect(drawer).toHaveCount(0);
+  await expect(page.locator(".finding__eyebrow")).toHaveText("Repaired by you");
+  await page.goBack();
+  await expect(home(page)).toBeVisible();
+  expect(new URL(page.url()).search).toBe("");
+});
+
+test("1440: closing the cell is a step back, so Back does not reopen it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await home(page).click();
+  const drawer = page.getByRole("complementary", { name: "Cell V44" });
+  await drawer.getByRole("button", { name: "Close cell details" }).click();
+  await expect(drawer).toHaveCount(0);
+  await page.goBack();
+  await expect(home(page)).toBeVisible();
+});
+
+test("deep links: ?sample=noaa opens the 1991 file, and Back goes to the start", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?sample=budget");
+  await expect(page.getByRole("heading", { level: 1, name: "TEPBAH.WK1" })).toBeVisible();
+  await page.goto("/?sample=noaa");
+  await expect(page.getByRole("heading", { level: 1, name: "m21tab.wk3" })).toBeVisible();
+  await page.goBack();
+  await page.goBack();
+  await expect(home(page)).toBeVisible();
+  await page.goto("/?sample=nonsense");
   await expect(home(page)).toBeVisible();
 });

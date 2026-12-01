@@ -194,7 +194,7 @@ export const COPY = {
   repairedNote: (cell: string, input: string, value: string) =>
     `As found, ${input} was empty and ${cell} gave ERR. With ${input} restored to ${value} by your approval, ${cell} gives back the number the file remembers. The file as found is unchanged in the report.`,
   repairHow: "How it was worked out",
-  repairToastApproved: (cell: string, input: string) => `Repair approved: ${input} restored, ${cell} now matches.`,
+  repairToastApproved: (cell: string, input: string) => `Repair approved: ${input} restored, ${cell} repaired.`,
   repairToastRejected: (cell: string) => `Repair rejected: ${cell} stays mismatched.`,
   repairToastUndone: "Repair decision undone.",
   repairAfter: (repaired: number, after: string) => `${repaired} repaired by you. After repair: ${after}.`,

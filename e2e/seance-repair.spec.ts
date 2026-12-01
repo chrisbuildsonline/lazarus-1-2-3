@@ -79,7 +79,7 @@ test("1440: approve turns V44 green, restores C44, and the downloads carry it; u
   // The drawer tells the repaired story, not the as-found one: no ERR, no red "Why".
   await expect(drawer(page).locator(".stat__value")).toHaveText([formatNumber(0.012281069011234387), formatNumber(repair.recheck)]);
   await expect(drawer(page).locator(".drawer__cause--repaired")).toContainText("As found, C44 was empty");
-  await expect(page.getByRole("status").filter({ hasText: "Repair approved: C44 restored, V44 now matches." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Repair approved: C44 restored, V44 repaired." })).toBeVisible();
   await axe(page, "approved");
   await page.screenshot({ path: "e2e/screenshots/repair-approved-1440.png" });
 
