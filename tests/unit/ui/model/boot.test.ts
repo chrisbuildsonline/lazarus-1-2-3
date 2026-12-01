@@ -93,7 +93,7 @@ describe("the finding line", () => {
 describe("the count line", () => {
   it("uses the engine's totals, or the values read", () => {
     expect(countLine(ksbase.sheets[0]!.verification.totals, 0)).toBe("160 of 160 formulas matched");
-    expect(countLine(m21.sheets[0]!.verification.totals, 0)).toBe("7 of 8 formulas matched · 1 mismatched");
+    expect(countLine(m21.sheets[0]!.verification.totals, 0)).toBe("7 of 8 formulas matched, 1 mismatched");
     expect(countLine(omb.sheets[0]!.verification.totals, 990)).toBe("990 values read as stored. No formulas to check.");
   });
 });

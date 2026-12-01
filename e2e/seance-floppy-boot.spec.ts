@@ -71,7 +71,7 @@ test("1440: axe on the boot, and every formula in the window rises with its real
   await expect(boot.locator(".boot__cell.is-risen.is-mismatched")).toHaveCount(1);
   await expect(boot.locator(".boot__cell.is-risen.is-matched")).toHaveCount(7);
   // It ends on the finding: V44 rose last, red, and the line says why.
-  await expect(boot.locator(".boot__count")).toHaveText("7 of 8 formulas matched · 1 mismatched");
+  await expect(boot.locator(".boot__count")).toHaveText("7 of 8 formulas matched, 1 mismatched");
   await expect(boot.locator(".boot__finding")).toHaveText("V44 remembers 0.01228107, but C44 is gone: its own inputs can't produce it.");
   // (That V44 rises last is checked in tests/unit/ui/model/boot.test.ts.)
   await axe(page, "boot");

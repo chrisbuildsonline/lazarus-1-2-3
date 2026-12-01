@@ -152,7 +152,7 @@ export const COPY = {
   bootContinue: "Continue",
   bootValues: (n: string) => `${n} values read as stored. No formulas to check.`,
   bootAllMatched: (matched: string, formulas: string) => `${matched} of ${formulas} formulas matched`,
-  bootCounts: (matched: string, formulas: string, rest: string) => `${matched} of ${formulas} formulas matched · ${rest}`,
+  bootCounts: (matched: string, formulas: string, rest: string) => `${matched} of ${formulas} formulas matched, ${rest}`,
   bootRising: (matched: string, mismatched: string) => `${matched} matched · ${mismatched} mismatched`,
   bootStored: "as stored",
   bootFindingEmpty: (cell: string, value: string, inputs: string) => `${cell} remembers ${value}, but ${inputs} is gone: its own inputs can't produce it.`,
