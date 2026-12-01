@@ -28,7 +28,7 @@ test("1440: Back, the wordmark and Open another file all go home", async ({ page
   await expect(page).toHaveTitle(/^Raise a Lotus 1-2-3 file/);
   // Opening the same file again starts clean: the approval belonged to the visit that ended.
   await home(page).click();
-  await expect(page.locator(".finding__eyebrow")).toHaveText("This file is lying");
+  await expect(page.locator(".finding__eyebrow")).toHaveText("Stale result: it no longer checks out");
   await expect(page.locator(".tile__after")).toHaveCount(0);
   await page.screenshot({ path: "e2e/screenshots/navigation-1440.png" });
 });

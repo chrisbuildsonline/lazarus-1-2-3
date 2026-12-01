@@ -2,7 +2,7 @@
 
 The text for the Devpost form. Every number here was measured with `bun run lazarus fixtures --verify` and is the same as in the README ("Measured on the fixture corpus"). `tests/unit/docs/placeholders.test.ts` fails if a fill-in placeholder is left in this file or any other write-up.
 
-**This 1991 file is lying.** Its cell V44 remembers 0.0122, but the input that produced it is gone, so its own formula cannot give that number today.
+**This 1991 number no longer checks out.** Cell V44 of a 1991 NOAA worksheet remembers 0.0122, but the input it was computed from is gone, so its own formula can't give that number today: the stored result is stale.
 Lazarus 1-2-3 opens old Lotus 1-2-3 files in the browser and checks every formula against the number the file remembers, so an executor, an auditor or a grant reviewer knows which figures still stand before relying on them.
 
 Try it: https://chrisbuildsonline.github.io/lazarus-1-2-3/ (press "Open the 1991 file"). Code: https://github.com/chrisbuildsonline/lazarus-1-2-3
@@ -13,7 +13,7 @@ From the mid 1980s to the mid 1990s, Lotus 1-2-3 was where accountants, clerks, 
 
 ## What it does
 
-- **Opens with the finding.** "Open the 1991 file" boots a real NOAA sediment-core worksheet from 1991 (Ala Wai Canal, Honolulu, public domain). A disk slides into a drive, the stored cells come up on a text screen with column C beside V, and C44 shows as a flickering dashed ghost: the file lost it. Each formula rises as it is re-derived. Seven turn green. V44 turns red last: it divides by C44, so its own inputs can't produce the 0.0122 it remembers. The finding holds on screen, then rides into the sheet as a banner over the grid. Under 4 seconds; Skip and Escape end it; reduced motion gets one still frame.
+- **Opens with the finding.** "Open the 1991 file" boots a real NOAA sediment-core worksheet from 1991 (Ala Wai Canal, Honolulu, public domain). A disk slides into a drive, the stored cells come up on a text screen with column C beside V, and C44 shows as a flickering dashed ghost: the file lost it. Each formula rises as it is re-derived. Seven turn green. V44 turns red last: it divides by C44, so its own inputs can't produce the 0.0122 it remembers. The finding holds on screen for 1.5 s, then rides into the sheet as a banner over the grid. Under 4 seconds; Skip and Escape end it; reduced motion gets one still frame.
 - **Proves every formula.** It parses WK1, WKS and WK3 worksheets and dBase tables from the bytes, rebuilds each formula for Excel, recalculates the sheet with its own engine and compares every result with the stored value. Each formula cell is matched, mismatched or unverifiable, with a reason.
 - **Proposes a fix, and a person decides.** For V44 the engine works out the one value of C44 that gives back what the file remembers (C44 = L44 / V44 = 0.176 / 0.012281069011234387 = 14.331) by undoing the formula's arithmetic. No model, no guess; it checks that no other cell changes and shows the neighbours in the column (13.158, 14.688). The card says plainly that the match is built in, so it does not prove the cell ever held that value.
 - **The dead cell comes back.** Approve, and 14.331 rises into C44 (pinned beside V44 in the grid) and the ghost turns solid green. V44 turns green as Repaired (never "Matched"), the proof bar gets a repaired segment, and the figure beside 87.5% counts up to "100.0% after repair". The as-found figures never change.

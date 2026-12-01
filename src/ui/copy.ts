@@ -185,7 +185,7 @@ export const COPY = {
   nextMoney: "Next: a 1990s federal budget →",
   findingLabel: "Finding",
   findingEmpty: "empty",
-  findingEyebrow: "This file is lying",
+  findingEyebrow: "Stale result: it no longer checks out",
   findingRepairedEyebrow: "Repaired by you",
   findingRepaired: (input: string, value: string, cell: string) => `${input} restored to ${value}. ${cell} gives back the number the file remembers; the file as found is unchanged in the report.`,
   shownStored: (shown: string, stored: string) => `${shown}, stored ${stored}`,
