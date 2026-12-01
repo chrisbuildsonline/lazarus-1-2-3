@@ -1,6 +1,6 @@
 // The Macros view model (design.md "Macros view", requirement 76). Pure: no React, no DOM; the time
 // zone is passed in so the tests pin it.
-import type { MacroQueue, QueueItem, QueueStatus } from "../../macro/index.ts";
+import { parseSteps, type MacroQueue, type QueueItem, type QueueStatus } from "../../macro/index.ts";
 import type { Status } from "../../verify/index.ts";
 import { COPY } from "../copy.ts";
 
@@ -14,6 +14,8 @@ export type DetailModel = {
   pill: QueuePillState;
   meta: string;
   steps: { raw: string; label: string }[];
+  /** Where the menu names come from, when a step is a menu path (menu-tree spec, requirement 16). */
+  menuSource: string | null;
   opcode: { bytes: string; suggestion: string | null; confidence: string | null; rationale: string | null; note: string; cells: { address: string; status: Status }[] } | null;
   explanation: { state: ExplainState; text: string | null; model: string | null };
   approveDisabled: boolean;
@@ -100,6 +102,7 @@ export function detailModel(item: QueueItem, explain: ExplainState, lines: numbe
     pill: PILL[item.status],
     meta: item.kind === "macro" ? COPY.macroMeta(COPY.macroKind, lines, item.steps.length, item.cells[0] ?? "") : COPY.opcodeMeta(item.cellCount, item.cells[0] ?? ""),
     steps: item.steps.map((s) => ({ raw: s.raw, label: s.label })),
+    menuSource: item.kind === "macro" && parseSteps(item.input).steps.some((s) => s.kind === "menu") ? COPY.menuSource : null,
     opcode,
     explanation: { state, text, model: state === "done" ? item.model : null },
     approveDisabled: item.status === "approved",

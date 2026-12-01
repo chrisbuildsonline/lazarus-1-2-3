@@ -53,6 +53,8 @@ export const COPY = {
   pillApproved: "Approved",
   pillRejected: "Rejected",
   parsedLabel: "Parsed (deterministic)",
+  menuSource:
+    "Menu names from the Lotus 1-2-3 Release 1A manual (1983), checked against the Release 2 quick reference (1985) and the Release 2.3 Functions and Macros Guide (1991).",
   explanationLabel: "Explanation (local model, unchecked)",
   explanationLoading: "Asking the local model...",
   explanationUnavailable: "Explanation unavailable: the local model is not running. The steps above are complete.",

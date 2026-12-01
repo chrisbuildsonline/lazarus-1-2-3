@@ -106,6 +106,7 @@ Q31 p. 1-2 gives the function keys: ABS (F4), CALC (F9), EDIT (F2), GOTO (F5), G
 
 - `fixtures/macros/macros.wk1` has 2 NAME records (`\0` over F1, `\P` over H1).
 - It has 3 detected macros: `\0` with 3 lines and 3 steps, `\P` with 1 line and 11 steps (every menu letter is an unknown-key step), and the unnamed block at J1 with 2 lines and 3 steps.
+  - Superseded 2026-12-01 by `.kiro/specs/menu-tree/`: a slash now walks a sourced menu tree, and `\P` reads as 5 steps (Print > Printer > Range, Type "A1..D8", Press Enter, Print > Printer > Go, Print > Printer > Quit).
 - It has 0 macro notes. Its queue holds 4 pending items: 3 macros and opcode 0x61 on A10.
 - `KSBASE.WK1` has 9 NAME records (DATE, DEPTH, LSF, OBSERV, R_, SOIL, TEXT, X, Y) and no macro.
 - basic-values, 92stlde, dates, formulas, functions, labels and mixed (WK1), and gnome647171-1 and testLotus123 (WKS), have 0 NAME records and no macro.

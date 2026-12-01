@@ -1,6 +1,7 @@
 // The deterministic step parser: macro text in, steps out. Total (never throws), linear, no
 // recursion. The raw slices of the steps join back to the input. Labels come from menu.ts only.
-import { BRACE_COMMANDS, BRACE_KEYS } from "./menu.ts";
+// A slash walks the menu tree of menu.ts (menu-tree spec, design.md "Reading a slash").
+import { BRACE_COMMANDS, BRACE_KEYS, MENU_ROOT, type MenuEntry } from "./menu.ts";
 
 export type Step = {
   kind: "key" | "command" | "menu" | "type" | "enter" | "unknown-key";
@@ -26,6 +27,8 @@ export function joinLines(lines: readonly string[]): { text: string; lineStarts:
 
 const typed = (raw: string) => `Type "${raw}"`;
 const ESCAPES: Record<string, string> = { "{{}": "{", "{}}": "}", "{~}": "~" };
+const OPEN_MENU = "Open the menu (no key follows)";
+const unknownKey = (key: string) => `Unknown menu key "${key}"`;
 
 function braceStep(inner: string): Pick<Step, "kind" | "label" | "name" | "args"> {
   const space = inner.indexOf(" ");
@@ -43,6 +46,12 @@ function braceStep(inner: string): Pick<Step, "kind" | "label" | "name" | "args"
   return { kind: "command", name, args, label: `Macro command ${name}${args.length ? ` with ${args.join(", ")}` : ""}` };
 }
 
+/** One menu level of a walk: its choices, the keywords chosen to reach it, and whether it stays open. */
+type Frame = { entries: readonly MenuEntry[]; path: string[]; stays: boolean };
+type Choose = { mode: "choose"; frames: Frame[]; start: number; chosen: number };
+type Walk = Choose | { mode: "answer"; frames: Frame[]; left: number } | { mode: "unknown" } | null;
+const ROOT: Frame = { entries: MENU_ROOT, path: [], stays: false };
+
 export function parseSteps(text: string, lineStarts: readonly number[] = [0]): { steps: Step[]; diagnostics: StepDiagnostic[] } {
   const steps: Step[] = [];
   const diagnostics: StepDiagnostic[] = [];
@@ -52,66 +61,129 @@ export function parseSteps(text: string, lineStarts: readonly number[] = [0]): {
     return lineIndex;
   };
   const push = (start: number, end: number, step: Omit<Step, "raw" | "start" | "line">) => steps.push({ ...step, raw: text.slice(start, end), start, line: lineOf(start) });
+  const menuStep = (start: number, end: number, path: string[]) => push(start, end, { kind: "menu", label: path.join(" > "), path });
   const n = text.length;
+
+  /** Reads the brace at i: pushes its step and returns where it ends and its kind; `end === n` after an unclosed brace. */
+  const brace = (i: number): { end: number; kind: Step["kind"] } => {
+    const three = text.slice(i, i + 3);
+    if (ESCAPES[three]) {
+      push(i, i + 3, { kind: "type", label: typed(ESCAPES[three]!) });
+      return { end: i + 3, kind: "type" };
+    }
+    const j = text.indexOf("}", i + 1);
+    if (j === -1) {
+      diagnostics.push({ code: "unclosed-brace", offset: i, message: `the brace at offset ${i} is not closed; the rest is kept as typed text` });
+      push(i, n, { kind: "type", label: typed(text.slice(i)) });
+      return { end: n, kind: "type" };
+    }
+    const inner = text.slice(i + 1, j);
+    if (inner.trim() === "") {
+      push(i, j + 1, { kind: "type", label: typed(text.slice(i, j + 1)) });
+      return { end: j + 1, kind: "type" };
+    }
+    const step = braceStep(inner);
+    let end = j + 1;
+    if (step.name === "GOTO") {
+      let k = end;
+      while (k < n && text[k] !== "~" && text[k] !== "{") k++;
+      const to = text.slice(end, k);
+      const done = k < n && text[k] === "~";
+      end = done ? k + 1 : k;
+      step.args = [to];
+      step.label = `Go to ${to}${done ? "" : " (not finished)"}`;
+    }
+    push(i, end, step);
+    return { end, kind: step.kind };
+  };
+
+  /** Typed text from i up to the next brace or tilde. */
+  const typeRun = (i: number): number => {
+    let k = i + 1;
+    while (k < n && text[k] !== "{" && text[k] !== "~") k++;
+    push(i, k, { kind: "type", label: typed(text.slice(i, k)) });
+    return k;
+  };
+
+  /** Ends a choose walk at `end`: the keys chosen so far, or a slash with no key, become a step. */
+  const closeChoose = (w: Choose, end: number) => {
+    if (w.chosen > 0) menuStep(w.start, end, w.frames.at(-1)!.path);
+    else if (end > w.start) push(w.start, end, { kind: "unknown-key", label: OPEN_MENU });
+  };
+
+  let walk: Walk = null;
   let i = 0;
-  let inMenu = false;
   while (i < n) {
     const c = text[i]!;
-    if (c === "{") {
-      inMenu = false;
-      const three = text.slice(i, i + 3);
-      if (ESCAPES[three]) {
-        push(i, i + 3, { kind: "type", label: typed(ESCAPES[three]!) });
-        i += 3;
+    const w: Walk = walk;
+    if (w?.mode === "choose") {
+      if (c === "~" || c === "{") {
+        closeChoose(w, i);
+        walk = null;
         continue;
       }
-      const j = text.indexOf("}", i + 1);
-      if (j === -1) {
-        diagnostics.push({ code: "unclosed-brace", offset: i, message: `the brace at offset ${i} is not closed; the rest is kept as typed text` });
-        push(i, n, { kind: "type", label: typed(text.slice(i)) });
-        break;
-      }
-      const inner = text.slice(i + 1, j);
-      if (inner.trim() === "") {
-        push(i, j + 1, { kind: "type", label: typed(text.slice(i, j + 1)) });
-        i = j + 1;
+      const frame: Frame = w.frames.at(-1)!;
+      const key = c.toUpperCase();
+      const hit: MenuEntry | undefined = frame.entries.find((e: MenuEntry) => e.key === key);
+      if (!hit) {
+        if (w.chosen > 0) {
+          menuStep(w.start, i, frame.path);
+          push(i, i + 1, { kind: "unknown-key", label: unknownKey(c) });
+        } else push(w.start, i + 1, { kind: "unknown-key", label: unknownKey(c) });
+        walk = { mode: "unknown" };
+        i++;
         continue;
       }
-      const step = braceStep(inner);
-      let end = j + 1;
-      if (step.name === "GOTO") {
-        let k = end;
-        while (k < n && text[k] !== "~" && text[k] !== "{") k++;
-        const to = text.slice(end, k);
-        const done = k < n && text[k] === "~";
-        end = done ? k + 1 : k;
-        step.args = [to];
-        step.label = `Go to ${to}${done ? "" : " (not finished)"}`;
+      const path: string[] = [...frame.path, hit.name];
+      i++;
+      if (hit.children && hit.children.length > 0) {
+        const next: Choose = { mode: "choose", frames: [...w.frames, { entries: hit.children, path, stays: hit.stays === true }], start: w.start, chosen: w.chosen + 1 };
+        walk = next;
+        continue;
       }
-      push(i, end, step);
-      i = end;
-    } else if (c === "~") {
-      inMenu = false;
+      menuStep(w.start, i, path);
+      // Resume in the nearest open menu: a Quit leaves its own menu first (design.md "Reading a slash").
+      let at = hit.quits ? w.frames.length - 2 : w.frames.length - 1;
+      while (at >= 0 && !w.frames[at]!.stays) at--;
+      const prompts = hit.quits ? 0 : hit.prompts;
+      if (at < 0 || prompts === undefined) walk = null;
+      else {
+        const frames = w.frames.slice(0, at + 1);
+        walk = prompts === 0 ? { mode: "choose", frames, start: i, chosen: 0 } : { mode: "answer", frames, left: prompts };
+      }
+      continue;
+    }
+    if (w?.mode === "answer") {
+      if (c === "~") {
+        push(i, i + 1, { kind: "enter", label: "Press Enter" });
+        i++;
+        walk = w.left <= 1 ? { mode: "choose", frames: w.frames, start: i, chosen: 0 } : { ...w, left: w.left - 1 };
+      } else if (c === "{") {
+        const b = brace(i);
+        i = b.end;
+        if (b.kind === "command") walk = null;
+      } else i = typeRun(i);
+      continue;
+    }
+    if (w?.mode === "unknown") {
+      if (c === "~" || c === "{") {
+        walk = null;
+        continue;
+      }
+      push(i, i + 1, { kind: "unknown-key", label: unknownKey(c) });
+      i++;
+      continue;
+    }
+    if (c === "{") i = brace(i).end;
+    else if (c === "~") {
       push(i, i + 1, { kind: "enter", label: "Press Enter" });
       i++;
-    } else if ((c === "/" && steps.at(-1)?.kind !== "type") || inMenu) {
-      // No menu tree is sourced (menu.ts), so every key is unknown; the slash rides with the first one.
-      const start = i;
-      if (c === "/") i++;
-      if (i >= n || text[i] === "~" || text[i] === "{") {
-        if (i > start) push(start, i, { kind: "unknown-key", label: "Open the menu (no key follows)" });
-        inMenu = i > start;
-        continue;
-      }
-      push(start, i + 1, { kind: "unknown-key", label: `Unknown menu key "${text[i]}"` });
+    } else if (c === "/" && steps.at(-1)?.kind !== "type") {
+      walk = { mode: "choose", frames: [ROOT], start: i, chosen: 0 };
       i++;
-      inMenu = true;
-    } else {
-      let k = i + 1;
-      while (k < n && text[k] !== "{" && text[k] !== "~") k++;
-      push(i, k, { kind: "type", label: typed(text.slice(i, k)) });
-      i = k;
-    }
+    } else i = typeRun(i);
   }
+  const last: Walk = walk;
+  if (last?.mode === "choose") closeChoose(last, n);
   return { steps, diagnostics };
 }

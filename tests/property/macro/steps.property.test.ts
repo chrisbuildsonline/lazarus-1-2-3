@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { parseSteps } from "../../../src/macro/steps.ts";
 
-const macroish = fc.array(fc.constantFrom(..."{}~/ABC123,.? PRGQ".split(""), "{GOTO}", "{DOWN 2}", "{LET ", "/PP"), { maxLength: 60 }).map((a) => a.join(""));
+const macroish = fc.array(fc.constantFrom(..."{}~/ABC123,.? PRGQOUwgcx".split(""), "{GOTO}", "{DOWN 2}", "{LET ", "/PP", "/ppr", "{?}", "{QUIT}"), { maxLength: 60 }).map((a) => a.join(""));
 const anyText = fc.oneof(fc.string({ maxLength: 200 }), fc.string({ unit: "binary", maxLength: 100 }), macroish);
 
 describe("parseSteps properties", () => {
@@ -20,6 +20,7 @@ describe("parseSteps properties", () => {
           offset += s.raw.length;
         }
         expect(parseSteps(text)).toEqual(a);
+        for (const s of a.steps) if (s.kind === "menu") expect(s.label).toBe(s.path!.join(" > "));
       }),
       { numRuns: 1000 },
     );

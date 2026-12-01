@@ -61,14 +61,17 @@ function DetailBody({ d }: { d: DetailModel }) {
             <span className="mono">{d.opcode.bytes}</span>
           </p>
         ) : (
-          <ol className="mono-block macro-steps">
-            {d.steps.map((s, i) => (
-              <li key={i} className="macro-step">
-                <code className="macro-step__raw">{s.raw}</code>
-                <span className="macro-step__label">{s.label}</span>
-              </li>
-            ))}
-          </ol>
+          <>
+            <ol className="mono-block macro-steps">
+              {d.steps.map((s, i) => (
+                <li key={i} className="macro-step">
+                  <code className="macro-step__raw">{s.raw}</code>
+                  <span className="macro-step__label">{s.label}</span>
+                </li>
+              ))}
+            </ol>
+            {d.menuSource && <p className="macro-detail__note">{d.menuSource}</p>}
+          </>
         )}
       </section>
       {d.opcode && (

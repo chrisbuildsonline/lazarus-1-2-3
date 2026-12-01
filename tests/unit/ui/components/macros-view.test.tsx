@@ -126,4 +126,31 @@ describe("MacrosView", () => {
     expect(html).not.toContain("<b>m");
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
   });
+
+  // menu-tree spec, requirements 15 and 16.
+  it("a slash macro shows its menu paths and, under the steps, where the menu names come from", () => {
+    const p = queue.items.find((i) => i.title === "\\P")!;
+    const html = view({ selectedId: p.id });
+    const steps = html.indexOf(COPY.parsedLabel);
+    const heading = html.indexOf(COPY.explanationLabel);
+    for (const label of ["Print &gt; Printer &gt; Range", 'Type &quot;A1..D8&quot;', "Print &gt; Printer &gt; Go", "Print &gt; Printer &gt; Quit"]) {
+      expect(html.indexOf(label), label).toBeGreaterThan(steps);
+      expect(html.indexOf(label), label).toBeLessThan(heading);
+    }
+    expect(html).not.toContain("Unknown menu key");
+    const source = html.indexOf(COPY.menuSource);
+    expect(source).toBeGreaterThan(html.indexOf("Print &gt; Printer &gt; Quit"));
+    expect(source).toBeLessThan(heading);
+    expect(html).toMatch(new RegExp(`class="macro-detail__note">${COPY.menuSource.replace(/[.()]/g, "\\$&")}<`));
+  });
+  it("a macro with no slash has no menu source line", () => {
+    const zero = queue.items.find((i) => i.title === "\\0")!;
+    expect(view({ selectedId: zero.id })).not.toContain(COPY.menuSource);
+  });
+  it("the menu source line names the three manuals", () => {
+    expect(COPY.menuSource).toBe(
+      "Menu names from the Lotus 1-2-3 Release 1A manual (1983), checked against the Release 2 quick reference (1985) and the Release 2.3 Functions and Macros Guide (1991).",
+    );
+  });
 });
+
