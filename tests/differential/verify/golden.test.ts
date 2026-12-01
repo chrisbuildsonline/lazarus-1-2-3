@@ -12,6 +12,7 @@ describe("golden table for the real fixtures", () => {
   it("covers exactly the real wk1/wks fixtures with formulas", () => {
     expect(Object.keys(golden).sort()).toEqual([...realFixtures()].sort());
     expect(Object.keys(golden).sort()).toEqual([
+      "fixtures/dol-eta-budget-1999/TEPBAH.WK1",
       "fixtures/ksbase/KSBASE.WK1",
       "fixtures/libreoffice-wks-functions/gnome647171-1.wks",
       "fixtures/lotus123-wks/testLotus123.wks",

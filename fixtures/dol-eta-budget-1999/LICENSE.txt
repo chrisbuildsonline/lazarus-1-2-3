@@ -1,0 +1,14 @@
+Source: https://web.archive.org/web/20010629133648id_/http://www.doleta.gov/budget/tepbah.wk1
+Original URL: http://www.doleta.gov/budget/tepbah.wk1 (the Internet Archive's capture of 2001-06-29, byte for byte)
+Author: U.S. Department of Labor, Employment and Training Administration
+License: US-Government-Work (public domain in the U.S., 17 U.S.C. 105)
+Redistribution: allowed
+Retrieved: 2026-12-01
+Notes: Real WK1 file, committed unchanged except for the upper-case file name. "Training and Employment
+  Programs, Summary of Budget Authority, FY 1984 to Current (Dollars in 000's)": JTPA training, Job Corps,
+  summer youth jobs, disaster job training and the other federal job-training programs, FY 1984 to FY 1999,
+  as the Department published it. 1,327 cells and 246 formulas, most of them @SUM totals. Aggregate public
+  budget figures, no personal data.
+  Grant: 17 U.S.C. 105, "Copyright protection under this title is not available for any work of the United
+  States Government".
+  sha256 92de17422288fada709faa6a049edda926e8549078ba46e037c8488f98bb3145

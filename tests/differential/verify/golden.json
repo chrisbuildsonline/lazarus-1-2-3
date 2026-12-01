@@ -1,4 +1,20 @@
 {
+  "fixtures/dol-eta-budget-1999/TEPBAH.WK1": {
+    "formulas": 246,
+    "matched": 246,
+    "mismatched": 0,
+    "unverifiable": 0,
+    "exact": 246,
+    "withinTolerance": 0,
+    "byReason": {
+      "exact": 246
+    },
+    "maxRelativeDifference": 0,
+    "candidateOpcodes": [
+      10
+    ],
+    "groups": []
+  },
   "fixtures/ksbase/KSBASE.WK1": {
     "formulas": 160,
     "matched": 160,

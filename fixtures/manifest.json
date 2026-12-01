@@ -146,6 +146,37 @@
       ]
     },
     {
+      "path": "fixtures/dol-eta-budget-1999/TEPBAH.WK1",
+      "format": "wk1",
+      "origin": "real",
+      "sourceUrl": "https://web.archive.org/web/20010629133648id_/http://www.doleta.gov/budget/tepbah.wk1",
+      "license": "US-Government-Work (public domain in the U.S., 17 U.S.C. 105)",
+      "sha256": "92de17422288fada709faa6a049edda926e8549078ba46e037c8488f98bb3145",
+      "counts": {
+        "cells": 1327,
+        "formulas": 246,
+        "labels": 399,
+        "numbers": 682
+      },
+      "expectedValues": [
+        {
+          "cell": "A3",
+          "kind": "label",
+          "cached": "Training and Employment Programs"
+        },
+        {
+          "cell": "F13",
+          "kind": "formula",
+          "cached": 2914210
+        },
+        {
+          "cell": "J13",
+          "kind": "formula",
+          "cached": 6546225
+        }
+      ]
+    },
+    {
       "path": "fixtures/format-corpus-peytrend/PEYTREND.WK3",
       "format": "wk3",
       "origin": "real",

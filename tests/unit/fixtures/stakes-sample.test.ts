@@ -26,7 +26,11 @@ describe("the stakes sample", () => {
     expect(workbook.sheets[0]!.sheet.cells.size).toBe(990);
   });
 
-  it("is the app's third sample", () => {
-    expect(readFileSync("src/ui/io/sample.ts", "utf8")).toContain('fixtures/omb-deficits-1993/HIST01Z1.WK1?url&no-inline');
+  it("is in the corpus; the app's third sample is now the DOL job-training budget, which has formulas", () => {
+    const sample = readFileSync("src/ui/io/sample.ts", "utf8");
+    expect(sample).toContain("fixtures/dol-eta-budget-1999/TEPBAH.WK1?url&no-inline");
+    const dol = manifest.fixtures.find((f) => f.path === "fixtures/dol-eta-budget-1999/TEPBAH.WK1")!;
+    expect(dol).toMatchObject({ origin: "real", counts: { cells: 1327, formulas: 246 } });
+    expect(readFileSync("fixtures/dol-eta-budget-1999/LICENSE.txt", "utf8")).toMatch(/^Author: U\.S\. Department of Labor, Employment and Training Administration$/m);
   });
 });
