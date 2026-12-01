@@ -10,10 +10,10 @@ test("1440: the finding is held on the boot, then carried into the sheet, then t
   await page.getByRole("button", { name: "Open the 1991 file" }).click();
   const boot = page.getByRole("dialog", { name: "Raising m21tab.wk3" });
   await expect(boot.locator(".boot__finding")).toBeVisible({ timeout: 8000 });
-  // Held: still on screen a moment later (the count phase lasts 1.4 s).
-  await page.waitForTimeout(600);
-  await expect(boot.locator(".boot__finding")).toBeVisible();
   await page.screenshot({ path: "e2e/screenshots/finding-boot-1440.png" });
+  // Held: still on screen a moment later (the count phase lasts 1.4 s).
+  await page.waitForTimeout(500);
+  await expect(boot.locator(".boot__finding")).toBeVisible();
   await expect(boot).toBeHidden({ timeout: 4000 });
 
   const banner = page.getByRole("note", { name: "Finding" });
