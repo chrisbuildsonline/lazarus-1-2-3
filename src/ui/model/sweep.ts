@@ -54,6 +54,9 @@ export function sweepSegments(partial: Totals, engine: Totals) {
  */
 export function initialScrollLeft(firstFormulaCol: number | null, colWidth: number, bodyWidth: number, lastFormulaCol = firstFormulaCol): number {
   if (firstFormulaCol === null || lastFormulaCol === null) return 0;
+  // The first formula column is in view from the left edge: stay there, so label columns (the row
+  // names of a budget) are not scrolled away.
+  if ((firstFormulaCol + 1) * colWidth <= bodyWidth) return 0;
   const toShowLast = (lastFormulaCol + 1) * colWidth - bodyWidth;
   return Math.max(0, Math.min(firstFormulaCol * colWidth, toShowLast));
 }

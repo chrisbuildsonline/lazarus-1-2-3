@@ -155,6 +155,10 @@ describe("sweepSegments", () => {
 });
 
 describe("initialScrollLeft", () => {
+  it("stays at the left edge when the first formula column is in view from there (the budget's F)", () => {
+    expect(initialScrollLeft(5, 112, 1232, 40)).toBe(0);
+  });
+
   it("is 0 without formulas or when the column fits, and otherwise brings its right edge into view", () => {
     expect(initialScrollLeft(null, 112, 1232)).toBe(0);
     expect(initialScrollLeft(3, 112, 1232)).toBe(0);

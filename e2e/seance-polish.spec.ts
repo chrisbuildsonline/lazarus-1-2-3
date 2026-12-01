@@ -154,7 +154,7 @@ for (const vp of PHONES) {
   });
 }
 
-test("1440: a value cut by an ellipsis shows in full on hover and on keyboard focus", async ({ page }) => {
+test("1440: a long value shows as 1-2-3 showed it, and in full on hover and on keyboard focus", async ({ page }) => {
   const errors = watch(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
@@ -164,10 +164,12 @@ test("1440: a value cut by an ellipsis shows in full on hover and on keyboard fo
   await expect(cell).toBeVisible();
   await page.waitForTimeout(2600); // the sweep (at most 2.5 s) ends first
 
-  // Precondition: the grid really cuts this value.
+  // The grid shows the stored double at the column's width (General format), never cut mid-number;
+  // the cell's label and the peek keep every digit.
   const value = cell.locator(".cell__value");
-  expect(await value.evaluate((el) => el.scrollWidth > el.clientWidth), "V44 is cut in the grid").toBe(true);
-  await expect(value).toHaveText(V44_REMEMBERED);
+  await expect(value).toHaveText("0.012281");
+  expect(await value.evaluate((el) => el.scrollWidth <= el.clientWidth), "nothing cut").toBe(true);
+  await expect(value).toHaveAttribute("data-full", V44_REMEMBERED);
 
   const peek = page.getByRole("tooltip");
   await expect(peek).toHaveCount(0);

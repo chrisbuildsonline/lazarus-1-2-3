@@ -181,6 +181,8 @@ export const COPY = {
   repairedLabel: "Repaired",
   repairedBy: "Repaired by your approval.",
   trademark: "Lotus and 1-2-3 are trademarks of IBM; this project is not affiliated.",
+  nextMoney: "Next: a 1990s federal budget →",
+  shownStored: (shown: string, stored: string) => `${shown}, stored ${stored}`,
   asFound: (code: string) => `As found: ${code}`,
   afterRepairPct: (pct: string) => `${pct} after repair`,
   repairedNote: (cell: string, input: string, value: string) =>

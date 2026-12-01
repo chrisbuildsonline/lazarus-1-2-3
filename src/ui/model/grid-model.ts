@@ -6,6 +6,12 @@ import type { RaisedFile } from "../../workers/verify-protocol.ts";
 import { COPY } from "../copy.ts";
 import { deadCell } from "./dead-cell.ts";
 import { formatNumber, formatValue } from "./format-value.ts";
+import { fitNumber } from "./fit-number.ts";
+
+/** Characters of a number that fit the 112 px column beside the status mark. */
+export const COLUMN_CHARS = 8;
+const fit = (cell: DisplayCell, value: number | undefined): DisplayCell =>
+  value !== undefined && cell.text.length > COLUMN_CHARS ? { ...cell, short: fitNumber(value, COLUMN_CHARS) } : cell;
 
 export type DisplayCell = {
   kind: "empty" | "number" | "label" | "formula";
@@ -15,6 +21,8 @@ export type DisplayCell = {
   status: Status | null;
   /** Formula cells only: the file stored no value (a cached NaN). */
   noStoredValue?: true;
+  /** A number longer than the column, as 1-2-3's General format showed it (fewer digits, never cut mid-number). The full value stays in `text`, the cell's label, the peek and the drawer. */
+  short?: string;
   /** Formula cells only: matches after a repair the person approved (shown green, never as Matched). */
   repaired?: true;
   /** An input the person restored by approving a repair; the file as found had no value here. */
@@ -59,7 +67,7 @@ export function buildGridModel(raised: RaisedFile, sheetIndex = 0): GridModel {
     cols = Math.max(cols, c.col + 1);
     const key = cellKey(c.col, c.row);
     if (c.kind === "label") display.set(key, { kind: "label", text: c.text, align: LABEL_ALIGN[c.prefix] ?? "left", status: null });
-    else if (c.kind !== "formula") display.set(key, { kind: "number", text: formatNumber(c.value), align: "right", status: null, ...(restored.has(a1(c.col, c.row)) ? { restored: true as const } : {}) });
+    else if (c.kind !== "formula") display.set(key, fit({ kind: "number", text: formatNumber(c.value), align: "right", status: null, ...(restored.has(a1(c.col, c.row)) ? { restored: true as const } : {}) }, c.value));
     else {
       const r = results.get(key);
       const cell: DisplayCell = r
@@ -67,7 +75,8 @@ export function buildGridModel(raised: RaisedFile, sheetIndex = 0): GridModel {
         : { kind: "formula", text: formatNumber(c.cached), align: "right", status: null };
       if (r && r.cached === null) cell.noStoredValue = true;
       if (r?.repaired) cell.repaired = true;
-      display.set(key, cell);
+      const stored = r ? (r.cached?.t === "num" ? r.cached.v : undefined) : c.cached;
+      display.set(key, fit(cell, stored));
     }
   }
   // The dead cell's empty inputs are ghosts (dead-cell spec). A restored input is a cell in the sheet, so it is none.
@@ -96,6 +105,8 @@ export function buildGridModel(raised: RaisedFile, sheetIndex = 0): GridModel {
 /** "B3, 18,330, Mismatched", "A1, OBSERV", "D9, empty", "B2, no stored value, Unverifiable". */
 export function cellLabel(address: string, c: DisplayCell): string {
   if (c.kind === "empty") return c.ghost ? COPY.deadInput(address, c.ghost) : `${address}, ${COPY.emptyCell}`;
-  if (c.status === null) return c.restored ? `${COPY.restoredInput(address)}, ${c.text}` : `${address}, ${c.text}`;
-  return `${address}, ${c.noStoredValue ? COPY.noStoredValue : c.text}, ${c.repaired ? COPY.repaired : COPY.status[c.status]}`;
+  // A number shown shorter names what is on screen first (label in name), then every stored digit.
+  const value = c.short === undefined ? c.text : COPY.shownStored(c.short, c.text);
+  if (c.status === null) return c.restored ? `${COPY.restoredInput(address)}, ${value}` : `${address}, ${value}`;
+  return `${address}, ${c.noStoredValue ? COPY.noStoredValue : value}, ${c.repaired ? COPY.repaired : COPY.status[c.status]}`;
 }

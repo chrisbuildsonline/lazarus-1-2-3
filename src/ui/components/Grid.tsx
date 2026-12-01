@@ -41,15 +41,18 @@ export type GridProps = {
   pinned?: readonly number[];
 };
 
-/** A cell whose value the ellipsis cuts, peeked by the pointer or by focus. */
+/** A cell whose value is cut or shown shorter, peeked by the pointer or by focus. */
 type Peek = GridPos & { text: string; by: "hover" | "focus" };
 
 /** The peek for a cell element, or null when its value fits. */
 function peekOf(el: EventTarget | null, by: Peek["by"]): Peek | null {
   const cell = el instanceof Element ? el.closest<HTMLElement>("[data-col]") : null;
   const value = cell?.querySelector<HTMLElement>(".cell__value");
-  if (!cell || !value || value.scrollWidth <= value.clientWidth) return null;
-  return { col: Number(cell.dataset.col), row: Number(cell.dataset.row), text: value.textContent ?? "", by };
+  if (!cell || !value) return null;
+  // A number shown shorter than stored carries its full text; a label is cut by the ellipsis.
+  const full = value.dataset.full;
+  if (full === undefined && value.scrollWidth <= value.clientWidth) return null;
+  return { col: Number(cell.dataset.col), row: Number(cell.dataset.row), text: full ?? value.textContent ?? "", by };
 }
 
 const range = (w: { start: number; end: number }) => Array.from({ length: Math.max(0, w.end - w.start) }, (_, i) => w.start + i);
@@ -144,6 +147,23 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
     setScroll({ top: el.scrollTop, left: el.scrollLeft });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per model (sheet), never on a later render
   }, [model]);
+
+  // Open on rows that hold something: when the sheet opens or the filter changes, the open cell (or
+  // the first formula) is brought into view if it is below the fold, so "All" on a file whose data
+  // starts at row 44 does not open on 43 empty rows.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const target = selected ?? model.formulaCells[0] ?? null;
+    if (!el || !target) return;
+    const i = indexOf(target.row);
+    if (i < 0) return;
+    const top = i * LAYOUT.rowHeight;
+    const view = el.clientHeight - LAYOUT.headerHeight;
+    if (top >= el.scrollTop && top + LAYOUT.rowHeight <= el.scrollTop + view) return;
+    el.scrollTop = Math.max(0, top - LAYOUT.rowHeight * 2);
+    setScroll({ top: el.scrollTop, left: el.scrollLeft });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on a new sheet or a new filter only
+  }, [model, rowsShown]);
 
   useLayoutEffect(() => {
     if (!keyed.current) return;
@@ -303,7 +323,9 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
                       data-sweep={rank === undefined ? undefined : unlit ? "unlit" : "lit"}
                       style={style}
                     >
-                      <span className="cell__value">{cell.text}</span>
+                      <span className="cell__value" data-full={cell.short === undefined ? undefined : cell.text}>
+                        {cell.short ?? cell.text}
+                      </span>
                     </div>
                   );
                 })}

@@ -251,6 +251,15 @@ export function App() {
             <span aria-hidden="true">·</span>
             {downloadButton("report-json", COPY.downloadJson, "btn-text", noHash)}
             {noHash && <span className="sheet__reason">{COPY.noFingerprint}</span>}
+            {/* After the finding, the file where the money is. */}
+            {fromSample === "mismatch" && file.name === SAMPLES.mismatch.name && (
+              <>
+                <span aria-hidden="true">·</span>
+                <button type="button" className="btn-text" onClick={() => void summonSample("stakes")}>
+                  {COPY.nextMoney}
+                </button>
+              </>
+            )}
           </>
         }
         onSelectFile={selectFile}
@@ -274,7 +283,7 @@ export function App() {
       <SummonView
         mode={mode}
         folderSupported={folderSupported}
-        busy={current && <ProgressSurface name={current.name} phase={current.phase as ProgressPhase} index={index} count={state.items.length} />}
+        busy={current && boot !== "armed" && <ProgressSurface name={current.name} phase={current.phase as ProgressPhase} index={index} count={state.items.length} />}
         panel={panel && <ErrorPanel kind={panel.kind} reason={reason} lines={panel.lines} onCopy={copyText} />}
         onSample={() => void summonSample("proof")}
         onMismatch={() => void summonSample("mismatch")}

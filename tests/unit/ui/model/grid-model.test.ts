@@ -46,7 +46,7 @@ describe("buildGridModel on KSBASE", () => {
     const model = buildGridModel(await raiseFixture(KSBASE));
     expect(cellLabel("A1", model.at(0, 0))).toBe("A1, OBSERV");
     expect(cellLabel("B3", model.at(1, 2))).toBe("B3, 35,249");
-    expect(cellLabel("O3", model.at(14, 2))).toBe("O3, 0.25153768659966846, Matched");
+    expect(cellLabel("O3", model.at(14, 2))).toBe("O3, 0.251538, stored 0.25153768659966846, Matched");
     expect(cellLabel("Z99", model.at(25, 98))).toBe("Z99, empty");
   });
 });

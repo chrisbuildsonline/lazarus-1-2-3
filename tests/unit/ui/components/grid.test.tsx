@@ -51,7 +51,7 @@ describe("Grid on KSBASE", () => {
   it("O3 reads 0.25153768659966846, Matched (manifest), and carries the matched class", () => {
     const html = render(ksbase, { focus: { col: 14, row: 2 } });
     const o3 = cellAt(html, /^O3, /)!;
-    expect(attr(o3, "aria-label")).toBe("O3, 0.25153768659966846, Matched");
+    expect(attr(o3, "aria-label")).toBe("O3, 0.251538, stored 0.25153768659966846, Matched");
     expect(attr(o3, "class")).toMatch(/\bcell--matched\b/);
   });
 

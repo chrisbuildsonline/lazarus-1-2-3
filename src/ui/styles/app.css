@@ -3591,9 +3591,9 @@ pre {
     white-space: nowrap;
   }
 
+  /* Toasts sit just above the sticky pill and the cell sheet's bar: never over the title or a button. */
   .toasts {
-    top: calc(env(safe-area-inset-top) + var(--space-2));
-    bottom: auto;
+    bottom: calc(var(--space-18) + var(--space-4) + env(safe-area-inset-bottom));
   }
 }
 
@@ -3656,5 +3656,39 @@ pre {
   .summoning-circle {
     width: 120px;
     height: 120px;
+  }
+}
+
+
+/* Phone fixes (fix round 2): the after-repair chip goes under the percentage, inside the card; the four
+   status filters sit in a 2 by 2 grid instead of leaving one alone on a line; on the Macros step the
+   view name gives way to the Download XLSX button. */
+@media (max-width: 640px) {
+  .tile--headline:has(.tile__after) {
+    grid-template-areas:
+      "label value"
+      ". pill";
+  }
+
+  .tile__after {
+    justify-self: end;
+  }
+
+  .filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .filters .tab {
+    justify-content: center;
+  }
+
+  .topbar:has(.topbar__download) .topbar__view {
+    display: none;
+  }
+
+  .topbar__download {
+    padding: 0 var(--space-4);
   }
 }

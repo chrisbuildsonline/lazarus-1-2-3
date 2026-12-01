@@ -213,7 +213,7 @@ export function SheetView(p: SheetViewProps) {
         </div>
       </div>
       <p className="visually-hidden" aria-live="polite">
-        {details ? COPY.cellOpen(details.address, COPY.status[details.status]) : ""}
+        {details ? COPY.cellOpen(details.address, details.repaired ? COPY.repaired : COPY.status[details.status]) : ""}
       </p>
     </main>
   );
