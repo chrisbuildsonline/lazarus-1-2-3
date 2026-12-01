@@ -27,6 +27,9 @@ export function previewPort(env: Record<string, string | undefined> = process.en
 // exceljs needs no resolve.alias or define: for a browser build Vite follows its package.json
 // "browser" field to the self-contained dist/exceljs.min.js (checked by e2e/xlsx-browser.spec.ts).
 export default defineConfig({
+  // Relative asset URLs, so the same dist/ serves from a site root (vite preview, Docker) and from a
+  // sub-path such as https://chrisbuildsonline.github.io/lazarus-1-2-3/ (.github/workflows/pages.yml).
+  base: "./",
   plugins: [react(), csp()],
   // The report's tool.version (requirement 52), declared in src/ui/env.d.ts.
   define: { __LAZARUS_VERSION__: JSON.stringify(version) },
