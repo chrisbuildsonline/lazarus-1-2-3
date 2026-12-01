@@ -59,6 +59,10 @@ test("the demo script runs on the shipped fixtures", async ({ page }) => {
   await expect(drawer(page)).toHaveAccessibleName("Cell V44");
   await expect(drawer(page).locator(".stat__value")).toHaveText([formatNumber((v44.cached as { v: number }).v), "ERR"]);
   await expect(drawer(page).locator(".drawer__cause")).toContainText("the file no longer holds C44");
+  // The lost input is on screen: C44, pinned beside V44, a ghost.
+  const c44 = page.getByRole("grid").locator('[role="gridcell"][data-col="2"][data-row="43"]');
+  await expect(c44).toBeInViewport();
+  await expect(c44).toHaveAttribute("aria-label", "C44, empty. Input of V44 that the file no longer holds.");
 
   // Scene 3: approve the fix. The engine proposes restoring C44 from the remembered V44; approved,
   // V44 turns green as Repaired while the as-found totals stay as they were.
@@ -68,6 +72,9 @@ test("the demo script runs on the shipped fixtures", async ({ page }) => {
   await expect(cell(page, "V44")).toHaveAttribute("aria-label", /Repaired$/);
   await expect(page.locator(".totals__note--repaired")).toContainText("After repair: 7 matched, 1 repaired, 0 mismatched");
   await expect(page.locator(".tile__after")).toHaveText("100.0% after repair");
+  // The dead cell comes back: 14.331 in C44, solid.
+  await expect(c44).toHaveClass(/cell--restored/);
+  await expect(c44).toContainText("14.331");
   await page.keyboard.press("Escape");
 
   // Scene 4: "Summon the sample" raises KSBASE.WK1, every formula proven.

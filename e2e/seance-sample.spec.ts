@@ -40,7 +40,8 @@ test("the sample raises KSBASE.WK1 into the Sheet view", async ({ page }) => {
   await expect(grid).toBeVisible();
   // Column O is outside the first window at 1440; scroll the grid's own container to it.
   await grid.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
-  await expect(grid.getByRole("gridcell", { name: `O3, ${String(o3.cached)}, Matched`, exact: true })).toHaveCount(1);
+  // It shows 0.251538 (General format at the column's width); the name keeps every stored digit.
+  await expect(grid.getByRole("gridcell", { name: `O3, 0.251538, stored ${String(o3.cached)}, Matched`, exact: true })).toHaveCount(1);
 
   expect(errors).toEqual([]);
 });

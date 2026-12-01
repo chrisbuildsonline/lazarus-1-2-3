@@ -41,7 +41,7 @@ export const COPY = {
   chooseFolder: "Choose folder",
   privacy: "Files never leave this browser. No upload, no account.",
   limits:
-    "This version reads WK1, WKS and WK3 worksheets and dBase tables. WK3 formulas are checked when they read only their own sheet; a formula that reads another sheet keeps its stored result. Macros in WK1 and WKS files are listed as steps for you to approve. They are never run, and macros in WK3 files are not read yet.",
+    "This version reads WK1, WKS and WK3 worksheets and dBase tables. WK3 formulas are checked across the sheets of the workbook; a formula that reads another file keeps its stored result. Macros in WK1 and WKS files are listed as steps for you to approve. They are never run, and macros in WK3 files are not read yet.",
   macrosTitle: "Macros",
   macroPageTitle: (file: string) => `Macros · ${file} · Lazarus 1-2-3`,
   macroKind: "Macro",
