@@ -94,6 +94,7 @@ async function render(browser: Browser) {
   const out: [string, string, number, number][] = [
     ["thumb", "docs/thumbnail.png", 1500, 1000],
     ["youtube", "docs/youtube-thumb.png", 1280, 720],
+    ["loop", "docs/kiro-loop.png", 1500, 760],
     ["01", "docs/gallery/01-boot.png", 1500, 1000],
     ["02", "docs/gallery/02-proof.png", 1500, 1000],
     ["03", "docs/gallery/03-mismatch.png", 1500, 1000],

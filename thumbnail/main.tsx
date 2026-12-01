@@ -1,5 +1,5 @@
 // Thumbnail and gallery compositions for Devpost, YouTube and the README, rendered by
-// scripts/thumbnails.ts with Playwright. Each view is one frame: ?v=thumb, ?v=youtube or ?v=01 to 07.
+// scripts/thumbnails.ts with Playwright. Each view is one frame: ?v=thumb, ?v=youtube, ?v=loop or ?v=01 to 07.
 // The pictures inside are real screenshots of the app (thumbnail/public/shots/, taken by the same
 // script).
 import { createRoot } from "react-dom/client";
@@ -46,70 +46,56 @@ function Brand() {
   );
 }
 
-/** A few bats against the moon: original shapes, the one Kiroween touch. */
-function Night() {
-  const bat = "M0 6 C4 0 8 0 10 4 C12 1 14 1 15 4 C16 1 18 1 20 4 C22 0 26 0 30 6 C26 4 23 5 21 9 C19 6 17 7 15 10 C13 7 11 6 9 9 C7 5 4 4 0 6 Z";
-  return (
-    <svg className="night" viewBox="0 0 420 260" aria-hidden="true">
-      <defs>
-        <mask id="crescent">
-          <rect width="420" height="260" fill="white" />
-          <circle cx="332" cy="90" r="70" fill="black" />
-        </mask>
-      </defs>
-      <circle className="night__moon" cx="300" cy="110" r="78" mask="url(#crescent)" />
-      {[
-        [70, 120, 3],
-        [150, 150, 2.4],
-        [200, 30, 1.8],
-      ].map(([x, y, k], i) => (
-        <path key={i} className="night__bat" d={bat} transform={`translate(${x} ${y}) scale(${k})`} />
-      ))}
-    </svg>
-  );
-}
-
 /**
- * One story, readable at 300 px: C44, the input the 1991 file lost, as a dashed ghost; an arrow; the
- * same cell restored, solid green, with the value the engine worked out. The caption says it in words.
+ * The thumbnail (fix round 4): the true line in words, over the real floppy boot of the 1991 file,
+ * with V44 red and C44 dashed where the lost input was. No moon, no jargon.
  */
-function Story() {
-  return (
-    <div className="story" aria-hidden="true">
-      <div className="story__cells">
-        <div className="story__cell story__cell--ghost">
-          <span className="story__ref">C44</span>
-          <span className="story__val">gone</span>
-        </div>
-        <svg className="story__arrow" viewBox="0 0 120 60">
-          <path d="M6 30 H100 M78 8 L104 30 L78 52" />
-        </svg>
-        <div className="story__cell story__cell--alive">
-          <span className="story__ref">C44</span>
-          <span className="story__val">14.331</span>
-        </div>
-      </div>
-      <p className="story__caption">
-        <span className="story__err">ERR</span> → C44 restored
-      </p>
-    </div>
-  );
-}
-
 function Thumb({ wide }: { wide?: boolean }) {
   return (
     <main className={wide ? "frame frame--youtube" : "frame frame--thumb"}>
       <Floor />
-      <Night />
       <header className="thumb__copy">
         <p className="thumb__brand">Lazarus 1-2-3</p>
         <h1 className="thumb__title">
-          This 1991 file
+          This 1991 number
           <br />
-          is lying.
+          no longer checks out.
         </h1>
       </header>
-      <Story />
+      <img className="thumb__boot" src="/shots/boot-rise.png" alt="" />
+    </main>
+  );
+}
+
+/** The Kiro loop, for the README and Devpost (fix round 4): spec, agent, checks, MCP, hooks, transcript. */
+function Loop() {
+  const steps: [string, string, string][] = [
+    ["1", "Spec", "Kiro writes .kiro/specs/<feature>: requirements, design, tasks"],
+    ["2", "lazarus agent", "kiro-cli chat --agent lazarus, steering loaded; writes only src, tests, e2e, specs"],
+    ["3", "Test first", "failing tests, then code, then typecheck, Vitest, Playwright: allowlisted commands only"],
+    ["4", "Hooks", "postToolUse and stop append to docs/kiro-runs/hook-log.txt"],
+    ["5", "Transcript", "saved unedited in docs/kiro-runs; reviewed, gated, committed"],
+  ];
+  return (
+    <main className="frame frame--loop">
+      <Floor />
+      <header className="card__head">
+        <Brand />
+        <span className="card__n">How Kiro builds a feature here</span>
+      </header>
+      <ol className="loop">
+        {steps.map(([n, t, d]) => (
+          <li key={n} className="loop__step">
+            <span className="loop__n">{n}</span>
+            <strong className="loop__t">{t}</strong>
+            <span className="loop__d">{d}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="loop__mcp">
+        <strong>lotus-oracle MCP</strong>
+        <span>verify_file, opcode_lookup, diff_workbooks on the real 1990s files: numbers come from the parser and engine, never from the model</span>
+      </div>
     </main>
   );
 }
@@ -213,4 +199,4 @@ const CARDS: Record<string, () => ReactNode> = {
 };
 
 const root = createRoot(document.getElementById("root")!);
-root.render(view === "thumb" ? <Thumb /> : view === "youtube" ? <Thumb wide /> : (CARDS[view] ?? CARDS["01"]!)());
+root.render(view === "thumb" ? <Thumb /> : view === "youtube" ? <Thumb wide /> : view === "loop" ? <Loop /> : (CARDS[view] ?? CARDS["01"]!)());
