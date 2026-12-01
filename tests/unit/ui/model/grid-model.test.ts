@@ -137,3 +137,16 @@ describe("long numbers in the grid (General format at the column's width)", () =
     expect(buildGridModel(m21).at(21, 43)).toMatchObject({ text: "0.012281069011234387", short: "0.012281" });
   });
 });
+
+describe("typed totals in the grid (fix round 4)", () => {
+  it("02DW.WK1: C64 and C73, typed beside @SUM totals, are marked and say so; D64 is not", async () => {
+    const { raiseFixture } = await import("../../helpers/raised.ts");
+    const file = await raiseFixture("fixtures/dol-eta-dw-2002/02DW.WK1");
+    const m = buildGridModel(file);
+    expect(m.at(2, 63).typedTotal).toBe(true);
+    expect(m.at(2, 72).typedTotal).toBe(true);
+    expect(m.at(3, 63).typedTotal).toBeUndefined();
+    expect(m.at(2, 62).typedTotal).toBeUndefined();
+    expect(cellLabel("C64", m.at(2, 63))).toMatch(/^C64, .*1,272,032,000, typed total$/);
+  });
+});

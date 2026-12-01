@@ -109,7 +109,8 @@ test("the note lists the typed total with what its cells add up to, and the coun
   // Nothing the engine counts moved: headline, bar and tiles equal the control's, and the typed cell is still a plain number.
   expect(await counts(page)).toEqual(control);
   const grid = page.getByRole("grid");
-  await expect(grid.getByRole("gridcell", { name: `B4, ${TYPED}`, exact: true })).toHaveCount(1);
+  // Since fix round 4 the grid marks the typed cell and its name says so; its value and status are unchanged.
+  await expect(grid.getByRole("gridcell", { name: `B4, ${TYPED}, typed total`, exact: true })).toHaveCount(1);
   await expect(page.locator(".sheet__meta")).toContainText("2 formulas");
   expect(errors).toEqual([]);
   await check(page, test.info(), "typed-totals-1440");

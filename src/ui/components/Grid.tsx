@@ -156,6 +156,13 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
     el.scrollTop = opening.current;
     opening.current = null;
     setScroll({ top: el.scrollTop, left: el.scrollLeft });
+    // The row the view opens on is in the window too, not only in the grid (fix round 4): a note above
+    // the grid can push it below the fold, so the page scrolls just enough to show it.
+    if (selected) {
+      const r = el.getBoundingClientRect();
+      const bottom = r.top + LAYOUT.headerHeight + (indexOf(selected.row) + 1) * LAYOUT.rowHeight - el.scrollTop;
+      if (bottom > window.innerHeight) window.scrollBy({ top: bottom - window.innerHeight + LAYOUT.rowHeight });
+    }
   };
 
   // Open on rows that hold something: when the sheet opens or the filter changes, the open cell (or
@@ -323,6 +330,7 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
                   if (unlit) classes.push("cell--unlit");
                   else if (cell.status) classes.push(cell.repaired ? "cell--repaired" : `cell--${cell.status}`);
                   if (cell.restored) classes.push("cell--restored");
+                  if (cell.typedTotal) classes.push("cell--typed-total");
                   if (cell.ghost) classes.push("cell--ghost");
                   if (pin >= 0) classes.push("cell--pinned");
                   if (pin >= 0 && pin === pins.length - 1) classes.push("cell--pin-last");

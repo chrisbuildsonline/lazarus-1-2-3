@@ -32,10 +32,16 @@ const UNFINISHED = new Set(["queued", "reading", "checking"]);
 
 type HistoryEntry = { lazarus: "file"; step: AppState["step"]; cell: string | null; depth: number };
 /** Deep links: ?sample=noaa and the like open a sample (fix round 4). */
-const SAMPLE_SLUG: Record<SampleKind, string> = { mismatch: "noaa", proof: "ksbase", stakes: "budget", macros: "macros" };
+const SAMPLE_SLUG: Record<SampleKind, string> = { mismatch: "noaa", proof: "ksbase", stakes: "budget", typed: "allotments", macros: "macros" };
 const SLUG_SAMPLE = Object.fromEntries(Object.entries(SAMPLE_SLUG).map(([k, v]) => [v, k as SampleKind]));
 
-const SAMPLE_LINE: Record<SampleKind, string> = { proof: COPY.sampleLine, mismatch: COPY.mismatchSampleLine, stakes: COPY.stakesSampleLine, macros: COPY.macrosSampleLine };
+/** The walk through the real files: the 1991 finding, the typed total, the budget that holds. */
+const NEXT: Partial<Record<SampleKind, { kind: SampleKind; label: string }>> = {
+  mismatch: { kind: "typed", label: COPY.nextTyped },
+  typed: { kind: "stakes", label: COPY.nextMoney },
+};
+
+const SAMPLE_LINE: Record<SampleKind, string> = { proof: COPY.sampleLine, mismatch: COPY.mismatchSampleLine, stakes: COPY.stakesSampleLine, typed: COPY.typedSampleLine, macros: COPY.macrosSampleLine };
 
 const copyText =(text: string) => void navigator.clipboard?.writeText(text);
 
@@ -331,12 +337,12 @@ export function App() {
             <span aria-hidden="true">·</span>
             {downloadButton("report-json", COPY.downloadJson, "btn-text", noHash)}
             {noHash && <span className="sheet__reason">{COPY.noFingerprint}</span>}
-            {/* After the finding, the file where the money is. */}
-            {fromSample === "mismatch" && file.name === SAMPLES.mismatch.name && (
+            {/* After the 1991 finding, the second one (a typed total), then the budget where every total holds. */}
+            {fromSample !== null && NEXT[fromSample] && file.name === SAMPLES[fromSample].name && (
               <>
                 <span className="sheet__sep--next" aria-hidden="true">·</span>
-                <button type="button" className="btn-text sheet__next" onClick={() => void summonSample("stakes")}>
-                  {COPY.nextMoney}
+                <button type="button" className="btn-text sheet__next" onClick={() => void summonSample(NEXT[fromSample]!.kind)}>
+                  {NEXT[fromSample]!.label}
                 </button>
               </>
             )}
@@ -368,6 +374,7 @@ export function App() {
         onSample={() => void summonSample("proof")}
         onMismatch={() => void summonSample("mismatch")}
         onStakes={() => void summonSample("stakes")}
+        onTyped={() => void summonSample("typed")}
         onFiles={(list) => summonFiles(fromList(list))}
         onDrop={summonDropped}
       />

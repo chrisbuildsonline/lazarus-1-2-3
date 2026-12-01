@@ -19,6 +19,8 @@ export type SummonViewProps = {
   onMismatch?: () => void;
   /** The third sample: a real 1993 federal budget table, from a government diskette. */
   onStakes?: () => void;
+  /** The second real finding: the 2002 allotment table with a typed total (fix round 4). */
+  onTyped?: () => void;
   onFiles?: (files: FileList, from: "files" | "folder") => void;
   onDrop?: (dt: DataTransfer) => void;
 };
@@ -41,7 +43,7 @@ const spotlight = (e: PointerEvent<HTMLElement>) => {
   e.currentTarget.style.setProperty("--my", `${e.clientY - box.top}px`);
 };
 
-export function SummonView({ mode, folderSupported, busy, panel, onSample, onMismatch, onStakes, onFiles, onDrop }: SummonViewProps) {
+export function SummonView({ mode, folderSupported, busy, panel, onSample, onMismatch, onStakes, onTyped, onFiles, onDrop }: SummonViewProps) {
   const files = useRef<HTMLInputElement>(null);
   const folder = useRef<HTMLInputElement>(null);
   const pickFiles = () => files.current?.click();
@@ -84,6 +86,14 @@ export function SummonView({ mode, folderSupported, busy, panel, onSample, onMis
               <span className="summon__mismatch-words">
                 <span className="summon__mismatch-title">{COPY.stakesTitle}</span>
                 <span className="summon__mismatch-meta">{COPY.stakesMeta}</span>
+              </span>
+              <Arrow />
+            </button>
+            <button type="button" className="btn-ghost summon__mismatch summon__typed" onClick={onTyped} onPointerMove={spotlight}>
+              <span className="summon__mismatch-mark summon__typed-mark" aria-hidden="true" />
+              <span className="summon__mismatch-words">
+                <span className="summon__mismatch-title">{COPY.typedTitle}</span>
+                <span className="summon__mismatch-meta">{COPY.typedMeta}</span>
               </span>
               <Arrow />
             </button>

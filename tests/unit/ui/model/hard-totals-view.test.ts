@@ -62,6 +62,11 @@ describe("typedTotalsView", () => {
     expect(v.items[0]!.text).toBe("B4 holds 0.3. B1:B3 adds up to 0.30000000000000004 today.");
   });
 
+  it("groups thousands as the grid and the drawer do, still every digit (fix round 4)", () => {
+    const v = typedTotalsView([finding("C64", { value: 1272032000, sum: 1272032000, agrees: true })])!;
+    expect(v.items[0]!.text).toBe("C64 holds 1,272,032,000. B1:B3 adds up to 1,272,032,000 today.");
+  });
+
   it("names the sheet when findings carry one, as the report does", () => {
     const v = typedTotalsView([{ ...finding("B4"), sheet: "Budget" }])!;
     expect(v.items[0]).toMatchObject({ key: "Budget!B4", title: "Budget!B4" });

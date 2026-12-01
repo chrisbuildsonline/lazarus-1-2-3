@@ -31,6 +31,8 @@ export type DisplayCell = {
   restored?: true;
   /** An empty cell that the first mismatched formula reads and the file no longer holds: a ghost. The formula's address. */
   ghost?: string;
+  /** A number typed where the cells beside it are @SUM totals (hard-typed-totals spec): marked, never recoloured as a status. */
+  typedTotal?: true;
   /** Labels only: the columns the text may run over, itself included, while the cells to its right are empty (as 1-2-3 showed it). */
   span?: number;
 };
@@ -81,6 +83,11 @@ export function buildGridModel(raised: RaisedFile, sheetIndex = 0): GridModel {
       display.set(key, fit(cell, stored));
     }
   }
+  // Typed totals (hard-typed-totals spec, fix round 4): the finding's cell gets a mark; its value and status do not change.
+  for (const h of file.hardTotals ?? []) {
+    const d = display.get(cellKey(h.col, h.row));
+    if (d?.kind === "number") d.typedTotal = true;
+  }
   // The dead cell's empty inputs are ghosts (dead-cell spec). A restored input is a cell in the sheet, so it is none.
   const dead = deadCell(file.verification.cells);
   for (const i of dead?.inputs ?? []) {
@@ -109,6 +116,6 @@ export function cellLabel(address: string, c: DisplayCell): string {
   if (c.kind === "empty") return c.ghost ? COPY.deadInput(address, c.ghost) : `${address}, ${COPY.emptyCell}`;
   // A number shown shorter names what is on screen first (label in name), then every stored digit.
   const value = c.short === undefined ? c.text : COPY.shownStored(c.short, c.text);
-  if (c.status === null) return c.restored ? `${COPY.restoredInput(address)}, ${value}` : `${address}, ${value}`;
+  if (c.status === null) return c.restored ? `${COPY.restoredInput(address)}, ${value}` : c.typedTotal ? `${address}, ${value}, ${COPY.typedCell}` : `${address}, ${value}`;
   return `${address}, ${c.noStoredValue ? COPY.noStoredValue : value}, ${c.repaired ? COPY.repaired : COPY.status[c.status]}`;
 }

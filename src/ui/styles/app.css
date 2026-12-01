@@ -3348,6 +3348,36 @@ pre {
   box-shadow: var(--shadow-primary);
 }
 
+/* A typed total in the grid (fix round 4): a dashed candle outline and a corner mark, so the number
+   reads as "look here" without taking a status colour; the note under the totals says why. */
+.cell--typed-total {
+  outline: 1.5px dashed var(--candle-warm);
+  outline-offset: -3px;
+}
+
+.cell--typed-total::before {
+  content: "";
+  position: absolute;
+  top: var(--space-1);
+  left: var(--space-1);
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--candle-warm);
+}
+
+.summon__typed-mark {
+  background: var(--candle-warm);
+}
+
+/* A phone keeps two cards, so the privacy line stays above the pill; the typed total is the 1991
+   file's "Next" there (fix round 4). */
+@media (max-width: 640px) {
+  .summon__samples .summon__typed {
+    display: none;
+  }
+}
+
 /* Phone: the two samples side by side as compact cards, so the privacy line keeps its place above the pill. */
 @media (max-width: 640px) {
   .summon__samples {

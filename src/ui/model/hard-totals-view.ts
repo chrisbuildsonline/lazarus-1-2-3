@@ -2,6 +2,7 @@
 // React and no DOM. It prints every stored digit, as the downloaded report does, and rounds nothing.
 import type { HardTotalFinding } from "../../verify/index.ts";
 import { COPY } from "../copy.ts";
+import { formatNumber } from "./format-value.ts";
 
 /** The most findings the Sheet view's note lists; the Report tab lists all of them. */
 export const NOTE_MAX = 5;
@@ -36,7 +37,7 @@ export const typedTotalItem = (f: TypedTotalFinding): TypedTotalsItem => {
   return {
     key: title,
     title,
-    text: COPY.hardTotalsItem(f.address, String(f.value), f.range, String(f.sum)),
+    text: COPY.hardTotalsItem(f.address, formatNumber(f.value), f.range, formatNumber(f.sum)),
     state: f.agrees ? COPY.hardTotalsAgrees : COPY.hardTotalsDiffers,
     tone: f.agrees ? "agrees" : "differs",
     stands: COPY.hardTotalsStands(f.expected, f.neighbour, f.peers),

@@ -55,8 +55,9 @@ test("1440: after the finding, the app points to the money file", async ({ page 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.getByRole("button", { name: "Open the 1991 file" }).click();
-  await page.getByRole("button", { name: "Next: a 1990s federal budget →" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "TEPBAH.WK1" })).toBeVisible();
+  // Fix round 4: first the second finding, a total typed by hand in a 2002 allotment table.
+  await page.getByRole("button", { name: "Next: a total typed by hand in a 2002 federal table →" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "02DW.WK1" })).toBeVisible();
 });
 
 test("1440: no progress card flashes before the floppy boot", async ({ page }) => {
