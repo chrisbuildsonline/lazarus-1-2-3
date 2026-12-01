@@ -26,7 +26,7 @@ describe("SummonView", () => {
     const html = view();
     expect(/class="summon__eyebrow">([^<]*)</.exec(html)![1]).toBe("For auditors, archivists and executors");
     const sub = /<p[^>]*class="[^"]*\bsummon__subtitle\b[^"]*"[^>]*>([^<]*)<\/p>/.exec(html);
-    expect(sub![1]!.replace(/\u2011/g, "-")).toContain("an estate, an audit or a grant review pays for it");
+    expect(sub![1]!.replace(/\u2011/g, "-")).toContain("an estate, an audit or a grant review can pay for it");
   });
 
   it("the drop zone hint lists the four extensions", () => {

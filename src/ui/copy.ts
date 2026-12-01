@@ -29,7 +29,7 @@ export const COPY = {
   /** The Summon view's tab title; the h1 is the finding. */
   summonTab: "Raise a Lotus 1-2-3 file",
   // Non-breaking hyphens (U+2011) keep "1-2-3" on one line.
-  summonSubtitle: "When a 1990s spreadsheet is silently wrong, an estate, an audit or a grant review pays for it. Lazarus 1\u20112\u20113 checks every formula against the number the file remembers.",
+  summonSubtitle: "When a 1990s spreadsheet is silently wrong, an estate, an audit or a grant review can pay for it. Lazarus 1\u20112\u20113 checks every formula against the number the file remembers.",
   summonPrimary: "Open the 1991 file",
   sampleTitle: "Summon the sample",
   sampleMeta: "KSBASE.WK1 · 160 of 160 formulas proven",
