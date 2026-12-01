@@ -3485,10 +3485,70 @@ pre {
   animation: repair-beam calc(var(--dur-slow) * 28) linear calc(var(--dur-slow) * 2) 3 both;
 }
 
+/* BorderBeam on the main call to action (fix round 3): a violet and candle light runs round the pill
+   three times after load, then rests. It sits inside the pill, which clips its shimmer. */
+.summon__beam {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid transparent;
+  pointer-events: none;
+  mask:
+    linear-gradient(transparent, transparent) padding-box,
+    linear-gradient(var(--text), var(--text)) border-box;
+  mask-composite: intersect;
+}
+
+.summon__beam::after {
+  content: "";
+  position: absolute;
+  width: 96px;
+  aspect-ratio: 1;
+  background: linear-gradient(to left, var(--accent), var(--accent), transparent);
+  offset-path: rect(0 auto auto 0 round var(--radius-pill));
+  offset-anchor: 90% 50%;
+  animation: repair-beam calc(var(--dur-slow) * 12) linear calc(var(--dur-slow) * 2) 3 both;
+}
+
+/* BlurFade on the first screen: the eyebrow, the title, the line under it, the pill and the samples
+   come in one after another, about a tenth of a second apart. */
+.summon__eyebrow,
+.title--summon,
+.summon__subtitle,
+.summon__primary,
+.summon__samples {
+  animation: blur-fade calc(var(--dur-slow) * 2) var(--ease-out) both;
+}
+
+.title--summon {
+  animation-delay: calc(var(--dur-fast) * 1);
+}
+
+.summon__subtitle {
+  animation-delay: calc(var(--dur-fast) * 2);
+}
+
+.summon__primary {
+  animation-delay: calc(var(--dur-fast) * 3);
+}
+
+.summon__samples {
+  animation-delay: calc(var(--dur-fast) * 4);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .summon__primary::after,
-  .dropzone__beam {
+  .dropzone__beam,
+  .summon__beam {
     display: none;
+  }
+
+  .summon__eyebrow,
+  .title--summon,
+  .summon__subtitle,
+  .summon__primary,
+  .summon__samples {
+    animation: none;
   }
 }
 

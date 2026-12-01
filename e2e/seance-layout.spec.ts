@@ -22,7 +22,12 @@ function watchProblems(page: Page) {
   return problems;
 }
 
+// The first screen blurs in (Magic UI BlurFade); measure and shoot it once the reveal has landed.
+const revealed = (page: Page) =>
+  page.waitForFunction(() => document.getAnimations().every((a) => (a as CSSAnimation).animationName !== "blur-fade" || a.playState === "finished"));
+
 async function snap(page: Page, testInfo: TestInfo, name: string) {
+  await revealed(page);
   const path = testInfo.outputPath(`${name}.png`);
   await page.screenshot({ path });
   await testInfo.attach(name, { path, contentType: "image/png" });
@@ -41,6 +46,7 @@ async function expectInViewport(page: Page, target: Locator) {
 
 /** At 390 the one primary pill sits 16px above the bottom edge. */
 async function expectStickyPill(page: Page, name: string) {
+  await revealed(page);
   const box = (await page.getByRole("button", { name }).boundingBox())!;
   expect(box.y + box.height).toBeCloseTo(page.viewportSize()!.height - 16, 0);
 }

@@ -66,6 +66,7 @@ export function SummonView({ mode, folderSupported, busy, panel, onSample, onMis
         {/* The first ten seconds are the finding: the primary action opens the 1991 file whose V44
             its own inputs can no longer produce. The proof sample and the 1993 disk sit under it. */}
         <button type="button" className="btn-primary primary-sticky summon__primary" onClick={mode === "idle" ? onMismatch : pickFiles}>
+          <span className="summon__beam" aria-hidden="true" />
           {PRIMARY[mode]}
         </button>
         {mode === "idle" && (
