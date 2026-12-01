@@ -15,8 +15,8 @@ export const SAMPLES: Record<SampleKind, { name: string; url: string; open?: Sum
   proof: { name: "KSBASE.WK1", url: ksbaseUrl },
   mismatch: { name: "m21tab.wk3", url: m21Url, open: { filter: "mismatched", cell: "V44" } },
   // The stakes sample (floppy-boot 25 to 27): the U.S. Department of Labor's job-training budget,
-  // FY 1984 to 1999, with its 246 @SUM totals.
-  stakes: { name: "TEPBAH.WK1", url: dolUrl },
+  // FY 1984 to 1999, with its 246 formulas; it opens on F13, its first @SUM total (fix round 3).
+  stakes: { name: "TEPBAH.WK1", url: dolUrl, open: { filter: "all", cell: "F13" } },
   // A synthetic file with two named macros, an unnamed block and an unknown opcode (README "Macros").
   macros: { name: "macros.wk1", url: macrosUrl },
 };

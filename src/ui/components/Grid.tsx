@@ -159,8 +159,11 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
     if (i < 0) return;
     const top = i * LAYOUT.rowHeight;
     const view = el.clientHeight - LAYOUT.headerHeight;
-    if (top >= el.scrollTop && top + LAYOUT.rowHeight <= el.scrollTop + view) return;
-    el.scrollTop = Math.max(0, top - LAYOUT.rowHeight * 2);
+    const inView = top >= el.scrollTop && top + LAYOUT.rowHeight <= el.scrollTop + view;
+    // A cell the view opens on (the samples do) sits in the top half, with four rows of context above
+    // it, so the budget opens on its totals and their column heads, not on the title block.
+    if (inView && !(selected && top - el.scrollTop > view / 2)) return;
+    el.scrollTop = Math.max(0, top - LAYOUT.rowHeight * (selected ? 4 : 2));
     setScroll({ top: el.scrollTop, left: el.scrollLeft });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on a new sheet or a new filter only
   }, [model, rowsShown]);

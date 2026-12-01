@@ -9,14 +9,31 @@ test("1440: All on the 1991 file shows row 44, not 43 empty rows", async ({ page
   await expect(page.getByRole("grid").locator('[role="gridcell"][aria-label^="V44,"]')).toBeInViewport();
 });
 
-test("1440: the budget opens with its label columns and program names in view", async ({ page }) => {
+test("1440: the budget opens on its @SUM totals, with the program names in view", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.getByRole("button", { name: /Open a 1990s jobs budget/ }).click();
   const grid = page.getByRole("grid");
-  await expect(grid.locator('[role="gridcell"][data-col="0"][data-row="2"]')).toHaveText("Training and Employment Programs");
-  await expect(grid.locator('[role="gridcell"][data-col="0"][data-row="2"]')).toBeInViewport();
+  // Fix round 3: it opens on the @SUM totals, F13 in the drawer, with the row labels and the grand total in view.
+  await expect(page.getByRole("dialog", { name: "Cell F13" }).or(page.getByRole("complementary", { name: "Cell F13" }))).toContainText("@SUM(F14,F45..F48,F51..F56)");
+  await expect(grid.locator('[role="gridcell"][data-col="0"][data-row="12"]')).toHaveText("TRAINING & EMPLOYMENT SERVICES");
+  await expect(grid.locator('[role="gridcell"][data-col="0"][data-row="12"]')).toBeInViewport();
+  await expect(grid.locator('[role="gridcell"][data-col="0"][data-row="10"]')).toBeInViewport();
+  await expect(grid.locator('[role="gridcell"][data-col="5"][data-row="12"]')).toBeInViewport({ ratio: 1 });
+  await expect(grid.locator('[role="gridcell"][data-col="5"][data-row="8"]')).toHaveText("TP 1984");
   expect(await grid.evaluate((el) => el.scrollLeft)).toBe(0);
+  await page.screenshot({ path: "e2e/screenshots/budget-totals-1440.png" });
+});
+
+test("390: the budget sample opens on its first @SUM total", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Open a 1990s jobs budget/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Cell F13" });
+  await expect(sheet).toContainText("@SUM(F14,F45..F48,F51..F56)");
+  await expect(sheet).toContainText("Matched");
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: "e2e/screenshots/budget-totals-390.png" });
 });
 
 test("1440: a long number shows at the column's width, never cut mid-number", async ({ page }) => {
