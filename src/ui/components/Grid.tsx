@@ -148,6 +148,16 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per model (sheet), never on a later render
   }, [model]);
 
+  const [tail, setTail] = useState(0);
+  const opening = useRef<number | null>(null);
+  const applyOpening = () => {
+    const el = ref.current;
+    if (!el || opening.current === null) return;
+    el.scrollTop = opening.current;
+    opening.current = null;
+    setScroll({ top: el.scrollTop, left: el.scrollLeft });
+  };
+
   // Open on rows that hold something: when the sheet opens or the filter changes, the open cell (or
   // the first formula) is brought into view if it is below the fold, so "All" on a file whose data
   // starts at row 44 does not open on 43 empty rows.
@@ -157,16 +167,26 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
     if (!el || !target) return;
     const i = indexOf(target.row);
     if (i < 0) return;
-    const top = i * LAYOUT.rowHeight;
-    const view = el.clientHeight - LAYOUT.headerHeight;
-    const inView = top >= el.scrollTop && top + LAYOUT.rowHeight <= el.scrollTop + view;
-    // A cell the view opens on (the samples do) sits in the top half, with four rows of context above
-    // it, so the budget opens on its totals and their column heads, not on the title block.
-    if (inView && !(selected && top - el.scrollTop > view / 2)) return;
-    el.scrollTop = Math.max(0, top - LAYOUT.rowHeight * (selected ? 4 : 2));
-    setScroll({ top: el.scrollTop, left: el.scrollLeft });
+    // The target row goes to the top, led by up to four rows of context that hold something: the
+    // budget opens on its column heads and totals, and the 1991 file on row 44, not on empty rows.
+    const filled = (k: number) => Array.from({ length: model.cols }, (_, c) => model.at(c, rowAt(k)).kind !== "empty").some(Boolean);
+    let first = i;
+    for (let k = Math.max(0, i - 4); k < i; k++) {
+      if (filled(k)) {
+        first = k;
+        break;
+      }
+    }
+    // Near the end of the used range the body gets blank rows below it (a spreadsheet goes on), so
+    // the target can still reach the top; the scroll is applied once that height is there.
+    const rows = Math.floor((el.clientHeight - LAYOUT.headerHeight) / LAYOUT.rowHeight);
+    const need = first > 0 ? Math.max(0, first + rows - count) : 0;
+    opening.current = first * LAYOUT.rowHeight;
+    if (need !== tail) setTail(need);
+    else applyOpening();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on a new sheet or a new filter only
   }, [model, rowsShown]);
+  useLayoutEffect(() => applyOpening(), [tail]);
 
   useLayoutEffect(() => {
     if (!keyed.current) return;
@@ -284,7 +304,7 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
             </div>
           ))}
         </div>
-        <div className="grid__body" style={{ width, height: count * LAYOUT.rowHeight }}>
+        <div className="grid__body" style={{ width, height: (count + tail) * LAYOUT.rowHeight }}>
           {indices.map((i) => {
             const row = rowAt(i);
             return (

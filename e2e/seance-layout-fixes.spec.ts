@@ -6,7 +6,12 @@ test("1440: All on the 1991 file shows row 44, not 43 empty rows", async ({ page
   await page.goto("/");
   await page.getByRole("button", { name: "Open the 1991 file" }).click();
   await page.getByRole("tab", { name: /^All/ }).click();
-  await expect(page.getByRole("grid").locator('[role="gridcell"][aria-label^="V44,"]')).toBeInViewport();
+  const grid = page.getByRole("grid");
+  // Fix round 4: rows 44 to 46 (the data) are in view, and no empty row above them is.
+  for (const r of [43, 44, 45]) await expect(grid.locator(`[role="gridcell"][data-col="21"][data-row="${r}"]`)).toBeInViewport({ ratio: 1 });
+  const top = await grid.evaluate((el) => el.scrollTop);
+  expect(top).toBe(43 * 36);
+  await page.screenshot({ path: "e2e/screenshots/all-filter-1440.png" });
 });
 
 test("1440: the budget opens on its @SUM totals, with the program names in view", async ({ page }) => {
