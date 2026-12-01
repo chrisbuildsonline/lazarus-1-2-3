@@ -124,3 +124,16 @@ describe("the dead cell in the grid model (dead-cell spec)", () => {
     expect(model.at(1, 0).span).toBeUndefined();
   });
 });
+
+describe("long numbers in the grid (General format at the column's width)", () => {
+  it("keeps a whole number's separators while it fits, shortens a long fraction", async () => {
+    const { raiseFixture } = await import("../../helpers/raised.ts");
+    const dol = await raiseFixture("fixtures/dol-eta-budget-1999/TEPBAH.WK1");
+    const g = buildGridModel(dol);
+    const f13 = g.at(5, 12);
+    expect(f13.text).toBe("2,914,210");
+    expect(f13.short).toBeUndefined();
+    const m21 = await raiseFixture("fixtures/noaa-ala-wai-m21/m21tab.wk3");
+    expect(buildGridModel(m21).at(21, 43)).toMatchObject({ text: "0.012281069011234387", short: "0.012281" });
+  });
+});

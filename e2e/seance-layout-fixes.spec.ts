@@ -83,3 +83,13 @@ test("390: the Macros top bar is not clipped by Download XLSX", async ({ page })
   expect(brand.x + brand.width).toBeLessThanOrEqual(dl.x);
   expect(dl.x + dl.width).toBeLessThanOrEqual(390);
 });
+
+test("1440: the budget's totals keep their separators and nothing in the grid is cut", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Open a 1990s jobs budget/ }).click();
+  const grid = page.getByRole("grid");
+  await expect(grid.locator('[role="gridcell"][data-col="5"][data-row="10"] .cell__value')).toHaveText("3,231,510");
+  const cut = await grid.locator(".cell--formula .cell__value").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).length);
+  expect(cut).toBe(0);
+});

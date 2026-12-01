@@ -10,8 +10,10 @@ import { fitNumber } from "./fit-number.ts";
 
 /** Characters of a number that fit the 112 px column beside the status mark. */
 export const COLUMN_CHARS = 8;
+/** Whole numbers keep their thousands separators while they fit (commas are narrow): "3,231,510". */
+const fits = (text: string, value: number) => text.length <= COLUMN_CHARS || (Number.isInteger(value) && text.length <= COLUMN_CHARS + 1);
 const fit = (cell: DisplayCell, value: number | undefined): DisplayCell =>
-  value !== undefined && cell.text.length > COLUMN_CHARS ? { ...cell, short: fitNumber(value, COLUMN_CHARS) } : cell;
+  value !== undefined && !fits(cell.text, value) ? { ...cell, short: fitNumber(value, COLUMN_CHARS) } : cell;
 
 export type DisplayCell = {
   kind: "empty" | "number" | "label" | "formula";
