@@ -1,0 +1,46 @@
+// The way home (fix round 3): the wordmark and "Open another file" go back to the start, and the
+// browser's Back button does too, because opening a file pushes a history entry.
+import { expect, test } from "@playwright/test";
+
+const home = (page: import("@playwright/test").Page) => page.getByRole("button", { name: "Open the 1991 file" });
+
+test("1440: Back, the wordmark and Open another file all go home", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await home(page).click();
+  await expect(page.getByRole("heading", { level: 1, name: "m21tab.wk3" })).toBeVisible();
+  await page.goBack();
+  await expect(home(page)).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/");
+
+  await page.getByRole("button", { name: "Summon the sample" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "KSBASE.WK1" })).toBeVisible();
+  await page.getByRole("link", { name: "Lazarus 1-2-3" }).click();
+  await expect(home(page)).toBeVisible();
+
+  await home(page).click();
+  await page.locator(".repair").getByRole("button", { name: "Approve repair" }).click();
+  await page.getByRole("button", { name: "Open another file" }).click();
+  await expect(home(page)).toBeVisible();
+  await expect(page).toHaveTitle(/^Raise a Lotus 1-2-3 file/);
+  // Opening the same file again starts clean: the approval belonged to the visit that ended.
+  await home(page).click();
+  await expect(page.locator(".finding__eyebrow")).toHaveText("This file is lying");
+  await expect(page.locator(".tile__after")).toHaveCount(0);
+  await page.screenshot({ path: "e2e/screenshots/navigation-1440.png" });
+});
+
+test("390: the wordmark goes home on a phone, and Back from the sheet does too", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Summon the sample" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "KSBASE.WK1" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open another file" })).toHaveCount(0);
+  await page.screenshot({ path: "e2e/screenshots/navigation-390.png" });
+  await page.getByRole("link", { name: "Lazarus 1-2-3" }).click();
+  await expect(home(page)).toBeVisible();
+  await page.getByRole("button", { name: "Summon the sample" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "KSBASE.WK1" })).toBeVisible();
+  await page.goBack();
+  await expect(home(page)).toBeVisible();
+});
