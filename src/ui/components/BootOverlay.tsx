@@ -4,11 +4,11 @@
 // grid, and it ends on the engine's counts. Skip (focused first) or Escape end it at once; reduced
 // motion shows the final frame, still, with Continue. The art is aria-hidden; the one status line
 // holds the final counts. Nothing here changes a value: every number is stored or an engine total.
-import { useEffect, useMemo, useRef } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef } from "react";
 import type { RaisedFile } from "../../workers/verify-protocol.ts";
 import { COPY } from "../copy.ts";
 import { useBoot } from "../hooks/useBoot.ts";
-import { BOOT_TOTAL_MS, bootPartial, bootWindow, countLine, findingLine, phaseAt, risenAt } from "../model/boot.ts";
+import { BOOT, BOOT_HOLD_MS, BOOT_TOTAL_MS, bootPartial, bootWindow, countLine, findingLine, phaseAt, risenAt } from "../model/boot.ts";
 import { formatNumber } from "../model/format-value.ts";
 import { columnLetters } from "../model/grid-model.ts";
 import { FloppyDrive } from "./FloppyDrive.tsx";
@@ -46,7 +46,15 @@ export function BootOverlay({ file, phone, reduced, onEnd }: BootOverlayProps) {
   const raised = phase === "rise" || final;
 
   return (
-    <div className="boot" role="dialog" aria-modal="true" aria-label={COPY.bootLabel(file.name)} data-phase={phase} data-reduced={reduced || undefined}>
+    <div
+      className="boot"
+      role="dialog"
+      aria-modal="true"
+      aria-label={COPY.bootLabel(file.name)}
+      data-phase={phase}
+      data-reduced={reduced || undefined}
+      style={{ "--boot-hold": `${BOOT_HOLD_MS}ms`, "--boot-out": `${BOOT.countMs - BOOT_HOLD_MS}ms` } as CSSProperties}
+    >
       <div className="boot__floor" aria-hidden="true">
         <div className="boot__plane" />
       </div>

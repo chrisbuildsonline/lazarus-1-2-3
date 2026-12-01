@@ -342,7 +342,7 @@ export function App() {
 
   return (
     <>
-      <div className="page" inert={booting || undefined}>
+      <div className="page" inert={booting || undefined} data-booting={booting || undefined}>
         <TopBar view={report ? COPY.viewReport : macros ? COPY.macrosTitle : file ? COPY.viewSheet : COPY.viewSummon} primary={primary} steps={phone ? undefined : steps} onHome={state.view === "sheet" ? home : undefined} compact={phone} />
         {body}
         <Toasts toasts={state.toasts} onDismiss={dismiss} />

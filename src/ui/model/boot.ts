@@ -9,10 +9,12 @@ import { formatNumber, formatValue } from "./format-value.ts";
 import { partialTotals } from "./sweep.ts";
 import { pinnedCols } from "./pinned.ts";
 
-/** Fixed phase lengths in ms; the whole boot is their sum, under 4 s. The count holds long enough to read. */
-/** The count phase holds the finding card on screen (fix round 3) while the whole stays under 4 s. */
-export const BOOT = { insertMs: 600, screenMs: 400, riseMs: 1500, countMs: 1400 } as const;
+/** Fixed phase lengths in ms; the whole boot is their sum, under 4 s. */
+export const BOOT = { insertMs: 500, screenMs: 300, riseMs: 1300, countMs: 1800 } as const;
 export const BOOT_TOTAL_MS = BOOT.insertMs + BOOT.screenMs + BOOT.riseMs + BOOT.countMs;
+/** The count phase holds the counts, the red cell and the finding fully on screen this long, then
+ * fades the room out over the rest of the phase; the sheet comes in only after (no double exposure). */
+export const BOOT_HOLD_MS = 1500;
 /** Under reduced motion the static final frame stays this long, unless the person continues. */
 export const BOOT_STATIC_MS = 2000;
 /** One rise step at most every this many ms (no flicker). */

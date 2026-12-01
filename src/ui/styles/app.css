@@ -2874,12 +2874,24 @@ pre {
   animation: boot-in var(--dur-base) var(--ease-out) 1;
 }
 
-/* The last moments of the count: the room fades back to the sheet. Not under reduced motion, where
-   the zeroed durations would make this fade end at once and leave the still frame invisible. */
+/* The count holds fully on screen (--boot-hold, from BOOT_HOLD_MS), then the room fades to the bare
+   canvas over the rest of the phase; the sheet is hidden until the boot ends, then fades in (.page
+   below), so the two never show at once. Not under reduced motion, where the zeroed durations would
+   make this fade end at once and leave the still frame invisible. */
 @media (prefers-reduced-motion: no-preference) {
   .boot[data-phase="count"] {
-    animation: boot-out var(--dur-slow) var(--ease-in-out) calc(var(--dur-slow) * 2.6) 1 both;
+    animation: boot-out var(--boot-out) var(--ease-in-out) var(--boot-hold) 1 both;
   }
+}
+
+/* The sheet under the floppy boot stays hidden, then fades in once the boot has gone (fix round 4). */
+.page {
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+
+.page[data-booting] {
+  opacity: 0;
+  transition: none;
 }
 
 @keyframes boot-in {
