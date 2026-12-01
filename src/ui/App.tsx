@@ -69,6 +69,25 @@ export function App() {
     document.title = pageTitle;
   }, [pageTitle]);
 
+  // The way home (fix round 3). Raising a file pushes one history entry, so the browser's Back
+  // button returns to the start; the wordmark and "Open another file" go back through it too.
+  const goHome = useCallback(() => {
+    setBoot("off");
+    setFromSample(null);
+    dispatch({ type: "reset" });
+  }, [dispatch]);
+  const home = useCallback(() => (history.state?.lazarus ? history.back() : goHome()), [goHome]);
+  useEffect(() => {
+    if (state.view === "sheet" && !history.state?.lazarus) history.pushState({ lazarus: "file" }, "");
+  }, [state.view]);
+  useEffect(() => {
+    const pop = (e: PopStateEvent) => {
+      if (!e.state?.lazarus) goHome();
+    };
+    window.addEventListener("popstate", pop);
+    return () => window.removeEventListener("popstate", pop);
+  }, [goHome]);
+
   // A chosen row remounts the sheet (it is keyed by file), so the focus goes back to that row.
   const rowFocus = useRef(false);
   useEffect(() => {
@@ -281,8 +300,8 @@ export function App() {
             {/* After the finding, the file where the money is. */}
             {fromSample === "mismatch" && file.name === SAMPLES.mismatch.name && (
               <>
-                <span aria-hidden="true">·</span>
-                <button type="button" className="btn-text" onClick={() => void summonSample("stakes")}>
+                <span className="sheet__sep--next" aria-hidden="true">·</span>
+                <button type="button" className="btn-text sheet__next" onClick={() => void summonSample("stakes")}>
                   {COPY.nextMoney}
                 </button>
               </>
@@ -324,7 +343,7 @@ export function App() {
   return (
     <>
       <div className="page" inert={booting || undefined}>
-        <TopBar view={report ? COPY.viewReport : macros ? COPY.macrosTitle : file ? COPY.viewSheet : COPY.viewSummon} primary={primary} steps={phone ? undefined : steps} />
+        <TopBar view={report ? COPY.viewReport : macros ? COPY.macrosTitle : file ? COPY.viewSheet : COPY.viewSummon} primary={primary} steps={phone ? undefined : steps} onHome={state.view === "sheet" ? home : undefined} compact={phone} />
         {body}
         <Toasts toasts={state.toasts} onDismiss={dismiss} />
       </div>

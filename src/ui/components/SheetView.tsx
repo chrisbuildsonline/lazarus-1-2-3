@@ -182,7 +182,7 @@ export function SheetView(p: SheetViewProps) {
         <div className="sheet__main">
           <SheetTabs names={file.sheets.map((s) => s.name)} selected={sheetIndex} onSelect={(i) => p.onSelectSheet?.(i)} />
           <TotalsSurface totals={engine} asRead={asRead} partial={sweep.partial} running={sweep.running} after={after && afterLine ? { line: afterLine, repaired: after.repaired } : undefined} />
-          {finding && <FindingBanner finding={finding} repaired={findingRepaired} />}
+          {finding && <FindingBanner finding={finding} lost={findingCell?.inputs?.find((i) => i.kind === "empty")?.address} repaired={findingRepaired} waiting={sweep.running} />}
           {statusList ? (
             <>
               {filters}

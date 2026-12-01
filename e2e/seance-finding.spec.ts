@@ -43,6 +43,29 @@ test("390: the banner shows on a phone too, above the list", async ({ page }) =>
   await page.screenshot({ path: "e2e/screenshots/finding-banner-390.png" });
 });
 
+test("390: C44 shows as a cell, the toast stays off the cell sheet, no separator dangles", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("lazarus:floppy-boot", "off"));
+  await page.reload();
+  await page.getByRole("button", { name: "Open the 1991 file" }).click();
+  const sheet = page.getByRole("dialog", { name: "Cell V44" });
+  await sheet.locator(".drawer__back--repair").getByRole("button", { name: "Approve repair" }).click();
+  const toast = page.locator(".toast").first();
+  await expect(toast).toBeVisible();
+  const [t, d] = [await toast.boundingBox(), await sheet.boundingBox()];
+  expect(t!.y + t!.height).toBeLessThanOrEqual(d!.y);
+  await page.screenshot({ path: "e2e/screenshots/phone-toast-390.png" });
+  await sheet.getByRole("button", { name: "Back to list" }).click();
+  const cell = page.getByRole("note", { name: "Finding" }).locator(".finding__cell");
+  await expect(cell).toBeVisible();
+  await expect(cell).toHaveText("C44" + "14.331");
+  await expect(page.locator(".sheet__sep--next")).toBeHidden();
+  await expect(page.locator(".sheet__next")).toBeVisible();
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: "e2e/screenshots/phone-c44-390.png" });
+});
+
 test("reduced motion: the after-repair figure is there at once, no count", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 900 });

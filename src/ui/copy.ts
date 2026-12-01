@@ -23,6 +23,7 @@ export const COPY = {
   engineUnreadable: "The checking engine sent a message that could not be read.",
   noFingerprint: "This browser cannot fingerprint the file here. Use https or localhost.",
   wordmark: "Lazarus 1-2-3",
+  openAnother: "Open another file",
   summonTitle: "This 1991 file remembers a number its own inputs can't produce.",
   summonEyebrow: "For auditors, archivists and executors",
   /** The Summon view's tab title; the h1 is the finding. */
@@ -183,6 +184,7 @@ export const COPY = {
   trademark: "Lotus and 1-2-3 are trademarks of IBM; this project is not affiliated.",
   nextMoney: "Next: a 1990s federal budget →",
   findingLabel: "Finding",
+  findingEmpty: "empty",
   findingEyebrow: "This file is lying",
   findingRepairedEyebrow: "Repaired by you",
   findingRepaired: (input: string, value: string, cell: string) => `${input} restored to ${value}. ${cell} gives back the number the file remembers; the file as found is unchanged in the report.`,

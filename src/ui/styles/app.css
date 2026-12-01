@@ -2557,8 +2557,11 @@ pre {
     letter-spacing: var(--tracking-display);
   }
 
+  /* On a phone the toast drops from the top, over the dimmed page or the title, never over the
+     cell sheet or the list the person is reading (fix round 3). */
   .toasts {
-    bottom: calc(48px + var(--space-4) + var(--space-3) + env(safe-area-inset-bottom));
+    top: calc(var(--space-3) + env(safe-area-inset-top));
+    bottom: auto;
   }
 }
 
@@ -3714,6 +3717,21 @@ pre {
   background: linear-gradient(to right, var(--status-matched-mark) 3px, var(--status-matched-bg) 3px);
 }
 
+/* Holds its place while the sweep counts, then blurs in as the count lands. */
+.finding.is-waiting {
+  visibility: hidden;
+  animation: none;
+}
+
+.finding.is-waiting .finding__shine {
+  animation: none;
+}
+
+.finding.is-settled,
+.finding.is-settled .finding__shine {
+  animation: none;
+}
+
 .finding__eyebrow {
   margin: 0;
   font: var(--text-label);
@@ -4054,4 +4072,71 @@ pre {
 
 .report-table-wrap[data-more="true"]::after {
   opacity: 1;
+}
+
+/* ---------- the way home (fix round 3) ---------- */
+.wordmark--home {
+  min-height: 44px;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+.wordmark--home:hover {
+  color: var(--primary);
+}
+
+.wordmark--home:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.topbar__home {
+  margin-inline-start: auto;
+}
+
+/* The lost input as a cell, on phones only: the grid that pins it is a list there. */
+.finding__cell {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .finding__cell {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-xs);
+    font: var(--text-mono);
+  }
+
+  .finding__cell.is-ghost {
+    border: 2px dashed var(--status-mismatched-mark);
+    color: var(--status-mismatched-fg);
+  }
+
+  .finding__cell.is-restored {
+    border: 2px solid var(--status-matched-mark);
+    color: var(--status-matched-fg);
+  }
+
+  .finding__ref {
+    color: var(--text-muted);
+  }
+
+  .finding__val {
+    font-weight: 700;
+  }
+
+  /* "Next" goes on its own line, so no separator dangles at the end of the first. */
+  .sheet__sep--next {
+    display: none;
+  }
+
+  .sheet__next {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    text-align: start;
+  }
 }
