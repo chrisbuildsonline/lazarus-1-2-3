@@ -35,7 +35,9 @@ async function axe(page: Page, label: string) {
   expect(severe.map((x) => `${x.id}: ${x.nodes.map((n) => n.target.join(" ")).join(", ")}`), label).toEqual([]);
 }
 
-const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true });
+// The filter chips of the Sheet step are tabs too, so the step tabs are scoped to their own tablist.
+const stepTabs = (page: Page) => page.getByRole("tablist", { name: "Steps" }).getByRole("tab");
+const tab = (page: Page, name: string) => page.getByRole("tablist", { name: "Steps" }).getByRole("tab", { name, exact: true });
 const rows = (page: Page) => page.locator(".report-table tbody tr");
 
 async function openSample(page: Page) {
@@ -68,7 +70,7 @@ async function save(page: Page, name: string): Promise<Buffer> {
 test("1440: the tab list has three tabs and arrow keys, Home and End move between them", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openSample(page);
-  await expect(page.getByRole("tab")).toHaveText(["Sheet", "Macros", "Report"]);
+  await expect(stepTabs(page)).toHaveText(["Sheet", "Macros", "Report"]);
   await tab(page, "Sheet").focus();
   await page.keyboard.press("ArrowRight");
   await expect(tab(page, "Macros")).toHaveAttribute("aria-selected", "true");
@@ -134,6 +136,19 @@ test("1440: KSBASE report content, no wrapped cell, no sideways scroll, the same
   await expect(o3).toContainText("Matched");
   await noCellWraps(page);
   await noSidewaysScroll(page, 1440);
+
+  // The table scrolls inside its surface at 1440 too: the right-edge fade says so while there is more, and goes at the end.
+  const wrap = page.locator(".report-table-wrap");
+  const region = page.getByRole("region", { name: "Every formula of the report" });
+  const sizes = await region.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+  expect(sizes.scroll).toBeGreaterThan(sizes.client);
+  await expect(wrap).toHaveAttribute("data-more", "true");
+  expect(await wrap.evaluate((el) => getComputedStyle(el, "::after").opacity)).toBe("1");
+  await region.evaluate((el) => (el.scrollLeft = el.scrollWidth));
+  await expect(wrap).toHaveAttribute("data-more", "false");
+  expect(await wrap.evaluate((el) => getComputedStyle(el, "::after").opacity)).toBe("0");
+  await region.evaluate((el) => (el.scrollLeft = 0));
+  await expect(wrap).toHaveAttribute("data-more", "true");
 
   // The three downloads are here, once each, and the top bar has no second XLSX button.
   for (const name of ["Download report (HTML)", "JSON", "Download XLSX"]) await expect(page.getByRole("button", { name, exact: true })).toHaveCount(1);

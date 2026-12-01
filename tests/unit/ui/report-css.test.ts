@@ -47,6 +47,19 @@ describe("the Report tab block of app.css", () => {
     expect(rule(".report-table")).toMatch(/max-height:/);
   });
 
+  it("a right-edge fade on the wrapper shows that there is more to scroll, and only then", () => {
+    expect(rule(".report-table-wrap")).toMatch(/position:\s*relative/);
+    expect(rule(".report-table-wrap")).toMatch(/min-width:\s*0/);
+    const fade = rule(".report-table-wrap::after");
+    expect(fade).toMatch(/position:\s*absolute/);
+    expect(fade).toMatch(/right:\s*0/);
+    expect(fade).toMatch(/pointer-events:\s*none/);
+    expect(fade).toMatch(/linear-gradient\([^)]*var\(--surface\)/);
+    expect(fade).toMatch(/opacity:\s*0|display:\s*none/);
+    const on = rule('.report-table-wrap[data-more="true"]::after');
+    expect(on).toMatch(/opacity:\s*1|display:\s*block/);
+  });
+
   it("has no animation, transition or keyframes", () => {
     expect(block).not.toMatch(/animation|transition|@keyframes/);
   });

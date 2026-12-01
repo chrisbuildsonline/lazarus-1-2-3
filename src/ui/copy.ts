@@ -223,8 +223,8 @@ export const COPY = {
   reportVerifiedWord: "verified",
   reportRecalculated: (matched: string, formulas: string) => `${matched} of ${formulas} formulas recalculate to the value the file stored.`,
   reportCellCount: (n: number, addresses: string, more: boolean) => `${n} ${n === 1 ? "cell" : "cells"}: ${addresses}${more ? " ..." : ""}`,
-  reportSheetLine: (format: string, formulas: string, matched: string, mismatched: string, unverifiable: string) =>
-    `${format}, ${formulas} formulas, ${matched} matched, ${mismatched} mismatched, ${unverifiable} unverifiable`,
+  reportSheetLine: (name: string, formulas: string, matched: string, mismatched: string, unverifiable: string) =>
+    `Sheet ${name}: ${formulas} formulas, ${matched} matched, ${mismatched} mismatched, ${unverifiable} unverifiable`,
   reportFields: (list: string) => `Fields: ${list}`,
   reportMacrosNotice: "Macros were not run. Each item below needs a person's decision.",
   reportDecision: { pending: "Waiting", approved: "Approved by you", rejected: "Rejected" },

@@ -54,6 +54,18 @@ The header row is sticky at the top of the scroll box only when the box has a bo
 
 `src/report/html.ts` CSS gains, outside the phone media query, `#cells td { white-space: nowrap; }` and, inside `@media (max-width: 640px)`, `#cells td { white-space: normal; }` after the existing `#cells td` block. The `.scroll` box already scrolls sideways. The base `td.num` rule stays. Nothing else in the page changes, so a report's bytes change only by the two rules.
 
+## The scroll cue (added after the 1440 screenshot review)
+
+The table scrolls sideways inside its surface at 1440 too, with the Reason column cut at the right edge. Chosen: a right-edge fade, shown only while there is more to scroll. The other option (letting Reason wrap at 1440) was rejected because requirement 21 says no cell wraps, and the e2e `noCellWraps` check relies on it.
+
+- `ReportView.tsx` wraps the region in `<div class="report-table-wrap" data-more="false">`. A small component `ScrollTable` measures the region (`scrollWidth > clientWidth` and `scrollLeft + clientWidth < scrollWidth - 1`) on mount, on `scroll` and through a `ResizeObserver`, and sets `data-more` to `true` or `false`. It starts `false`, so the server-rendered markup has no fade.
+- `app.css`: `.report-table-wrap` is `position: relative`. Its `::after` is 48px wide, `position: absolute` on the right edge, `pointer-events: none`, a `linear-gradient` from `transparent` to `var(--surface)`, `opacity: 0`; `[data-more="true"]::after` sets `opacity: 1`. No transition, tokens only. The fade is decoration; the region keeps its label and `tabindex`, so keyboard users scroll it with the arrow keys.
+- Tests: `report-css.test.ts` (the rules), `report-view.test.tsx` (the wrapper and `data-more="false"` in static markup), `seance-report.spec.ts` (at 1440 on KSBASE: `data-more` is `true` and the fade's computed opacity is 1, at the right end both go to `false` and 0, back at the left it is `true`).
+
+## The Sheets line
+
+The line of each sheet reads `Sheet A: 8 formulas, 7 matched, 1 mismatched, 0 unverifiable` (`COPY.reportSheetLine(name, ...)`). The format is in the File section and in the sheet's wording line, so it is no longer repeated, and the bare sheet name no longer runs into it. Test: `report-view.test.ts` and `report-view.test.tsx`.
+
 ## Rows are not virtualised
 
 The table renders every row. The corpus' largest report is a few hundred rows; a 5,000-formula file gives about 35,000 cells. That is accepted for this version. The rows carry no `content-visibility`: it changes column widths as rows scroll into view, which would make the sticky Cell column and the sideways scroll jump. If a big file proves slow, virtualising is a later feature (see "Not done").

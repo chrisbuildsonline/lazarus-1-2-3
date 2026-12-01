@@ -1,7 +1,7 @@
 // The Report step (report-tab spec): the provenance report of the file as it stands, the three downloads,
 // and the table of every formula. Text comes from the view model, which prints every stored digit. The
 // table never wraps a cell and scrolls inside its own region, with the Cell column kept in view.
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { COPY } from "../copy.ts";
 import type { ReportModel } from "../model/report-view.ts";
 import { STATUS_ORDER } from "../model/totals.ts";
@@ -28,6 +28,34 @@ const TONE_CLASS = {
   approved: "pill pill--queue-approved",
   rejected: "pill pill--queue-rejected",
 } as const;
+
+/** The scroll surface of the formula table. `data-more` is true while there is more to scroll to the right;
+ * the stylesheet draws a right-edge fade only then. Measured in the browser, so it starts false. */
+function ScrollTable({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => setMore(el.scrollWidth > el.clientWidth && el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    measure();
+    el.addEventListener("scroll", measure, { passive: true });
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    watch?.observe(el);
+    if (el.firstElementChild) watch?.observe(el.firstElementChild);
+    return () => {
+      el.removeEventListener("scroll", measure);
+      watch?.disconnect();
+    };
+  }, []);
+  return (
+    <div className="report-table-wrap" data-more={more ? "true" : "false"}>
+      <div ref={box} className="report-table" role="region" aria-label={COPY.reportTableLabel} tabIndex={0}>
+        {children}
+      </div>
+    </div>
+  );
+}
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -91,7 +119,7 @@ function Body({ m }: { m: ReportModel }) {
           <ul className="report__list">
             {m.sheets.map((s) => (
               <li key={s.name} className="report__list-item">
-                <code>{s.name}</code> <span>{s.line}</span>
+                <span>{s.line}</span>
                 {s.wording && <p className="report__muted">{s.wording}</p>}
                 {s.fields && <p className="report__muted">{s.fields}</p>}
               </li>
@@ -175,7 +203,7 @@ function Body({ m }: { m: ReportModel }) {
         {m.rows.length === 0 ? (
           <p className="report__muted">{COPY.reportNoRows}</p>
         ) : (
-          <div className="report-table" role="region" aria-label={COPY.reportTableLabel} tabIndex={0}>
+          <ScrollTable>
             <table>
               <thead>
                 <tr>
@@ -210,7 +238,7 @@ function Body({ m }: { m: ReportModel }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollTable>
         )}
       </Section>
     </>

@@ -152,7 +152,8 @@ describe("features, opcodes and macros", () => {
     const v = reportView(await dataOf(m21));
     expect(v.sheets).toHaveLength(1);
     expect(v.sheets[0]!.name).toBe("A");
-    expect(v.sheets[0]!.line).toBe("WK3, 8 formulas, 7 matched, 1 mismatched, 0 unverifiable");
+    expect(v.sheets[0]!.line).toBe("Sheet A: 8 formulas, 7 matched, 1 mismatched, 0 unverifiable");
+    expect(v.sheets[0]!.line).not.toMatch(/WK3/);
     expect(v.sheets[0]!.wording).toContain("WK3 formulas are recalculated across the sheets");
   });
 });

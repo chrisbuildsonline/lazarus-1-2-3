@@ -70,6 +70,17 @@ describe("ReportView, ready", () => {
     expect(html).toContain("0.25153768659966846");
   });
 
+  it("the Sheets line names the sheet in the line itself, not as a bare code before the format", () => {
+    const html = render({ model: repaired, file: "m21tab.wk3" });
+    expect(html).toContain("Sheet A: 8 formulas, 7 matched, 1 mismatched, 0 unverifiable");
+    expect(html).not.toMatch(/<code>A<\/code>/);
+  });
+
+  it("the table sits in a wrapper that carries the scroll cue, off until the browser measures overflow", () => {
+    const html = render();
+    expect(html).toMatch(/<div class="report-table-wrap" data-more="false"><div class="report-table" role="region"/);
+  });
+
   it("no cell is made to wrap or scroll by an inline style, and nothing animates", () => {
     const html = render();
     expect(html).not.toContain("style=");

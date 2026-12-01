@@ -4032,3 +4032,26 @@ pre {
     max-height: 60vh;
   }
 }
+
+/* The table's scroll cue: a fade at the right edge of the surface, drawn only while there is more to scroll. */
+.report-table-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.report-table-wrap::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 48px;
+  background: linear-gradient(to right, transparent, var(--surface));
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+}
+
+.report-table-wrap[data-more="true"]::after {
+  opacity: 1;
+}

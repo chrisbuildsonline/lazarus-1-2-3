@@ -117,7 +117,7 @@ export function reportView(r: ReportData): ReportModel {
     },
     sheets: (r.sheets ?? []).map((s) => ({
       name: s.name,
-      line: COPY.reportSheetLine(s.format.toUpperCase(), n(s.totals.formulas), n(s.totals.matched), n(s.totals.mismatched), n(s.totals.unverifiable)),
+      line: COPY.reportSheetLine(s.name, n(s.totals.formulas), n(s.totals.matched), n(s.totals.mismatched), n(s.totals.unverifiable)),
       wording: s.wording ?? null,
       fields: s.fields?.length ? COPY.reportFields(s.fields.join(", ")) : null,
     })),
