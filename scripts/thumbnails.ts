@@ -27,33 +27,51 @@ const serve = (args: string[]) => spawn("bunx", ["vite", ...args, "--strictPort"
 async function shoot(browser: Browser) {
   const app = `http://127.0.0.1:${APP}/`;
   const off = { cookies: [], origins: [{ origin: `http://127.0.0.1:${APP}`, localStorage: [{ name: "lazarus:floppy-boot", value: "off" }] }] };
-  const open = async (boot: boolean): Promise<Page> => {
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, ...(boot ? {} : { storageState: off }) });
+  // A still of the boot's last frame comes from its reduced-motion form: the same final frame, held.
+  const open = async (boot: boolean, still = false): Promise<Page> => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, ...(still ? { reducedMotion: "reduce" as const } : {}), ...(boot ? {} : { storageState: off }) });
     const page = await ctx.newPage();
     await page.goto(app);
     await page.waitForTimeout(500);
     return page;
   };
   // A boot frame, cropped to the drive, the screen and the count line.
-  const boot = async (button: RegExp, at: number, name: string) => {
-    const page = await open(true);
+  // `at`: ms after the boot shows, or "count" for the moment its count line lands.
+  const boot = async (button: RegExp, at: number | "count", name: string) => {
+    const page = await open(true, at === "count");
+    // The still frame waits 2 s for Continue; a paused page clock holds it while a 2x shot is taken.
+    if (at === "count") await page.clock.install();
     await page.getByRole("button", { name: button }).click();
     await page.locator(".boot").waitFor();
-    await page.waitForTimeout(at);
-    await page.locator(".boot__screen").screenshot({ path: `${SHOTS}/${name}-screen.png` });
+    if (at === "count") {
+      await page.locator(".boot__count").waitFor();
+      await page.clock.pauseAt(Date.now() + 100);
+    }
+    else await page.waitForTimeout(at);
     const stage = (await page.locator(".boot__stage").boundingBox())!;
-    const count = (await page.locator(".boot__count").boundingBox())!;
+    const count = (await page.locator(".boot__end").boundingBox())!;
     const pad = 48;
     const clip = { x: stage.x - pad, y: stage.y - pad, width: stage.width + 2 * pad, height: count.y + count.height - stage.y + 2 * pad };
     await page.screenshot({ path: `${SHOTS}/${name}.png`, clip });
     await page.context().close();
   };
-  await boot(/Open a real mismatch/, 3010, "boot-rise");
-  await boot(/Summon the sample/, 2950, "boot-count");
-  await boot(/Open a 1993 budget disk/, 2200, "budget");
+  await boot(/Open the 1991 file/, "count", "boot-rise");
+  await boot(/Summon the sample/, "count", "boot-count");
 
   let page = await open(false);
-  await page.getByRole("button", { name: "Summon the sample" }).click();
+  await page.getByRole("button", { name: /Open a 1990s jobs budget/ }).click();
+  await page.waitForTimeout(3000);
+  // Down to the totals and the program names: row 9 at the top, column A at the left.
+  await page.getByRole("grid").evaluate((el) => {
+    el.scrollTop = 8 * 36;
+    el.scrollLeft = 0;
+  });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${SHOTS}/budget.png` });
+  await page.context().close();
+
+  page = await open(false);
+  await page.getByRole("button", { name: /Summon the sample/ }).click();
   await page.waitForTimeout(3000);
   await page.screenshot({ path: `${SHOTS}/proof.png` });
   const [report] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download report (HTML)" }).click()]);
@@ -61,14 +79,13 @@ async function shoot(browser: Browser) {
   await page.context().close();
 
   page = await open(false);
-  await page.getByRole("button", { name: /Open a real mismatch/ }).click();
+  await page.getByRole("button", { name: /Open the 1991 file/ }).click();
   await page.waitForTimeout(1200);
   await page.screenshot({ path: `${SHOTS}/mismatch.png` });
-  const card = page.locator(".repair");
-  await card.getByRole("button", { name: "Approve repair" }).click();
+  await page.locator(".repair").getByRole("button", { name: "Approve repair" }).click();
+  // Let the toast go, so the frame is the repaired sheet and drawer.
+  await page.getByRole("button", { name: "Dismiss" }).first().click({ timeout: 2000 }).catch(() => undefined);
   await page.waitForTimeout(1200);
-  await card.evaluate((el) => el.scrollIntoView({ block: "center" }));
-  await page.waitForTimeout(300);
   await page.screenshot({ path: `${SHOTS}/repair.png` });
   await page.context().close();
 

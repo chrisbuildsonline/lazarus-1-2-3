@@ -1,3 +1,15 @@
+@font-face {
+  font-family: "Inter Display";
+  font-weight: 800;
+  src: url("./fonts/InterDisplay-ExtraBold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter Display";
+  font-weight: 600;
+  src: url("./fonts/InterDisplay-SemiBold.woff2") format("woff2");
+}
+
 /* Thumbnail and gallery frames. The app's tokens, at poster scale. */
 html,
 body {
@@ -14,7 +26,7 @@ body {
     radial-gradient(ellipse 50% 40% at 18% 80%, rgba(244, 200, 120, 0.16), transparent 70%),
     var(--canvas);
   color: var(--text);
-  font-family: var(--font-sans);
+  font-family: "Inter Display", var(--font-sans);
 }
 
 .frame--thumb {
@@ -64,7 +76,7 @@ body {
 
 .eyebrow {
   margin: 0 0 20px;
-  font: 600 22px/1.2 var(--font-sans);
+  font: 600 22px/1.2 "Inter Display", var(--font-sans);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--primary);
@@ -77,47 +89,42 @@ body {
 
 .thumb__title {
   margin: 0;
-  font: 800 172px/0.95 var(--font-sans);
-  letter-spacing: -0.05em;
+  font: 800 150px/0.95 "Inter Display", var(--font-sans);
+  letter-spacing: -0.03em;
   white-space: nowrap;
   color: var(--text);
   text-shadow: 0 10px 60px rgba(157, 140, 255, 0.55);
 }
 
 .frame--youtube .thumb__title {
-  font-size: 150px;
+  font-size: 118px;
 }
 
 .thumb__line {
-  margin: 18px 0 0;
-  font: 700 54px/1.1 var(--font-sans);
+  margin: 16px 0 0;
+  font: 600 52px/1.1 "Inter Display", var(--font-sans);
   letter-spacing: -0.02em;
   color: var(--primary);
   text-shadow: 0 0 30px rgba(244, 200, 120, 0.35);
 }
 
 .frame--youtube .thumb__line {
-  font-size: 46px;
-}
-
-.thumb__art {
-  position: absolute;
-  inset: 0;
+  font-size: 42px;
 }
 
 .thumb__drive {
   position: absolute;
-  left: 70px;
-  bottom: 30px;
+  left: 72px;
+  bottom: 56px;
   z-index: 2;
-  width: 400px;
+  width: 340px;
   filter: drop-shadow(0 40px 60px rgba(0, 0, 0, 0.75));
 }
 
 .frame--youtube .thumb__drive {
-  left: 40px;
-  bottom: -20px;
-  width: 330px;
+  left: 48px;
+  bottom: 32px;
+  width: 230px;
 }
 
 .thumb__drive .floppy {
@@ -140,65 +147,143 @@ body {
   font-size: 15px;
 }
 
-.thumb__screen {
+/* ---------- the focal image: V44, red where the file left it, rising green ---------- */
+.focal {
+  --cell-w: 270px;
+  --cell-h: 124px;
+  --head: 56px;
+  --lift: 210px;
   position: absolute;
-  right: 56px;
-  bottom: 84px;
+  right: 72px;
+  bottom: 64px;
   z-index: 1;
-  width: 900px;
-  border-radius: 18px;
-  box-shadow:
-    0 50px 120px rgba(0, 0, 0, 0.75),
-    0 0 0 1px rgba(239, 234, 246, 0.12),
-    0 0 120px rgba(79, 227, 154, 0.18);
-  transform: perspective(1800px) rotateY(-10deg) rotateX(6deg);
-  transform-origin: right center;
+  width: calc(64px + var(--cell-w) * 3);
+  height: calc(var(--head) + var(--cell-h) * 3);
 }
 
-.frame--youtube .thumb__screen {
-  right: 30px;
+.frame--youtube .focal {
+  --cell-w: 210px;
+  --cell-h: 92px;
+  --head: 44px;
+  --lift: 150px;
+  right: 48px;
   bottom: 40px;
-  width: 790px;
 }
 
-/* cells lifting off the disk towards the screen */
-.thumb__rising {
+.focal__grid {
+  display: grid;
+  grid-template-columns: 64px repeat(3, var(--cell-w));
+  grid-template-rows: var(--head) repeat(3, var(--cell-h));
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: 0 50px 120px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(239, 234, 246, 0.12);
+  font: 700 40px/1 var(--font-mono);
+}
+
+.frame--youtube .focal__grid {
+  font-size: 32px;
+}
+
+.focal__col,
+.focal__row,
+.focal__corner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font: 600 22px/1 var(--font-mono);
+}
+
+.focal__cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 24px;
+  border-top: 1px solid var(--hairline);
+  border-left: 1px solid var(--hairline);
+  color: var(--text);
+}
+
+.focal__cell--ok {
+  color: var(--status-matched-fg);
+  background: linear-gradient(rgba(79, 227, 154, 0.12), rgba(79, 227, 154, 0.06));
+}
+
+.focal__cell--focal {
+  outline: 3px dashed rgba(255, 107, 134, 0.55);
+  outline-offset: -10px;
+}
+
+.focal__beam {
   position: absolute;
-  inset: 0;
-  z-index: 2;
+  right: 0;
+  top: calc(var(--head) - var(--lift) - 60px);
+  width: var(--cell-w);
+  height: calc(var(--lift) + var(--cell-h) + 60px);
+  background: linear-gradient(to top, rgba(255, 107, 134, 0.55), rgba(79, 227, 154, 0.7) 55%, transparent);
+  filter: blur(18px);
   pointer-events: none;
 }
 
-.chip-rise {
+.focal__ghost,
+.focal__risen {
   position: absolute;
-  padding: 10px 16px;
-  border-radius: 10px;
-  font: 700 26px/1 var(--font-mono);
+  right: 0;
+  width: var(--cell-w);
+  height: var(--cell-h);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 0 24px;
+  border-radius: 16px;
+  font: 800 44px/1 var(--font-mono);
 }
 
-.chip-rise--ok {
-  background: var(--status-matched-bg);
+.frame--youtube .focal__ghost,
+.frame--youtube .focal__risen {
+  font-size: 34px;
+}
+
+.focal__ghost {
+  top: var(--head);
+  background: rgba(58, 22, 34, 0.85);
+  border: 3px solid rgba(255, 107, 134, 0.7);
+  color: #ffa3b5;
+  opacity: 0.75;
+}
+
+.focal__risen {
+  top: calc(var(--head) - var(--lift));
+  width: calc(var(--cell-w) * 1.5);
+  transform: scale(1.12);
+  transform-origin: right bottom;
+  background: linear-gradient(160deg, #1b4a35, #11291f);
+  border: 3px solid var(--status-matched-mark);
+  color: #d9ffe9;
+  box-shadow:
+    0 0 0 8px rgba(79, 227, 154, 0.14),
+    0 0 90px rgba(79, 227, 154, 0.75),
+    0 30px 60px rgba(0, 0, 0, 0.6);
+}
+
+.focal__tag {
+  font: 600 22px/1 "Inter Display", var(--font-sans);
+  letter-spacing: 0.02em;
   color: var(--status-matched-fg);
-  border: 2px solid var(--status-matched-mark);
-  box-shadow: 0 0 30px rgba(79, 227, 154, 0.5);
 }
 
-.chip-rise--bad {
-  background: var(--status-mismatched-bg);
-  color: var(--status-mismatched-fg);
-  border: 2px solid var(--status-mismatched-mark);
-  box-shadow: 0 0 30px rgba(255, 107, 134, 0.45);
+.focal__ghost .focal__tag {
+  color: #ffa3b5;
 }
 
-.chip-rise--0 { left: 330px; bottom: 330px; opacity: 0.9; transform: rotate(-4deg); }
-.chip-rise--1 { left: 250px; bottom: 440px; opacity: 0.7; transform: rotate(3deg) scale(0.88); }
-.chip-rise--2 { left: 440px; bottom: 240px; opacity: 1; transform: rotate(-2deg) scale(1.05); }
-.chip-rise--3 { left: 480px; bottom: 420px; opacity: 0.85; transform: rotate(4deg) scale(0.92); }
-
-.frame--youtube .chip-rise--0 { left: 330px; bottom: 250px; }
-.frame--youtube .chip-rise--1 { left: 250px; bottom: 360px; }
-.frame--youtube .chip-rise--2 { left: 380px; bottom: 150px; }
-.frame--youtube .chip-rise--3 { display: none; }
+.frame--youtube .focal__tag {
+  font-size: 18px;
+}
 
 .win {
   margin: 0;
@@ -242,7 +327,7 @@ body {
   display: flex;
   align-items: center;
   gap: 14px;
-  font: 700 26px/1 var(--font-sans);
+  font: 700 26px/1 "Inter Display", var(--font-sans);
 }
 
 .brand__mark {
@@ -270,8 +355,8 @@ body {
   position: relative;
   z-index: 1;
   margin: 36px 0 0;
-  font: 800 76px/1 var(--font-sans);
-  letter-spacing: -0.035em;
+  font: 800 76px/1 "Inter Display", var(--font-sans);
+  letter-spacing: -0.02em;
 }
 
 .card__line {
@@ -279,7 +364,7 @@ body {
   z-index: 1;
   max-width: 1180px;
   margin: 18px 0 0;
-  font: 500 29px/1.35 var(--font-sans);
+  font: 500 29px/1.35 "Inter Display", var(--font-sans);
   color: var(--text-muted);
 }
 
@@ -293,8 +378,16 @@ body {
 }
 
 .card__body .win {
-  width: 1240px;
+  width: auto;
+  max-width: 1240px;
   align-self: flex-start;
+}
+
+/* A frame keeps its whole picture: taller shots get narrower instead of cut at the card's edge. */
+.card__body .win img {
+  width: auto;
+  max-width: 100%;
+  max-height: 560px;
 }
 
 .term pre {
@@ -308,4 +401,18 @@ body {
 .term .term__tools {
   padding: 28px 32px 0;
   color: var(--status-matched-fg);
+}
+
+.term--second {
+  margin-top: 24px;
+}
+
+.card__stack {
+  display: flex;
+  flex-direction: column;
+  width: 1240px;
+}
+
+.card__stack .win {
+  width: 100%;
 }
