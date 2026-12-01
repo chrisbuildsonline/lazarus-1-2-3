@@ -97,7 +97,7 @@ test("1440: approve turns V44 green, restores C44, and the downloads carry it; u
   await card(page).getByRole("button", { name: "Undo" }).click();
   await expect(grid.locator('[role="gridcell"][aria-label^="V44,"]')).toHaveAttribute("aria-label", /Mismatched$/);
   await grid.evaluate((el) => (el.scrollLeft = 0));
-  await expect(grid.locator('[role="gridcell"][data-col="2"][data-row="43"]')).toHaveAttribute("aria-label", "C44, empty");
+  await expect(grid.locator('[role="gridcell"][data-col="2"][data-row="43"]')).toHaveAttribute("aria-label", "C44, empty. Input of V44 that the file no longer holds.");
   await expect(card(page).getByRole("button", { name: "Approve repair" })).toBeFocused();
   await expect(page.locator(".totals__note--repaired")).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -134,4 +134,26 @@ test("390: the phone sheet shows the repair and approves it", async ({ page }) =
   await axe(page, "phone approved");
   await page.screenshot({ path: "e2e/screenshots/repair-approved-390.png" });
   expect(errors).toEqual([]);
+});
+
+test("390: Approve is in the sheet's bottom bar, in thumb reach without scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Open the 1991 file/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Cell V44" });
+  const bar = sheet.locator(".drawer__back");
+  await expect(bar.getByRole("button", { name: "Approve repair" })).toBeInViewport();
+  await bar.getByRole("button", { name: "Approve repair" }).click();
+  await expect(sheet.locator(".drawer__title")).toContainText("Repaired");
+  await expect(bar.getByRole("button", { name: "Approve repair" })).toHaveCount(0);
+});
+
+test("1440: Escape closes the drawer wherever the focus is", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Open the 1991 file/ }).click();
+  await expect(drawer(page)).toBeVisible();
+  await page.locator("h1").first().focus();
+  await page.keyboard.press("Escape");
+  await expect(drawer(page)).toHaveCount(0);
 });

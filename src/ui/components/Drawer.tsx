@@ -46,6 +46,19 @@ export function Drawer({ model, mode, onClose, onCopyExcel, repair }: DrawerProp
     if (phone) close.current?.focus();
   }, [phone]);
 
+  // Desktop: Escape closes the panel wherever the focus is (the grid and the panel handle it first and
+  // mark it handled). Not while a modal is up: the floppy boot's Escape is the boot's.
+  useEffect(() => {
+    if (phone) return;
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector('[aria-modal="true"]')) return;
+      e.preventDefault();
+      onClose();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [phone, onClose]);
+
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key === "Escape") {
       e.preventDefault();
@@ -135,6 +148,7 @@ export function Drawer({ model, mode, onClose, onCopyExcel, repair }: DrawerProp
     </>
   );
 
+  const proposed = repair && repair.repair.state === "proposed" ? repair : null;
   if (!phone) {
     return (
       <aside ref={root} className="drawer drawer--panel" role="complementary" aria-label={COPY.cellName(model.address)} onKeyDown={onKeyDown}>
@@ -154,10 +168,16 @@ export function Drawer({ model, mode, onClose, onCopyExcel, repair }: DrawerProp
         onKeyDown={onKeyDown}
       >
         <div className="drawer__scroll">{body}</div>
-        <div className="drawer__back">
+        {/* A proposed repair keeps its Approve in thumb reach, next to the way back. */}
+        <div className={proposed ? "drawer__back drawer__back--repair" : "drawer__back"}>
           <button type="button" className="btn-ghost" onClick={onClose}>
             {COPY.backToList}
           </button>
+          {proposed && (
+            <button type="button" className="btn-repair" onClick={() => proposed.onDecide("approve")}>
+              {COPY.repairApprove}
+            </button>
+          )}
         </div>
       </div>
     </>

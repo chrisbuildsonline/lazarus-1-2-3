@@ -80,7 +80,7 @@ for (const vp of PHONES) {
     expect((await page.locator(".summon__limits").boundingBox())!.y, "limits line starts under the fold").toBeGreaterThanOrEqual(vp.height);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     expect(await cutByPill(page, pill), "end of scroll").toEqual([]);
-    const limits = (await page.locator(".summon__limits").boundingBox())!;
+    const limits = (await page.locator(".summon__trademark").boundingBox())!;
     expect(limits.y + limits.height, "limits line above the veil at the end").toBeLessThanOrEqual((await pill.boundingBox())!.y - VEIL);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: `test-results/f19-summon-${vp.width}.png`, animations: "disabled" });

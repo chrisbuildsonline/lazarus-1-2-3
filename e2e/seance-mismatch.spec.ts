@@ -117,7 +117,8 @@ test("390: the sticky pill never covers the fine print, and the mismatch sample 
 
   // At the end of the page, the limits line ends above the pill with room to spare.
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  const limits = (await page.locator(".summon__limits").boundingBox())!;
+  // The fine print ends with the trademark notice: the last line must clear the pill too.
+  const limits = (await page.locator(".summon__trademark").boundingBox())!;
   const top = (await pill.boundingBox())!.y;
   expect(limits.y + limits.height, "limits line clears the pill").toBeLessThanOrEqual(top - 16);
 
