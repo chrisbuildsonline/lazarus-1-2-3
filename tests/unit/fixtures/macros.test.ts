@@ -75,9 +75,9 @@ describe("fixtures/macros/recorded-explanations.json", () => {
   // The four requests, written out from design.md "Fixture" and Acceptance 3.
   const requests: ExplainRequest[] = [
     { kind: "macro", text: "{GOTO}A1~{CALC}{QUIT}", stepLabels: ["Go to A1", "Press Calc (F9)", "End the macro"] },
-    // No Release 2 menu tree was sourced (evidence.md, "What the later tasks may use"), so each key
-    // after "/" up to the Enter is one unknown-key step, then Enter, then the typed rest.
-    { kind: "macro", text: "/PPRA1..D8~GQ", stepLabels: [..."PPRA1..D8"].map((k) => `Unknown menu key "${k}"`).concat(["Press Enter", 'Type "GQ"']) },
+    // Since the menu-tree spec (Kiro, fix round 4) the slash walks the Release 2 menus: Print > Printer
+    // > Range, the range typed and entered, then Go and Quit in the same menu.
+    { kind: "macro", text: "/PPRA1..D8~GQ", stepLabels: ["Print > Printer > Range", 'Type "A1..D8"', "Press Enter", "Print > Printer > Go", "Print > Printer > Quit"] },
     { kind: "macro", text: "{GOTO}D8~{DOWN 3}{EDIT}", stepLabels: ["Go to D8", "Press Down 3 times", "Press Edit (F2)"] },
     { kind: "unknown-opcode", opcode: UNKNOWN },
   ];

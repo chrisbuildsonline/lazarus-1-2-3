@@ -72,10 +72,12 @@ test.describe("the boot", () => {
     expect(gap.x + gap.width).toBeLessThanOrEqual(p.x + 1);
     expect(await ghost.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("dashed");
 
-    // The screen has shown (the Insert phase is 700 ms): the flicker runs three times, then stops.
-    await page.waitForTimeout(900);
-    const timing = await ghost.evaluate((el) => el.getAnimations().map((a) => ({ name: (a as CSSAnimation).animationName, iterations: a.effect!.getComputedTiming().iterations })));
-    expect(timing).toEqual([{ name: "boot-ghost", iterations: 3 }]);
+    // Once the screen shows (after the Insert phase) the flicker runs three times, then stops. Polled,
+    // not timed: under a loaded machine a fixed wait could land before or after it.
+    await page.locator('.boot:not([data-phase="insert"])').waitFor();
+    await expect
+      .poll(() => ghost.evaluate((el) => el.getAnimations().map((a) => ({ name: (a as CSSAnimation).animationName, iterations: a.effect!.getComputedTiming().iterations }))), { intervals: [50] })
+      .toEqual([{ name: "boot-ghost", iterations: 3 }]);
     await page.screenshot({ path: "e2e/screenshots/dead-cell-boot-1440.png" });
     await expect(boot(page)).toBeHidden({ timeout: 4000 });
     expect(errors).toEqual([]);
