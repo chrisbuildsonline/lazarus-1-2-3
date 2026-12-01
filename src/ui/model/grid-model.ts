@@ -4,6 +4,7 @@ import { a1, cellKey } from "../../parser/index.ts";
 import type { CellResult, Status } from "../../verify/index.ts";
 import type { RaisedFile } from "../../workers/verify-protocol.ts";
 import { COPY } from "../copy.ts";
+import { deadCell } from "./dead-cell.ts";
 import { formatNumber, formatValue } from "./format-value.ts";
 
 export type DisplayCell = {
@@ -18,6 +19,8 @@ export type DisplayCell = {
   repaired?: true;
   /** An input the person restored by approving a repair; the file as found had no value here. */
   restored?: true;
+  /** An empty cell that the first mismatched formula reads and the file no longer holds: a ghost. The formula's address. */
+  ghost?: string;
   /** Labels only: the columns the text may run over, itself included, while the cells to its right are empty (as 1-2-3 showed it). */
   span?: number;
 };
@@ -67,6 +70,12 @@ export function buildGridModel(raised: RaisedFile, sheetIndex = 0): GridModel {
       display.set(key, cell);
     }
   }
+  // The dead cell's empty inputs are ghosts (dead-cell spec). A restored input is a cell in the sheet, so it is none.
+  const dead = deadCell(file.verification.cells);
+  for (const i of dead?.inputs ?? []) {
+    const key = cellKey(i.col, i.row);
+    if (!display.has(key)) display.set(key, { kind: "empty", text: "", align: "right", status: null, ghost: dead!.cell });
+  }
   for (const [key, d] of display) {
     if (d.kind !== "label" || d.align !== "left") continue;
     const col = key % 65536;
@@ -86,7 +95,7 @@ export function buildGridModel(raised: RaisedFile, sheetIndex = 0): GridModel {
 
 /** "B3, 18,330, Mismatched", "A1, OBSERV", "D9, empty", "B2, no stored value, Unverifiable". */
 export function cellLabel(address: string, c: DisplayCell): string {
-  if (c.kind === "empty") return `${address}, ${COPY.emptyCell}`;
+  if (c.kind === "empty") return c.ghost ? COPY.deadInput(address, c.ghost) : `${address}, ${COPY.emptyCell}`;
   if (c.status === null) return c.restored ? `${COPY.restoredInput(address)}, ${c.text}` : `${address}, ${c.text}`;
   return `${address}, ${c.noStoredValue ? COPY.noStoredValue : c.text}, ${c.repaired ? COPY.repaired : COPY.status[c.status]}`;
 }

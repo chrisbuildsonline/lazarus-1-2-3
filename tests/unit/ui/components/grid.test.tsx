@@ -161,3 +161,73 @@ describe("Grid during the verification sweep (seance-visuals requirements 18, 21
     expect(attr(cellAt(html, /^C5, /)!, "class")).toMatch(/\bcell--matched\b/);
   });
 });
+
+describe("Grid with a pinned column (dead-cell spec)", () => {
+  let m21: GridModel;
+  beforeAll(async () => {
+    m21 = buildGridModel(await raiseFixture("fixtures/noaa-ala-wai-m21/m21tab.wk3"));
+  });
+  const x = (px: number) => `translateX(${px}px)`;
+  const at = (html: string, col: number, row: number) => gridcells(html).find((a) => attr(a, "data-col") === String(col) && attr(a, "data-row") === String(row));
+
+  it("draws C44 once, pinned: no transform, its own slot in the pins, the sheet's aria-colindex", () => {
+    const html = render(m21, { pinned: [2], focus: { col: 21, row: 43 } });
+    expect(gridcells(html).filter((a) => attr(a, "data-col") === "2" && attr(a, "data-row") === "43")).toHaveLength(1);
+    const c44 = at(html, 2, 43)!;
+    expect(attr(c44, "class")).toMatch(/\bcell--pinned\b/);
+    expect(attr(c44, "class")).toMatch(/\bcell--pin-last\b/);
+    expect(attr(c44, "class")).toMatch(/\bcell--ghost\b/);
+    expect(attr(c44, "style")).toContain("--pin:0");
+    expect(attr(c44, "style")).not.toContain("transform");
+    expect(attr(c44, "aria-colindex")).toBe("4");
+    expect(attr(c44, "aria-rowindex")).toBe("45");
+    expect(attr(c44, "aria-label")).toBe("C44, empty. Input of V44 that the file no longer holds.");
+  });
+
+  it("the pinned cell comes first in its row, right after the row number", () => {
+    const html = render(m21, { pinned: [2], focus: { col: 21, row: 43 } });
+    const row = html.split('role="row"').find((r) => r.includes('aria-rowindex="45"') && r.includes('data-row="43"'))!;
+    const order = [...row.matchAll(/data-col="(\d+)"/g)].map((m) => Number(m[1]));
+    expect(order[0]).toBe(2);
+    expect(order.slice(1)).not.toContain(2);
+  });
+
+  it("the other columns move over by the pinned width and count by slot: V44 is slot 20", () => {
+    const html = render(m21, { pinned: [2], focus: { col: 21, row: 43 } });
+    // Row number 48, one pinned column 112, then slot 20 of 112 each.
+    expect(attr(at(html, 21, 43)!, "style")).toContain(x(48 + 112 + 20 * 112));
+    // Column D (3) is slot 2: the pinned column takes C's room in front, so D stays where it was.
+    expect(attr(at(render(m21, { pinned: [2], focus: { col: 3, row: 43 } }), 3, 43)!, "style")).toContain(x(48 + 112 + 2 * 112));
+    // Column A is slot 0: it moves right by the pinned width, so nothing hides under the pinned cell at scroll 0.
+    expect(attr(at(render(m21, { pinned: [2], focus: { col: 0, row: 43 } }), 0, 43)!, "style")).toContain(x(48 + 112));
+  });
+
+  it("the pinned header is the first column header after the corner, and holds C", () => {
+    const html = render(m21, { pinned: [2] });
+    const heads = [...html.matchAll(/<div([^>]*role="columnheader"[^>]*)>([^<]*(?:<span[^>]*>[^<]*<\/span>)?)/g)];
+    expect(attr(heads[1]![1]!, "class")).toMatch(/\bgrid__colhead--pinned\b/);
+    expect(heads[1]![2]).toBe("C");
+    expect(attr(heads[1]![1]!, "aria-colindex")).toBe("4");
+    // The next header is A, not C again.
+    expect(heads[2]![2]).toBe("A");
+  });
+
+  it("keeps the counts of the sheet", () => {
+    const grid = /<div([^>]*role="grid"[^>]*)>/.exec(render(m21, { pinned: [2] }))![1]!;
+    expect(attr(grid, "aria-colcount")).toBe(String(m21.cols + 1));
+    expect(attr(grid, "aria-rowcount")).toBe(String(m21.rows + 1));
+  });
+
+  it("never renders more cells than the window and the focused cell", () => {
+    const withPin = gridcells(render(m21, { pinned: [2], focus: { col: 21, row: 43 } })).length;
+    const without = gridcells(render(m21, { focus: { col: 21, row: 43 } })).length;
+    expect(withPin).toBeLessThanOrEqual(without + 1);
+  });
+
+  it("without pins nothing changes: no pinned class, A1 at x = 48", () => {
+    const html = render(ksbase);
+    expect(html).not.toMatch(/cell--pinned|grid__colhead--pinned|cell--ghost/);
+    expect(attr(at(html, 0, 0)!, "style")).toContain(x(48));
+    expect(attr(at(html, 3, 0)!, "style")).toContain(x(48 + 3 * 112));
+  });
+});

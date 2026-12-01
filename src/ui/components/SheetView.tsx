@@ -15,7 +15,9 @@ import { filterRows, statusCounts, type Filter } from "../model/status-groups.ts
 import { useFocusReturn } from "../hooks/useFocusReturn.ts";
 import { REDUCED_MOTION, useMatchMedia } from "../hooks/useMatchMedia.ts";
 import { useSweep } from "../hooks/useSweep.ts";
+import { deadCell } from "../model/dead-cell.ts";
 import { drawerModel } from "../model/drawer-model.ts";
+import { pinnedCols } from "../model/pinned.ts";
 import { afterRepairs, repairFor } from "../model/repairs.ts";
 import { emptyLog, type RepairAction, type RepairLog } from "../../verify/repair.ts";
 import { BatchList } from "./BatchList.tsx";
@@ -93,6 +95,11 @@ export function SheetView(p: SheetViewProps) {
     const cols = model.formulaCells.map((c) => c.col);
     return cols.length === 0 ? null : { first: Math.min(...cols), last: Math.max(...cols) };
   }, [model]);
+  // The empty inputs of the dead cell stay beside the row numbers while the grid scrolls (dead-cell spec).
+  const pinned = useMemo(() => {
+    const dead = deadCell(current.verification.cells);
+    return dead ? pinnedCols(dead.inputs.map((i) => i.col)) : undefined;
+  }, [current]);
   const selected = useMemo(() => {
     const r = p.cell === null ? undefined : model.formulaCells.find((c) => c.address === p.cell);
     return r ? { col: r.col, row: r.row } : null;
@@ -189,6 +196,7 @@ export function SheetView(p: SheetViewProps) {
                 onEscape={p.cell === null ? undefined : p.onCloseCell}
                 sweep={sweepable ? { lit: sweep.lit, rank: sweep.plan.rank } : undefined}
                 formulaCols={formulaCols}
+                pinned={pinned}
               />
             </section>
           )}

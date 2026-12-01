@@ -80,3 +80,47 @@ describe("columnLetters", () => {
     expect([0, 25, 26, 255].map(columnLetters)).toEqual(["A", "Z", "AA", "IV"]);
   });
 });
+
+describe("the dead cell in the grid model (dead-cell spec)", () => {
+  const M21 = "fixtures/noaa-ala-wai-m21/m21tab.wk3";
+
+  it("m21tab.wk3: C44 is a ghost that names the cell that reads it", async () => {
+    const model = buildGridModel(await raiseFixture(M21));
+    // Column C is 2, row 44 is 43 (0-based); the file holds C45 and C46 but no C44.
+    const c44 = model.at(2, 43);
+    expect(c44).toMatchObject({ kind: "empty", text: "", status: null, ghost: "V44" });
+    expect(cellLabel("C44", c44)).toBe("C44, empty. Input of V44 that the file no longer holds.");
+    expect(model.at(2, 44).ghost).toBeUndefined();
+    expect(cellLabel("C45", model.at(2, 44))).toBe("C45, 13.158");
+  });
+
+  it("after an approved repair C44 is the restored number, not a ghost; after undo it is the ghost again", async () => {
+    const { approveRepair, emptyLog, undoRepair } = await import("../../../../src/verify/repair.ts");
+    const { withRepairs } = await import("../../../../src/ui/model/repairs.ts");
+    const file = await raiseFixture(M21);
+    const approved = approveRepair(emptyLog, "A!V44", "2026-12-01T00:00:00.000Z");
+    const restored = buildGridModel(withRepairs(file, approved)).at(2, 43);
+    expect(restored).toMatchObject({ kind: "number", restored: true, text: "14.331" });
+    expect(restored.ghost).toBeUndefined();
+    const undone = buildGridModel(withRepairs(file, undoRepair(approved, "A!V44", "2026-12-01T00:01:00.000Z"))).at(2, 43);
+    expect(undone).toMatchObject({ kind: "empty", ghost: "V44" });
+  });
+
+  it("KSBASE has no ghost, and a mismatch whose inputs are all present has none", async () => {
+    const ks = buildGridModel(await raiseFixture(KSBASE));
+    for (let row = 0; row < ks.rows; row++) for (let col = 0; col < ks.cols; col++) expect(ks.at(col, row).ghost).toBeUndefined();
+    const full = handBuilt([formula(2, 0, 1)], [result(2, 0, "C1", "mismatched", 1, { inputs: [{ address: "A1", kind: "number", value: { t: "num", v: 1 }, cached: { t: "num", v: 1 } }] })]);
+    expect(buildGridModel(full).at(0, 0).ghost).toBeUndefined();
+  });
+
+  it("a label next to the ghost does not run over it", () => {
+    // B1 is a label; C1 is the ghost of D1's input; D1 reads it.
+    const file = handBuilt(
+      [label(1, 0, "'", "A long label"), formula(3, 0, 1)],
+      [result(3, 0, "D1", "mismatched", 1, { inputs: [{ address: "C1", kind: "empty", value: null, cached: null }] })],
+    );
+    const model = buildGridModel(file);
+    expect(model.at(2, 0).ghost).toBe("D1");
+    expect(model.at(1, 0).span).toBeUndefined();
+  });
+});

@@ -1083,6 +1083,7 @@ pre {
   position: sticky;
   top: 0;
   z-index: 3;
+  display: flex;
   height: var(--grid-head);
   background: var(--surface);
   border-bottom: 1px solid var(--hairline);
@@ -1092,6 +1093,7 @@ pre {
   position: sticky;
   left: 0;
   z-index: 1;
+  flex: none;
   width: var(--grid-rowhead);
   height: 100%;
   background: var(--surface);
@@ -1120,6 +1122,7 @@ pre {
   position: absolute;
   top: 0;
   left: 0;
+  display: flex;
   width: 100%;
   height: var(--grid-row);
 }
@@ -1128,6 +1131,7 @@ pre {
   position: sticky;
   left: 0;
   z-index: 2;
+  flex: none;
   width: var(--grid-rowhead);
   height: 100%;
   display: flex;
@@ -1156,6 +1160,30 @@ pre {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   cursor: default;
+}
+
+/* Pinned columns (dead-cell spec): in flow right after the row number, stuck there while the other
+   columns scroll under them. `--pin` is the column's place among the pinned ones. */
+.cell--pinned {
+  position: sticky;
+  top: auto;
+  left: calc(var(--grid-rowhead) + var(--pin) * var(--grid-col));
+  flex: none;
+  background: var(--surface);
+}
+
+.grid__colhead--pinned {
+  position: sticky;
+  top: auto;
+  left: calc(var(--grid-rowhead) + var(--pin) * var(--grid-col));
+  z-index: 1;
+  flex: none;
+  background: var(--surface);
+}
+
+.cell--pin-last,
+.grid__colhead--pin-last {
+  border-right: 2px solid var(--text-muted);
 }
 
 .cell--left {
@@ -1245,6 +1273,11 @@ pre {
 .cell:focus-visible {
   z-index: 2;
   border-radius: var(--radius-xs);
+}
+
+/* Columns scrolled left pass under a pinned cell (above a label that runs on, a selected cell, a focused one). */
+.cell.cell--pinned {
+  z-index: 3;
 }
 
 /* ---------- the verification sweep (DESIGN.md 4.2) ----------
@@ -2755,14 +2788,46 @@ pre {
   }
 }
 
-.cell--restored {
-  outline: 1.5px dashed var(--status-matched-mark);
+/* The cell the file no longer holds: a dashed outline where a value used to be (dead-cell spec). */
+.cell--ghost {
+  outline: 1.5px dashed var(--status-mismatched-mark);
   outline-offset: -4px;
   border-radius: var(--radius-xs);
 }
 
+/* An approved repair brings a value back: the ghost turns solid and the value rises into the cell, once.
+   The cell's own transform places it, so only its value and its glow move. */
+.cell--restored {
+  overflow: hidden;
+  background: var(--status-matched-bg);
+  outline: 1.5px solid var(--status-matched-mark);
+  outline-offset: -4px;
+  border-radius: var(--radius-xs);
+  animation: restored-glow calc(var(--dur-slow) * 2) var(--ease-out) 1;
+}
+
 .cell--restored .cell__value {
   color: var(--status-matched-fg);
+  animation: restored-rise calc(var(--dur-slow) * 2) var(--ease-out) 1;
+}
+
+@keyframes restored-rise {
+  from {
+    transform: translateY(var(--space-4));
+  }
+}
+
+@keyframes restored-glow {
+  40% {
+    box-shadow: var(--glow-matched);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell--restored,
+  .cell--restored .cell__value {
+    animation: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3048,6 +3113,7 @@ pre {
   text-align: right;
 }
 
+/* A cell never moves or grows: its text rises inside it, and its box clips the text (dead-cell spec, 8). */
 .boot__cell {
   align-self: center;
   min-width: 0;
@@ -3058,6 +3124,10 @@ pre {
   transition:
     background-color var(--dur-slow) var(--ease-out),
     color var(--dur-slow) var(--ease-out);
+}
+
+.boot__text {
+  display: block;
 }
 
 .boot__cell--left {
@@ -3074,23 +3144,23 @@ pre {
 
 .boot__cell.is-risen {
   font-weight: 600;
+}
+
+.boot__cell.is-risen .boot__text {
   animation: boot-rise calc(var(--dur-slow) * 2) var(--ease-out) 1;
 }
 
 @keyframes boot-rise {
   from {
-    transform: translateY(8px);
-    opacity: 0.4;
-  }
-  50% {
-    transform: translateY(-4px);
+    transform: translateY(100%);
   }
 }
 
 .boot__cell.is-matched {
   background: var(--status-matched-bg);
   color: var(--status-matched-fg);
-  box-shadow: var(--glow-matched);
+  outline: 1px solid var(--status-matched-mark);
+  outline-offset: -1px;
 }
 
 .boot__cell.is-mismatched {
@@ -3129,8 +3199,44 @@ pre {
 
 @keyframes boot-finding {
   40% {
-    transform: scale(1.12);
-    filter: drop-shadow(0 0 8px var(--status-mismatched-mark));
+    outline: 2px solid var(--status-mismatched-mark);
+    outline-offset: -2px;
+  }
+}
+
+/* The cell the file no longer holds: a dashed outline where a value used to be, and the word "gone".
+   It blinks three times when the screen shows, then stays (dead-cell spec, 5 and 6). */
+.boot__ghost {
+  outline: 1.5px dashed var(--status-mismatched-mark);
+  outline-offset: -2px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.boot:not([data-phase="insert"]) .boot__ghost {
+  animation: boot-ghost calc(var(--dur-slow) * 2) steps(1, end) 3;
+}
+
+@keyframes boot-ghost {
+  0% {
+    outline-color: var(--status-mismatched-mark);
+  }
+  50% {
+    outline-color: transparent;
+  }
+}
+
+/* Two window columns that are not neighbours in the sheet: a narrow dashed strip between them. */
+.boot__gap {
+  justify-self: center;
+  width: 0;
+  border-left: 1.5px dashed var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot__ghost,
+  .boot:not([data-phase="insert"]) .boot__ghost {
+    animation: none;
   }
 }
 

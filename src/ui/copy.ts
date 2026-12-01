@@ -158,6 +158,8 @@ export const COPY = {
   bootFindingEmpty: (cell: string, value: string, inputs: string) => `${cell} remembers ${value}, but ${inputs} is gone: its own inputs can't produce it.`,
   bootFinding: (cell: string, value: string) => `${cell} remembers ${value}, and its formula no longer gives that.`,
   bootRaised: "raised",
+  deadGhost: "gone",
+  deadInput: (address: string, cell: string) => `${address}, empty. Input of ${cell} that the file no longer holds.`,
   bootDrive: (file: string) => `A:\\${file.toUpperCase()}`,
   repairTitle: "Proposed repair",
   repairRestore: (input: string, value: string) => `Restore ${input} = ${value}`,

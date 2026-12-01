@@ -4,7 +4,10 @@
 import type { CellResult, Totals } from "../../verify/index.ts";
 import type { WireSheet } from "../../workers/verify-protocol.ts";
 import { COPY } from "../copy.ts";
+import { deadCell } from "./dead-cell.ts";
 import { formatNumber, formatValue } from "./format-value.ts";
+import { partialTotals } from "./sweep.ts";
+import { pinnedCols } from "./pinned.ts";
 
 /** Fixed phase lengths in ms; the whole boot is their sum, under 4 s. The count holds long enough to read. */
 export const BOOT = { insertMs: 700, screenMs: 500, riseMs: 1800, countMs: 900 } as const;
@@ -47,7 +50,31 @@ export type BootCell = {
   status?: CellResult["status"];
 };
 
-export type BootWindow = { cols: number[]; rows: number[]; cells: BootCell[]; formulas: number };
+/** An empty input of the dead cell, inside the window: drawn as a ghost (dead-cell spec). */
+export type BootGhost = { address: string; col: number; row: number; /** The formula cell that reads it. */ cell: string };
+
+export type BootWindow = {
+  cols: number[];
+  rows: number[];
+  cells: BootCell[];
+  formulas: number;
+  /** The window columns that are followed by a gap: the next window column is not their neighbour in the sheet. */
+  gaps: number[];
+  ghosts: BootGhost[];
+};
+
+/** Empty rows shown after the file's last row. */
+const PAD_ROWS = 2;
+
+/** The rise order: verify order with the mismatched cells moved to the end, so the boot ends on the cell the file cannot prove. */
+export function bootOrder(results: readonly CellResult[]): CellResult[] {
+  return [...results.filter((r) => r.status !== "mismatched"), ...results.filter((r) => r.status === "mismatched")];
+}
+
+/** The status line's totals when `risen` of the formula cells have risen, in the rise order of the window. */
+export function bootPartial(results: readonly CellResult[], engine: Totals, risen: number): Totals {
+  return partialTotals(bootOrder(results), engine, risen);
+}
 
 const range = (from: number, count: number) => Array.from({ length: count }, (_, i) => from + i);
 
@@ -88,20 +115,28 @@ export function fitNumber(n: number, width = 7): string {
  */
 export function bootWindow(sheet: WireSheet, results: readonly CellResult[], maxCols = 8, maxRows = 12): BootWindow {
   const cells = sheet.cells;
-  if (cells.length === 0) return { cols: [], rows: [], cells: [], formulas: 0 };
+  if (cells.length === 0) return { cols: [], rows: [], cells: [], formulas: 0, gaps: [], ghosts: [] };
   const target = results.find((r) => r.status === "mismatched") ?? results[0];
   const lo = { col: Math.min(...cells.map((c) => c.col)), row: Math.min(...cells.map((c) => c.row)) };
   const hi = { col: Math.max(...cells.map((c) => c.col)), row: Math.max(...cells.map((c) => c.row)) };
   const at = target ?? lo;
-  // Columns stay inside the used range (a wide sheet scrolls there); rows fill the screen.
-  const colStart = at.col - lo.col < maxCols ? lo.col : Math.max(lo.col, Math.min(at.col - Math.floor(maxCols / 2), hi.col - maxCols + 1));
-  const cols = range(colStart, maxCols);
-  const rows = span(at.row, lo.row, maxRows, 2);
+  // Columns stay inside the used range (a wide sheet scrolls there). A dead input column that the
+  // window does not hold goes in front of it, and the formula columns give up the room.
+  const colsOf = (count: number) => {
+    const start = at.col - lo.col < count ? lo.col : Math.max(lo.col, Math.min(at.col - Math.floor(count / 2), hi.col - count + 1));
+    return range(start, count);
+  };
+  const dead = deadCell(results);
+  let cols = colsOf(maxCols);
+  const missing = dead ? pinnedCols(dead.inputs.map((i) => i.col)).filter((c) => !cols.includes(c)) : [];
+  if (missing.length > 0 && missing.length < maxCols) cols = [...missing, ...colsOf(maxCols - missing.length)].sort((a, b) => a - b);
+  const gaps = cols.filter((c, i) => i < cols.length - 1 && cols[i + 1]! - c > 1);
+  // Rows: around the anchor, but the screen ends two empty rows after the file's last row.
+  const rows = span(at.row, lo.row, maxRows, 2).filter((r) => r <= hi.row + PAD_ROWS);
   const inside = (c: { col: number; row: number }) => cols.includes(c.col) && rows.includes(c.row);
   const byKey = new Map(results.map((r) => [`${r.col}:${r.row}`, r]));
   // Verify order, with the mismatched cells last: the boot ends on the cell the file cannot prove.
-  const rising = results.filter(inside);
-  const ordered = [...rising.filter((r) => r.status !== "mismatched"), ...rising.filter((r) => r.status === "mismatched")];
+  const ordered = bootOrder(results).filter(inside);
   let rank = 0;
   const order = new Map(ordered.map((r) => [`${r.col}:${r.row}`, rank++]));
   const taken = new Set(cells.filter(inside).map((c) => `${c.col}:${c.row}`));
@@ -117,7 +152,8 @@ export function bootWindow(sheet: WireSheet, results: readonly CellResult[], max
     const text = r?.cached?.t === "num" ? fitNumber(r.cached.v) : r ? formatValue(r.cached, "cached") : fitNumber(c.cached);
     return { col: c.col, row: c.row, text, align: "right", span: 1, ...(r ? { rank: order.get(`${c.col}:${c.row}`)!, status: r.status } : {}) };
   });
-  return { cols, rows, cells: shown, formulas: order.size };
+  const ghosts = (dead?.inputs ?? []).filter((i) => inside(i) && !taken.has(`${i.col}:${i.row}`)).map((i): BootGhost => ({ address: i.address, col: i.col, row: i.row, cell: dead!.cell }));
+  return { cols, rows, cells: shown, formulas: order.size, gaps, ghosts };
 }
 
 /** The line the boot ends on, from the engine's totals (or the values read, for a file without formulas). */

@@ -8,10 +8,9 @@ import { useEffect, useMemo, useRef } from "react";
 import type { RaisedFile } from "../../workers/verify-protocol.ts";
 import { COPY } from "../copy.ts";
 import { useBoot } from "../hooks/useBoot.ts";
-import { BOOT_TOTAL_MS, bootWindow, countLine, findingLine, phaseAt, risenAt } from "../model/boot.ts";
+import { BOOT_TOTAL_MS, bootPartial, bootWindow, countLine, findingLine, phaseAt, risenAt } from "../model/boot.ts";
 import { formatNumber } from "../model/format-value.ts";
 import { columnLetters } from "../model/grid-model.ts";
-import { partialTotals } from "../model/sweep.ts";
 import { FloppyDrive } from "./FloppyDrive.tsx";
 
 export type BootOverlayProps = { file: RaisedFile; phone: boolean; reduced: boolean; onEnd: () => void };
@@ -23,13 +22,26 @@ export function BootOverlay({ file, phone, reduced, onEnd }: BootOverlayProps) {
   const t = useBoot(reduced, onEnd);
   const phase = reduced ? "count" : phaseAt(t);
   const risen = reduced ? win.formulas : risenAt(t, win.formulas);
-  const partial = partialTotals(cells, totals, reduced ? cells.length : risenAt(t, cells.length));
+  // The status line counts in the window's rise order (the mismatched cell last), so it never gets ahead of the screen.
+  const partial = bootPartial(cells, totals, reduced ? cells.length : risenAt(t, cells.length));
   const final = phase === "count" || phase === "done" || t >= BOOT_TOTAL_MS;
   const finding = useMemo(() => findingLine(cells), [cells]);
   const skip = useRef<HTMLButtonElement>(null);
   useEffect(() => skip.current?.focus(), []);
 
-  const col = new Map(win.cols.map((c, i) => [c, i + 2]));
+  // One track for the row numbers, one per window column, and a narrow one after a column that is
+  // followed by a gap (the next window column is not its neighbour in the sheet).
+  const tracks = ["4ch"];
+  const col = new Map<number, number>();
+  const gapTracks: number[] = [];
+  for (const c of win.cols) {
+    tracks.push("minmax(0, 1fr)");
+    col.set(c, tracks.length);
+    if (win.gaps.includes(c)) {
+      tracks.push("var(--space-3)");
+      gapTracks.push(tracks.length);
+    }
+  }
   const row = new Map(win.rows.map((r, i) => [r, i + 2]));
   const raised = phase === "rise" || final;
 
@@ -45,7 +57,7 @@ export function BootOverlay({ file, phone, reduced, onEnd }: BootOverlayProps) {
             <span>{COPY.bootDrive(file.name)}</span>
             <span>{raised ? COPY.bootRaised : COPY.bootStored}</span>
           </div>
-          <div className="boot__sheet" style={{ "--boot-cols": win.cols.length, "--boot-rows": win.rows.length } as Record<string, number>}>
+          <div className="boot__sheet" style={{ gridTemplateColumns: tracks.join(" ") }}>
             {win.cols.map((c) => (
               <span key={`c${c}`} className="boot__head" style={{ gridColumn: col.get(c), gridRow: 1 }}>
                 {columnLetters(c)}
@@ -56,6 +68,14 @@ export function BootOverlay({ file, phone, reduced, onEnd }: BootOverlayProps) {
                 {r + 1}
               </span>
             ))}
+            {gapTracks.map((g) => (
+              <span key={`g${g}`} className="boot__gap" aria-hidden="true" style={{ gridColumn: g, gridRow: `1 / span ${win.rows.length + 1}` }} />
+            ))}
+            {win.ghosts.map((g) => (
+              <span key={`ghost${g.address}`} className="boot__cell boot__ghost" style={{ gridColumn: col.get(g.col), gridRow: row.get(g.row) }}>
+                <span className="boot__text">{COPY.deadGhost}</span>
+              </span>
+            ))}
             {win.cells.map((c) => {
               const up = c.rank !== undefined && c.rank < risen;
               const classes = ["boot__cell", `boot__cell--${c.align}`];
@@ -63,7 +83,7 @@ export function BootOverlay({ file, phone, reduced, onEnd }: BootOverlayProps) {
               if (up) classes.push("is-risen", `is-${c.status}`);
               return (
                 <span key={`${c.col}:${c.row}`} className={classes.join(" ")} style={{ gridColumn: `${col.get(c.col)} / span ${c.span}`, gridRow: row.get(c.row) }}>
-                  {c.text}
+                  <span className="boot__text">{c.text}</span>
                 </span>
               );
             })}
