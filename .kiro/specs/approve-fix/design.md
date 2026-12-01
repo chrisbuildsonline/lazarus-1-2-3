@@ -22,7 +22,7 @@ src/ui/
   components/RepairCard.tsx       the drawer block
   components/Drawer.tsx           renders RepairCard when the cell has a proposal; after approval the green repaired note replaces the red Why
   components/StatusPill.tsx       the Repaired pill (Matched tint, own glyph and text)
-  components/TotalsSurface.tsx    the after-repair line and the "100.0% after repair" headline figure
+  components/TotalsSurface.tsx    the after-repair line and the "100.0% after repair" headline figure (counted up by `useTicker`)
   components/ProofBar.tsx         the hatched repaired segment
   components/Grid.tsx, StatusList.tsx   cell--repaired, cell--restored
   styles/app.css                  block styles (tokens only)

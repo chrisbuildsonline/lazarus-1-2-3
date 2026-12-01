@@ -96,7 +96,7 @@ Terms:
 
 ### Macros view (app)
 
-59. The top bar SHALL show step tabs in the order Sheet, Macros. The Macros tab SHALL show the number of waiting items after the label ("Macros 4") and no number when none wait. The Report step is not built, so no Report tab SHALL render, and the step list SHALL keep its slot so the order stays as in DESIGN.md section 4. Tabs SHALL use the pill-tab pattern of DESIGN.md section 3: `role="tablist"`, `aria-selected`, roving tabindex, Left and Right arrows. On phone the same tabs SHALL sit under the title as the segmented control.
+59. The top bar SHALL show step tabs in the order Sheet, Macros, Report (the Report step was added by the report-tab spec; `StepTabs.tsx`). The Macros tab SHALL show the number of waiting items after the label ("Macros 4") and no number when none wait. The Report tab has no count. Tabs SHALL use the pill-tab pattern of DESIGN.md section 3: `role="tablist"`, `aria-selected`, roving tabindex, Left and Right arrows. On phone the same tabs SHALL sit under the title as the segmented control.
 60. The Macros view SHALL have one `h1` "Macros", the status line `N waiting · N approved · N rejected` (approved and rejected parts only when above 0), and the AI line "The model only explains. It never reads or changes a number." (`COPY.aiLine`). The page title SHALL read "Macros · FILE · Lazarus 1-2-3".
 61. The view SHALL have no primary pill in the top bar. The one primary pill SHALL be Approve in the detail panel.
 62. A file with no queue items SHALL show "No macros in this file." (`COPY.macroEmpty`) in the queue surface. For a WK3 or DBF file it SHALL add the line "Macros in WK3 files and dBase tables are not read yet." A file with `macroNotes` SHALL list them in a muted block under the status line.
@@ -145,7 +145,7 @@ Terms:
 - Letting an approved opcode change verification. Feeding an approved suggestion to the engine needs a decision on how a suggestion becomes an evaluated function. This feature records the human decision only.
 - Macros in WK3 files and in DBF files, `{MENUBRANCH}` and `{MENUCALL}` menu builders, `/X` commands, nested braces, 1-2-3 Release 3 and later menus, and Symphony menus.
 - Translating macros to VBA, Office Scripts or any code.
-- A Report view, and a way to download the report from the Macros step (the report links stay on the Sheet step).
+- A Report view, and a way to download the report from the Macros step (the report links stay on the Sheet step). (The Report view was built later by the report-tab spec.)
 - Saving decisions between sessions, and a batch-wide queue.
 - A retry button for an unavailable explanation (reload the file).
 - Paid APIs, API keys, remote endpoints, streaming and tool use.
@@ -155,7 +155,7 @@ Terms:
 - **Menu and brace tables.** This spec does not trust memory for the 1-2-3 Release 2 menu tree or the macro keywords. Task 1 must source them. IF a part cannot be sourced, THEN that part stays out of the table and its letters give `unknown-key` steps, and the acceptance examples move to what was sourced.
 - **A slash inside typed text.** Requirement 25 says a `/` after typed text is part of the text. Task 1 checks this against a macro reference. If the reference says otherwise, requirement 25 changes first.
 - **Ollama and CORS.** A page served from a static host reaches Ollama only if Ollama allows the page's origin (`OLLAMA_ORIGINS`). A page on `localhost` works with the defaults. When the origin is not allowed the explanation is "unavailable", which is the specified fallback. The README says so.
-- **Report tab.** The spec renders no dead tab. If the owner wants a disabled "Report" tab for the layout, it is a one-line change in the step list.
+- **Report tab.** Settled later: the Report tab is built (report-tab spec), so the step list now has three tabs.
 - **Opcode approval wording.** Requirement 69 replaces the DESIGN.md sentence because the engine cannot yet use an approved opcode. DESIGN.md is not edited by this feature.
 - **Kind label.** DESIGN.md shows "Macro step" for rows. The queue has one item per macro, so the row says "Macro".
 - **Model name for the recorded fixture.** The fixture's text is hand-written. The model name shown is "recorded fixture", never a real model name.

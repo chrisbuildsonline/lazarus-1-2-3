@@ -74,7 +74,7 @@ The table renders every row. The corpus' largest report is a few hundred rows; a
 
 - Inputs of a row (the list under Reason in the downloaded page) are not shown in the tab; the Sheet drawer and the download have them.
 - No virtualised table, no search or filter in the table.
-- The README, `product.md` and `structure.md` still say "no Report tab". They are outside this agent's write paths and need a one-line edit.
+- `product.md` and `structure.md` said "no Report tab" when this was written; they were corrected on 2026-12-01 (the README is outside `.kiro`).
 
 ## Tests
 

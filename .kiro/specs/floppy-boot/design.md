@@ -32,11 +32,11 @@ Dependency rules: `src/ui/model/boot.ts` imports no React and no DOM (`tests/uni
 ## Timing
 
 ```ts
-export const BOOT = { insertMs: 700, screenMs: 500, riseMs: 1800, countMs: 900 } as const;
+export const BOOT = { insertMs: 600, screenMs: 400, riseMs: 1500, countMs: 1400 } as const;
 // BOOT_TOTAL_MS = 3900; BOOT_STATIC_MS = 2000 (reduced motion); BOOT_FRAME_MS = 50
 ```
 
-The total is 3,900 ms, under the 4,000 ms cap. Count is 900 ms so the line can be read. `phaseAt(t)` and `risenAt(t, n)` are pure functions of elapsed time, so the unit test walks time without a clock: phases change at 700, 1,200, 3,000 and 3,900 ms; `risenAt` is 0 before the Rise phase, never decreases, and is `n` at its end, with at most one step per 50 ms.
+The total is 3,900 ms, under the 4,000 ms cap. Count is 1,400 ms: the phase holds the finding card (fix round 3), so the line can be read. `phaseAt(t)` and `risenAt(t, n)` are pure functions of elapsed time, so the unit test walks time without a clock: phases change at 600, 1,000, 2,500 and 3,900 ms; `risenAt` is 0 before the Rise phase, never decreases, and is `n` at its end, with at most one step per 50 ms.
 
 `useBoot(reduced, onEnd)` keeps one `performance.now()` origin and one `requestAnimationFrame` loop that sets the time in 50 ms steps, and calls `onEnd` at 3,900 ms. A `keydown` listener ends the boot on Escape. Under reduced motion no loop starts, the time is set to the total (the final frame) and a 2,000 ms timeout ends it. The effect's cleanup cancels the frame, the timer and the listener, so unmounting leaves nothing behind. CSS transitions and one-shot animations use `--dur-*` tokens, none infinite (`animation: ... 1`), and reduced motion zeroes them.
 
@@ -90,7 +90,7 @@ export function shouldPlayBoot(storage = globalThis.localStorage): boolean // fa
 
 ## The stakes sample
 
-`SampleKind = "proof" | "mismatch" | "stakes" | "macros"`. `SAMPLES.stakes = { name: "TEPBAH.WK1", url }`, imported with `?url&no-inline` from `fixtures/dol-eta-budget-1999/TEPBAH.WK1`. The first screen shows it as the second ghost card under the one primary pill ("Open a 1990s jobs budget", meta "TEPBAH.WK1 · U.S. job training, FY 1984-99 · 246 formulas"), and `stakesSampleLine` names the source and the years. The first screen's order is: the pill "Open the 1991 file" (`SAMPLES.mismatch`, opened on V44), then "Summon the sample" (`SAMPLES.proof`) and the jobs budget.
+`SampleKind = "proof" | "mismatch" | "stakes" | "macros"`. `SAMPLES.stakes = { name: "TEPBAH.WK1", url }`, imported with `?url&no-inline` from `fixtures/dol-eta-budget-1999/TEPBAH.WK1`. The first screen shows it as the second ghost card under the one primary pill ("Open a 1990s jobs budget", meta "TEPBAH.WK1 · U.S. job training, FY 1984-99 · 246 formulas"), and `stakesSampleLine` names the source and the years. The first screen's order is: the pill "Open the 1991 file" (`SAMPLES.mismatch`, opened on V44), then "Summon the sample" (`SAMPLES.proof`) and the jobs budget (`SAMPLES.stakes`, opened on F13, its first @SUM total, filter "All").
 
 The file is the U.S. Department of Labor, Employment and Training Administration's "Training and Employment Programs, Summary of Budget Authority, FY 1984 to Current (Dollars in 000's)", as published in 2001 (Internet Archive capture of `doleta.gov/budget/tepbah.wk1`, public domain under 17 U.S.C. 105). It has 1,327 cells and 246 formulas, most of them @SUM totals, and all 246 match exactly. `evidence.md` records the candidates and the two decisions: the values-only OMB table first, then this file once it was found. `HIST01Z1.WK1` stays in the corpus, and the app still says what a file without formulas has: the Sheet view shows "No formulas" with the values read as stored, and the boot ends on "990 values read as stored. No formulas to check." (`bootValues`).
 
@@ -98,7 +98,7 @@ The file is the U.S. Department of Labor, Employment and Training Administration
 
 `tests/unit/ui/model/boot.test.ts`:
 
-- the phases total under 4,000 ms and change at 700, 1,200, 3,000 and 3,900 ms; `risenAt` is 0 before the Rise phase, never decreases, and is 160 at its end;
+- the phases total under 4,000 ms and change at 600, 1,000, 2,500 and 3,900 ms; `risenAt` is 0 before the Rise phase, never decreases, and is 160 at its end;
 - the window of `m21tab.wk3` holds V44 with the stored value fitted to the screen (`0.01228`), status mismatched and the last rank, and shows 5 rows (44 to 48, the file's three and two empty ones), not 12;
 - the window of KSBASE starts at the top left with ranked formulas; the window of `HIST01Z1.WK1` (values only) has no ranks and its title label spans four columns;
 - `fitNumber` keeps what fits and shortens the rest to 7 characters; `findingLine` gives the V44 sentence for m21 and null for KSBASE;
@@ -124,7 +124,7 @@ Not written: a batch of two files or a DBF file playing no boot, and an axe run 
 - One module (`model/boot.ts`) holds the plan, the window and the count line; the setting lives in `io/boot-setting.ts`. The first design had `boot-plan.ts`, `boot-window.ts` and `boot-setting.ts` under `model/`, plus a `TextScreen.tsx`; the text screen is inside `BootOverlay.tsx`.
 - Boot state is `useState` in `App.tsx`, not in the reducer, and `SheetView` takes a `quiet` prop instead of `useSweep` taking a start time and duration. `sweep.ts` and `useSweep.ts` are unchanged.
 - No new colour tokens. The first design added `--drive-*` and `--dos-*` and called the overlay a palette exception.
-- Timings are 700, 500, 1,800 and 900 ms (3,900), not 800, 700, 2,000 and 300 (3,800).
+- Timings are 600, 400, 1,500 and 1,400 ms (3,900), not 800, 700, 2,000 and 300 (3,800). The first build used 700, 500, 1,800 and 900 ms (also 3,900); fix round 3 moved 700 ms from the disk, the screen and the rise to the Count phase, so the finding card holds longer.
 - The window holds the dead cell's empty input columns (dead-cell spec) but not other precedents, a phone window is 4 columns by 9 rows, and a window ends two empty rows after the file's last row instead of filling its row count (the first design and the first build filled it with empty rows; dead-cell requirement 7 replaced that, 2026-12-01).
 - The mismatched cells rise last and a red finding line follows the count line; the first design ended on the count alone.
 - The screen fits numbers to 7 characters (`fitNumber`, now in `src/ui/model/fit-number.ts` and re-exported by `boot.ts`; the grid uses the same function at 8 characters, `COLUMN_CHARS`); the first design clipped and never rounded. Only the screen is shortened: the checks, the sheet, the XLSX and the report keep the stored double.
