@@ -31,7 +31,7 @@ async function axe(page: Page, label: string) {
 
 async function open(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: /Open a real mismatch/ }).click();
+  await page.getByRole("button", { name: /Open the 1991 file/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "m21tab.wk3" })).toBeVisible();
   await expect(page.getByRole("complementary", { name: "Cell V44" })).toBeVisible();
 }
@@ -72,7 +72,13 @@ test("1440: approve turns V44 green, restores C44, and the downloads carry it; u
   await expect(card(page).getByRole("button", { name: "Undo" })).toBeFocused();
   await expect(page.locator(".totals__note--repaired")).toHaveText("1 repaired by you. After repair: 7 matched, 1 repaired, 0 mismatched, 0 unverifiable.");
   // As found stays as found.
-  await expect(page.getByRole("region", { name: "Totals" }).getByRole("img")).toHaveAttribute("aria-label", "7 matched, 1 mismatched, 0 unverifiable");
+  await expect(page.getByRole("region", { name: "Totals" }).getByRole("img")).toHaveAttribute("aria-label", "7 matched, 1 mismatched, 0 unverifiable, 1 of them repaired by you");
+  // The repair pays off on the totals: the bar gets a repaired segment and 100.0% after repair.
+  await expect(page.locator(".proof__seg--repaired")).toHaveCount(1);
+  await expect(page.locator(".tile__after")).toHaveText("100.0% after repair");
+  // The drawer tells the repaired story, not the as-found one: no ERR, no red "Why".
+  await expect(drawer(page).locator(".stat__value")).toHaveText([formatNumber(0.012281069011234387), formatNumber(repair.recheck)]);
+  await expect(drawer(page).locator(".drawer__cause--repaired")).toContainText("As found, C44 was empty");
   await expect(page.getByRole("status").filter({ hasText: "Repair approved: C44 restored, V44 now matches." })).toBeVisible();
   await axe(page, "approved");
   await page.screenshot({ path: "e2e/screenshots/repair-approved-1440.png" });
@@ -116,7 +122,7 @@ test("390: the phone sheet shows the repair and approves it", async ({ page }) =
   const errors = watch(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: /Open a real mismatch/ }).click();
+  await page.getByRole("button", { name: /Open the 1991 file/ }).click();
   const sheet = page.getByRole("dialog", { name: "Cell V44" });
   await expect(sheet).toBeVisible();
   const box = sheet.locator(".repair");

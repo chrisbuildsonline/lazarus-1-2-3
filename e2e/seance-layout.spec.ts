@@ -60,12 +60,12 @@ for (const vp of VIEWPORTS) {
     test("Summon view", async ({ page }, testInfo) => {
       const problems = watchProblems(page);
       await page.goto("/");
-      await expect(h1(page, "Raise a Lotus 1-2-3 file")).toBeVisible();
+      await expect(h1(page, "This 1991 file remembers a number its own inputs can't produce.")).toBeVisible();
       await snap(page, testInfo, `summon-${vp.name}`);
-      if (phone) await expectStickyPill(page, "Summon the sample");
+      if (phone) await expectStickyPill(page, "Open the 1991 file");
       else {
-        await expectInViewport(page, h1(page, "Raise a Lotus 1-2-3 file"));
-        await expectInViewport(page, page.getByRole("button", { name: "Summon the sample" }));
+        await expectInViewport(page, h1(page, "This 1991 file remembers a number its own inputs can't produce."));
+        await expectInViewport(page, page.getByRole("button", { name: "Open the 1991 file" }));
         await expectInViewport(page, page.getByRole("button", { name: /Drop a file or a whole folder here/ }));
         await expectInViewport(page, page.getByText(PRIVACY));
       }

@@ -8,6 +8,6 @@ test("app loads with a heading and no console or page errors", async ({ page }) 
   page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Raise a Lotus 1-2-3 file" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "This 1991 file remembers a number its own inputs can't produce." })).toBeVisible();
   expect(errors).toEqual([]);
 });

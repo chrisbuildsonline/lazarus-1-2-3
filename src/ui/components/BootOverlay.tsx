@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef } from "react";
 import type { RaisedFile } from "../../workers/verify-protocol.ts";
 import { COPY } from "../copy.ts";
 import { useBoot } from "../hooks/useBoot.ts";
-import { BOOT_TOTAL_MS, bootWindow, countLine, phaseAt, risenAt } from "../model/boot.ts";
+import { BOOT_TOTAL_MS, bootWindow, countLine, findingLine, phaseAt, risenAt } from "../model/boot.ts";
 import { formatNumber } from "../model/format-value.ts";
 import { columnLetters } from "../model/grid-model.ts";
 import { partialTotals } from "../model/sweep.ts";
@@ -25,6 +25,7 @@ export function BootOverlay({ file, phone, reduced, onEnd }: BootOverlayProps) {
   const risen = reduced ? win.formulas : risenAt(t, win.formulas);
   const partial = partialTotals(cells, totals, reduced ? cells.length : risenAt(t, cells.length));
   const final = phase === "count" || phase === "done" || t >= BOOT_TOTAL_MS;
+  const finding = useMemo(() => findingLine(cells), [cells]);
   const skip = useRef<HTMLButtonElement>(null);
   useEffect(() => skip.current?.focus(), []);
 
@@ -73,9 +74,10 @@ export function BootOverlay({ file, phone, reduced, onEnd }: BootOverlayProps) {
           </div>
         </div>
       </div>
-      <p className="boot__count" role="status">
-        {final ? countLine(totals, sheet.sheet.cells.length) : ""}
-      </p>
+      <div className="boot__end" role="status">
+        {final && <p className="boot__count">{countLine(totals, sheet.sheet.cells.length)}</p>}
+        {final && finding && <p className="boot__finding">{finding}</p>}
+      </div>
       <button ref={skip} type="button" className="btn-ghost boot__skip" onClick={onEnd}>
         {reduced ? COPY.bootContinue : COPY.bootSkip}
       </button>

@@ -16,16 +16,17 @@ const primaries = (html: string) => [...html.matchAll(/<button[^>]*class="[^"]*\
 const elementsWithPrimary = (html: string) => count(html, /class="[^"]*\bbtn-primary\b/g);
 
 describe("SummonView", () => {
-  it("has exactly one h1, the title", () => {
+  it("has exactly one h1, and it is the finding", () => {
     const html = view();
     expect(count(html, /<h1\b/g)).toBe(1);
-    expect(/<h1[^>]*>([^<]*)<\/h1>/.exec(html)![1]).toBe("Raise a Lotus 1-2-3 file");
+    expect(/<h1[^>]*>([^<]*)<\/h1>/.exec(html)![1]).toBe("This 1991 file remembers a number its own inputs can&#x27;t produce.");
   });
 
-  it("the subtitle names WK1, WKS, WK3 and dBase", () => {
-    const sub = /<p[^>]*class="[^"]*\bsummon__subtitle\b[^"]*"[^>]*>([^<]*)<\/p>/.exec(view());
-    expect(sub).not.toBeNull();
-    for (const name of ["WK1", "WKS", "WK3", "dBase"]) expect(sub![1]).toContain(name);
+  it("names who it is for, and the subtitle says what it does before you trust a file", () => {
+    const html = view();
+    expect(/class="summon__eyebrow">([^<]*)</.exec(html)![1]).toBe("For auditors, archivists and executors");
+    const sub = /<p[^>]*class="[^"]*\bsummon__subtitle\b[^"]*"[^>]*>([^<]*)<\/p>/.exec(html);
+    expect(sub![1]!.replace(/\u2011/g, "-")).toContain("Before you trust an old Lotus 1-2-3 file");
   });
 
   it("the drop zone hint lists the four extensions", () => {
@@ -41,22 +42,22 @@ describe("SummonView", () => {
     expect(count(html, /class="[^"]*\bdropzone(?=[\s"])/g)).toBe(1);
   });
 
-  it("has exactly one primary pill, Summon the sample", () => {
+  it("has exactly one primary pill, and it opens the 1991 file", () => {
     const html = view();
     expect(elementsWithPrimary(html)).toBe(1);
-    expect(primaries(html)).toEqual(["Summon the sample"]);
+    expect(primaries(html)).toEqual(["Open the 1991 file"]);
   });
 
-  it("offers a real mismatch as a second, ghost sample right after the pill, never a second primary", () => {
+  it("offers the proof sample as a second, ghost sample right after the pill, never a second primary", () => {
     const html = view();
     const alt = /<button[^>]*class="([^"]*\bsummon__mismatch\b[^"]*)"[^>]*>([\s\S]*?)<\/button>/.exec(html);
     expect(alt).not.toBeNull();
     expect(alt![1]).toContain("btn-ghost");
     expect(alt![1]).not.toContain("btn-primary");
     const words = alt![2]!.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-    expect(words).toContain("Open a real mismatch");
-    expect(words).toContain("m21tab.wk3");
-    expect(words).toContain("NOAA");
+    expect(words).toContain("Summon the sample");
+    expect(words).toContain("KSBASE.WK1");
+    expect(words).toContain("160 of 160");
     expect(html.indexOf("summon__mismatch")).toBeGreaterThan(html.indexOf("summon__primary"));
     expect(html.indexOf("summon__mismatch")).toBeLessThan(html.indexOf("dropzone"));
     expect(elementsWithPrimary(html)).toBe(1);

@@ -21,8 +21,11 @@ function CountTile({ status, count }: { status: Status; count: number }) {
 }
 
 /** `asRead` is set for a DBF sheet: no formulas to check, so the values read take the place of the counts. */
-/** `after`: the line on the person's approved repairs (approve-fix 20); the counts above stay as found. */
-export function TotalsSurface({ totals, asRead, partial, running, after }: { totals: Totals; asRead?: number; partial?: Totals; running?: boolean; after?: string }) {
+/**
+ * `after`: the person's approved repairs (approve-fix 20): the line under the bar, the after-repair
+ * percentage next to the as-found one, and the repaired part of the bar. The counts stay as found.
+ */
+export function TotalsSurface({ totals, asRead, partial, running, after }: { totals: Totals; asRead?: number; partial?: Totals; running?: boolean; after?: { line: string; repaired: number } }) {
   const countsId = useId();
   const engineId = useId();
   const sweeping = running === true && partial !== undefined;
@@ -48,6 +51,7 @@ export function TotalsSurface({ totals, asRead, partial, running, after }: { tot
           <span className="tile__label">{COPY.verified}</span>
           {/* "No formulas" is words, not a number: one step smaller so the tiles stay on one line. */}
           <span className={totals.formulas === 0 ? "tile__value tile__value--display tile__value--words" : "tile__value tile__value--display"}>{headline(shown)}</span>
+          {after && !sweeping && <span className="tile__after">{COPY.afterRepairPct(headline({ ...totals, matched: totals.matched + after.repaired }))}</span>}
         </div>
         {STATUS_ORDER.map((s) => (
           <CountTile key={s} status={s} count={shown[s]} />
@@ -58,11 +62,11 @@ export function TotalsSurface({ totals, asRead, partial, running, after }: { tot
           {`${COPY.verified} ${headline(totals)}: ${describeTotals(totals)}`}
         </p>
       )}
-      <ProofBar totals={totals} describedBy={sweeping ? engineId : countsId} shown={sweeping ? partial : undefined} />
+      <ProofBar totals={totals} describedBy={sweeping ? engineId : countsId} shown={sweeping ? partial : undefined} repaired={after?.repaired ?? 0} />
       {after && (
         <p className="totals__note totals__note--repaired">
           <span className="pill__glyph glyph--check" aria-hidden="true" />
-          {after}
+          {after.line}
         </p>
       )}
       {totals.unverifiable > 0 && <p className="totals__note">{COPY.honestLimits}</p>}

@@ -31,6 +31,14 @@ export function RepairCard({ repair, log, onDecide }: RepairCardProps) {
   }, [state]);
   const events = log.events.filter((e) => e.id === repair.id);
   const near = p.neighbours.map((n) => `${n.address} ${formatNumber(n.value)}`).join(", ");
+  const details = (
+    <div className="repair__details">
+      <p className="repair__line">{COPY.repairSolved}</p>
+      {near && <p className="repair__line">{COPY.repairNeighbours(near)}</p>}
+      <p className="repair__line">{COPY.repairRecheck(p.cell, formatNumber(p.recheck))}</p>
+      <p className="repair__caveat">{COPY.repairCaveat}</p>
+    </div>
+  );
   return (
     <section className={`repair repair--${state}`} aria-labelledby="repair-title">
       {state === "proposed" && <span className="repair__beam" aria-hidden="true" />}
@@ -38,11 +46,7 @@ export function RepairCard({ repair, log, onDecide }: RepairCardProps) {
         {state === "proposed" ? COPY.repairTitle : state === "approved" ? COPY.repairApprovedTitle : COPY.repairRejectedTitle}
       </h3>
       <p className="repair__restore">{COPY.repairRestore(p.input.address, formatNumber(p.value))}</p>
-      <pre className="mono-block repair__math">{`${p.solve}\n   = ${p.arithmetic}`}</pre>
-      <p className="repair__line">{COPY.repairSolved}</p>
-      {near && <p className="repair__line">{COPY.repairNeighbours(near)}</p>}
-      <p className="repair__line">{COPY.repairRecheck(p.cell, formatNumber(p.recheck))}</p>
-      <p className="repair__caveat">{COPY.repairCaveat}</p>
+      <pre className="mono-block repair__math">{`${p.solve} = ${p.arithmetic}`}</pre>
       {state === "proposed" ? (
         <div className="repair__actions">
           <button ref={approve} type="button" className="btn-repair" onClick={() => onDecide("approve")}>
@@ -60,6 +64,14 @@ export function RepairCard({ repair, log, onDecide }: RepairCardProps) {
             {COPY.repairUndo}
           </button>
         </div>
+      )}
+      {state === "proposed" ? (
+        details
+      ) : (
+        <details className="repair__more">
+          <summary>{COPY.repairHow}</summary>
+          {details}
+        </details>
       )}
       {events.length > 1 && (
         <ol className="repair__log" aria-label={COPY.repairLog}>

@@ -20,7 +20,14 @@ export type DrawerModel = {
   cause: string | null;
   /** The person approved a repair of this cell (approve-fix): shown as Repaired, the status stays as found. */
   repaired: boolean;
+  /** The label of the raised value: "Raised, with C44 restored" once a repair is approved. */
+  raisedLabel: string;
+  /** Repaired only: the as-found story and what the restored input gives back, in place of the red "Why". */
+  repairedNote: string | null;
 };
+
+/** An approved repair of the cell: the restored input, its value and the formula's result with it. */
+export type ApprovedRepair = { input: string; value: number; recheck: number };
 
 const hex = (n: number) => `0x${n.toString(16).toUpperCase().padStart(2, "0")}`;
 
@@ -39,8 +46,9 @@ function causeOf(r: CellResult): string | null {
   return empty.length === 0 ? null : COPY.causeEmptyInput(empty);
 }
 
-export function drawerModel(r: CellResult, tol: { relative: number; absolute: number }): DrawerModel {
-  const { cached, recalculated, reason } = r;
+export function drawerModel(r: CellResult, tol: { relative: number; absolute: number }, repair?: ApprovedRepair): DrawerModel {
+  const { cached, reason } = r;
+  const recalculated: Value | null = repair ? { t: "num", v: repair.recheck } : r.recalculated;
   const difference = cached?.t === "num" && recalculated?.t === "num" ? COPY.differsBy(formatNumber(recalculated.v - cached.v), tol.relative, tol.absolute) : null;
   const diagnostics = [reason.rule ? `${reason.code} (rule ${reason.rule})` : reason.code];
   if (r.status !== "unverifiable") diagnostics.push(reason.message);
@@ -48,7 +56,7 @@ export function drawerModel(r: CellResult, tol: { relative: number; absolute: nu
   return {
     address: r.address,
     status: r.status,
-    sentence: r.repaired ? COPY.repairApprovedSentence(r.repaired.input) : r.status === "unverifiable" ? reason.message : COPY.sentence[r.status],
+    sentence: repair ? COPY.repairApprovedSentence(repair.input) : r.repaired ? COPY.repairApprovedSentence(r.repaired.input) : r.status === "unverifiable" ? reason.message : COPY.sentence[r.status],
     remembered: formatValue(cached, "cached"),
     raised: formatValue(recalculated, "recalculated"),
     difference,
@@ -57,7 +65,9 @@ export function drawerModel(r: CellResult, tol: { relative: number; absolute: nu
     inputs: (r.inputs ?? []).map((i) => ({ address: i.address, kind: i.kind, value: inputText(i, i.value, "recalculated"), cached: inputText(i, i.cached, "cached") })),
     inputsOmitted: r.inputsOmitted ?? 0,
     diagnostics,
-    cause: causeOf(r),
-    repaired: r.repaired !== undefined,
+    cause: repair ? null : causeOf(r),
+    repaired: r.repaired !== undefined || repair !== undefined,
+    raisedLabel: repair ? COPY.raisedRestored(repair.input) : COPY.raised,
+    repairedNote: repair ? COPY.repairedNote(r.address, repair.input, formatNumber(repair.value)) : null,
   };
 }

@@ -41,7 +41,7 @@ test("the demo script runs on the shipped fixtures", async ({ page }) => {
 
   // Scene 1: the Summon view, nothing uploaded.
   await page.goto("/");
-  await expect(h1(page, "Raise a Lotus 1-2-3 file")).toBeVisible();
+  await expect(h1(page, "This 1991 file remembers a number its own inputs can't produce.")).toBeVisible();
 
   // Scene 2: "Summon the sample" raises KSBASE.WK1, every formula proven.
   await page.getByRole("button", { name: "Summon the sample" }).click();
@@ -60,23 +60,23 @@ test("the demo script runs on the shipped fixtures", async ({ page }) => {
   await expect(drawer(page).locator(".stat__value")).toHaveText([o3Cached, o3Cached]);
   await page.keyboard.press("Escape");
 
-  // Scene 4: a real WKS file with one cell we cannot prove. It is amber with its reason, not hidden.
+  // Scene 4: a real WKS file whose A5 is an @IF that returns text. The stored text is read and
+  // compared, so all four formulas are proven (text-results spec).
   await drop(page, GNOME);
   const gn = golden[GNOME]!;
-  expect([gn.matched, gn.mismatched, gn.unverifiable]).toEqual([3, 0, 1]);
+  expect([gn.matched, gn.mismatched, gn.unverifiable]).toEqual([4, 0, 0]);
   await expectTotals(page, gn);
   const a5 = verifyBytes(new Uint8Array(readFileSync(GNOME))).verification.cells.find((c) => c.address === "A5")!;
-  expect(a5.status).toBe("unverifiable");
-  await page.getByRole("tab", { name: /^Unverifiable/ }).click();
+  expect([a5.status, a5.cached]).toEqual(["matched", { t: "str", v: "Even" }]);
   await cell(page, "A5").click();
-  await expect(drawer(page).locator(".pill")).toHaveText("Unverifiable");
-  await expect(drawer(page)).toContainText(a5.reason.message);
+  await expect(drawer(page).locator(".pill")).toHaveText("Matched");
+  await expect(drawer(page).locator(".stat__value")).toHaveText(['"Even"', '"Even"']);
   await page.keyboard.press("Escape");
 
   // Scene 5: the real mismatch, one click from the Summon view. m21tab.wk3 opens filtered to
   // Mismatched with V44 red in the grid and its drawer open: the stored value, ERR, and why.
   await page.goto("/");
-  await page.getByRole("button", { name: /Open a real mismatch/ }).click();
+  await page.getByRole("button", { name: /Open the 1991 file/ }).click();
   await expect(h1(page, "m21tab.wk3")).toBeVisible();
   const [m21] = verifyWorkbookBytes(new Uint8Array(readFileSync(M21))).verifications;
   const m21Totals = m21!.totals;

@@ -71,7 +71,7 @@ test.describe("axe under reduced motion", () => {
   test("Summon view", async ({ page }, testInfo) => {
     await page.setViewportSize(DESKTOP);
     await page.goto("/");
-    await expect(h1(page, "Raise a Lotus 1-2-3 file")).toBeVisible();
+    await expect(h1(page, "This 1991 file remembers a number its own inputs can't produce.")).toBeVisible();
     await scan(page, testInfo, "summon");
   });
 
@@ -210,7 +210,7 @@ test.describe("on a phone", () => {
           .map((el) => `${el.tagName} ${el.className} "${el.textContent?.trim()}" ${el.getBoundingClientRect().height}px`),
       );
     expect(await tooSmall()).toEqual([]);
-    const primary = page.getByRole("button", { name: "Summon the sample" });
+    const primary = page.getByRole("button", { name: "Open the 1991 file" });
     expect((await primary.boundingBox())!.height).toBe(48);
 
     await page.locator('input[type="file"][accept]').setInputFiles(files.mixedStatus());

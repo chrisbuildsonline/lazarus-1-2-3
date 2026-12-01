@@ -385,7 +385,7 @@ pre {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-6);
   text-align: center;
 }
 
@@ -396,13 +396,17 @@ pre {
   gap: var(--space-4);
 }
 
+/* The h1 is the finding, a sentence: wider than the column, balanced over two lines. */
 .title--summon {
+  width: min(calc(var(--space-18) * 12), calc(100vw - var(--space-10)));
   font-size: 44px;
   line-height: 1.08;
+  text-wrap: balance;
 }
 
 .summon__subtitle {
-  max-width: 34em;
+  max-width: 46em;
+  text-wrap: balance;
   color: var(--text-muted);
 }
 
@@ -928,6 +932,17 @@ pre {
   padding-right: var(--space-4);
 }
 
+.tile__after {
+  grid-area: pill;
+  align-self: end;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--status-matched-bg);
+  color: var(--status-matched-fg);
+  font: var(--text-small);
+  white-space: nowrap;
+}
+
 .tile__value--display {
   font: var(--text-display);
   letter-spacing: var(--tracking-display);
@@ -961,6 +976,11 @@ pre {
 
 .proof__seg--mismatched {
   background: var(--status-mismatched-mark);
+}
+
+/* Repaired by the person: green, hatched, so it never reads as plain Matched. */
+.proof__seg--repaired {
+  background: repeating-linear-gradient(135deg, var(--status-matched-mark) 0 3px, var(--status-matched-bg) 3px 6px);
 }
 
 .proof__seg--unverifiable {
@@ -2363,7 +2383,9 @@ pre {
   }
 
   .title--summon {
+    width: auto;
     font: var(--text-title);
+    font-size: calc(var(--space-6) + var(--space-1));
     letter-spacing: var(--tracking-display);
   }
 
@@ -3079,9 +3101,38 @@ pre {
   color: var(--status-unverifiable-fg);
 }
 
+.boot__end {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(var(--space-18) + var(--space-4));
+}
+
+.boot__finding {
+  max-width: 40em;
+  margin: 0;
+  font: var(--text-h2);
+  color: var(--status-mismatched-fg);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* The boot ends on the cell the file cannot prove: it rose last, and it glows red as the counts land. */
+.boot[data-phase="count"] .boot__cell.is-mismatched {
+  animation: boot-finding calc(var(--dur-slow) * 3) var(--ease-out) 1;
+}
+
+@keyframes boot-finding {
+  40% {
+    transform: scale(1.12);
+    filter: drop-shadow(0 0 8px var(--status-mismatched-mark));
+  }
+}
+
 .boot__count {
   position: relative;
-  min-height: 2lh;
   margin: 0;
   font: var(--text-title);
   letter-spacing: var(--tracking-display);
@@ -3154,6 +3205,14 @@ pre {
   background: var(--primary);
 }
 
+.summon__proof:hover .summon__proof-mark {
+  box-shadow: var(--glow-matched);
+}
+
+.summon__proof-mark {
+  background: var(--status-matched-mark);
+}
+
 .summon__stakes:hover .summon__stakes-mark {
   box-shadow: var(--shadow-primary);
 }
@@ -3216,9 +3275,10 @@ pre {
    ShimmerButton: a band of candle light crosses the pill twice after load, and again on hover.
    MagicCard: the sample cards light up under the pointer, with a border that follows it.
    BorderBeam: a light runs round the drop zone three times, then rests. */
+/* No isolation here: a stacking context on .summon would trap the phone's sticky pill under the
+   page's fade (.page:has(.primary-sticky)::after). The grid sits at z-index -1 in the page's context. */
 .summon {
   position: relative;
-  isolation: isolate;
 }
 
 .summon__grid {
@@ -3342,4 +3402,112 @@ pre {
 .macros__sample {
   align-self: flex-start;
   margin-top: var(--space-2);
+}
+
+/* An approved repair: the as-found story in green, where the red "Why" was. */
+.drawer__cause--repaired {
+  background: linear-gradient(to right, var(--status-matched-mark) 2px, var(--status-matched-bg) 2px);
+}
+
+.drawer__cause--repaired .drawer__label {
+  color: var(--status-matched-fg);
+}
+
+.repair__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.repair__more summary {
+  cursor: pointer;
+  font: var(--text-small);
+  color: var(--accent-ink);
+}
+
+.repair__more[open] summary {
+  margin-bottom: var(--space-2);
+}
+
+/* A label runs on over the empty cells to its right, as 1-2-3 showed it; it covers their lines. */
+.cell--spill {
+  z-index: 1;
+  width: calc(var(--grid-col) * var(--span));
+  background: var(--surface);
+}
+
+/* With the drawer open the totals are narrower: the pills go under the numbers, so the four tiles keep one row. */
+@media (min-width: 1024px) {
+  .has-drawer .totals__tiles {
+    flex-wrap: nowrap;
+    gap: var(--space-4) var(--space-8);
+  }
+
+  .has-drawer .tile {
+    grid-template-columns: auto;
+    grid-template-areas:
+      "label"
+      "value"
+      "pill";
+    justify-items: start;
+  }
+
+  .has-drawer .tile--headline {
+    grid-template-areas:
+      "label"
+      "value"
+      "pill";
+  }
+
+  .has-drawer .tile__value--display {
+    font: var(--text-display-sm);
+  }
+}
+
+/* Phone: a long value keeps to one line in the list (the drawer shows it in full), and toasts sit at
+   the top, clear of the cell sheet and the pill. */
+@media (max-width: 640px) {
+  .status-row__value {
+    max-width: 100%;
+    overflow: hidden;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .toasts {
+    top: calc(env(safe-area-inset-top) + var(--space-2));
+    bottom: auto;
+  }
+}
+
+/* The sheet goes on past its last row, as a spreadsheet does: a few empty ruled rows fade out under it,
+   so a short sheet (or a filter that leaves one row) is not a lone strip in an empty card. */
+.grid__body::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: calc(var(--grid-row) * 5);
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 calc(var(--grid-row) - 1px), var(--hairline) calc(var(--grid-row) - 1px) var(--grid-row)),
+    repeating-linear-gradient(to right, transparent 0 calc(var(--grid-col) - 1px), var(--hairline) calc(var(--grid-col) - 1px) var(--grid-col)) 48px 0 / calc(100% - 48px) 100% no-repeat;
+  mask-image: linear-gradient(to bottom, var(--text), transparent);
+  pointer-events: none;
+}
+
+.grid {
+  min-height: calc(var(--grid-head) + var(--grid-row) * 6);
+}
+
+/* Phone: the finding, the subtitle and both samples above the privacy line, all clear of the pill. */
+@media (max-width: 640px) {
+  .summon__subtitle {
+    font: var(--text-small);
+  }
+
+  .summon__fold {
+    gap: var(--space-3);
+  }
 }

@@ -85,13 +85,19 @@ export function Drawer({ model, mode, onClose, onCopyExcel, repair }: DrawerProp
       <p className="drawer__sentence">{model.sentence}</p>
       <div className="drawer__values">
         <Value label={COPY.remembered} value={model.remembered} />
-        <Value label={COPY.raised} value={model.raised} />
+        <Value label={model.raisedLabel} value={model.raised} />
       </div>
       {model.difference && <p className="drawer__difference">{model.difference}</p>}
       {model.cause && (
         <section className="drawer__cause">
           <h3 className="drawer__label">{COPY.causeLabel}</h3>
           <p className="drawer__cause-text">{model.cause}</p>
+        </section>
+      )}
+      {model.repairedNote && (
+        <section className="drawer__cause drawer__cause--repaired">
+          <h3 className="drawer__label">{COPY.repairedLabel}</h3>
+          <p className="drawer__cause-text">{model.repairedNote}</p>
         </section>
       )}
       {repair && <RepairCard {...repair} />}

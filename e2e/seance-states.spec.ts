@@ -6,6 +6,7 @@ import { verifyBytes } from "../src/verify/index.ts";
 import { files, mixedStatusWk1, payload, type Payload } from "./fixtures/seance-files.ts";
 
 const GNOME = "fixtures/libreoffice-wks-functions/gnome647171-1.wks";
+const MACROS_FILE = "fixtures/macros/macros.wk1";
 const golden = JSON.parse(readFileSync("tests/differential/verify/golden.json", "utf8")) as Record<string, { formulas: number; matched: number; mismatched: number; unverifiable: number }>;
 const HONEST = "Unverifiable cells are not wrong; we could not prove them. The report lists each one and why.";
 
@@ -28,7 +29,8 @@ const tokenColour = (page: Page, token: string) =>
 
 const cases = [
   { file: () => files.mixedStatus(), totals: verifyBytes(mixedStatusWk1()).verification.totals },
-  { file: () => payload("gnome647171-1.wks", readFileSync(GNOME)), totals: golden[GNOME]! },
+  // gnome647171-1.wks is fully proven since its text result is read; macros.wk1 keeps one unknown opcode.
+  { file: () => payload("macros.wk1", readFileSync(MACROS_FILE)), totals: verifyBytes(new Uint8Array(readFileSync(MACROS_FILE))).verification.totals },
 ];
 
 for (const c of cases) {

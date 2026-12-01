@@ -65,12 +65,15 @@ test("1440: axe on the boot, and every formula in the window rises with its real
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.getByRole("button", { name: "Open a real mismatch" }).click();
+  await page.getByRole("button", { name: "Open the 1991 file" }).click();
   const boot = dialog(page, "m21tab.wk3");
   await expect(boot).toBeVisible();
   await expect(boot.locator(".boot__cell.is-risen.is-mismatched")).toHaveCount(1);
   await expect(boot.locator(".boot__cell.is-risen.is-matched")).toHaveCount(7);
-  await expect(boot.getByRole("status")).toHaveText("7 of 8 formulas matched · 1 mismatched");
+  // It ends on the finding: V44 rose last, red, and the line says why.
+  await expect(boot.locator(".boot__count")).toHaveText("7 of 8 formulas matched · 1 mismatched");
+  await expect(boot.locator(".boot__finding")).toHaveText("V44 remembers 0.01228107, but C44 is gone: its own inputs can't produce it.");
+  // (That V44 rises last is checked in tests/unit/ui/model/boot.test.ts.)
   await axe(page, "boot");
 });
 
@@ -84,7 +87,7 @@ test("Skip and Escape end the boot at once", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "KSBASE.WK1" })).toBeFocused();
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Open a real mismatch" }).click();
+  await page.getByRole("button", { name: "Open the 1991 file" }).click();
   await expect(dialog(page, "m21tab.wk3")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog(page, "m21tab.wk3")).toBeHidden({ timeout: 300 });
@@ -117,20 +120,20 @@ test("the opt-out key turns it off", async ({ page }) => {
   await expect(page.locator(".boot")).toHaveCount(0);
 });
 
-test("390: the 1993 budget diskette boots, fits the phone and says it has no formulas", async ({ page }) => {
+test("390: the 1990s jobs budget boots and fits the phone, every @SUM proven", async ({ page }) => {
   const errors = watch(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: /Open a 1993 budget disk/ }).click();
-  const boot = dialog(page, "HIST01Z1.WK1");
+  await page.getByRole("button", { name: /Open a 1990s jobs budget/ }).click();
+  const boot = dialog(page, "TEPBAH.WK1");
   await expect(boot).toBeVisible();
   const skip = boot.getByRole("button", { name: "Skip" });
   expect((await skip.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await expect(boot.getByRole("status")).toHaveText("990 values read as stored. No formulas to check.");
+  await expect(boot.getByRole("status")).toHaveText("246 of 246 formulas matched");
   await page.screenshot({ path: "e2e/screenshots/boot-stakes-390.png" });
   await expect(boot).toBeHidden({ timeout: 4000 });
-  await expect(page.getByRole("heading", { level: 1, name: "HIST01Z1.WK1" })).toBeVisible();
-  await expect(page.locator(".sheet__meta")).toContainText("OMB Table 1.1");
+  await expect(page.getByRole("heading", { level: 1, name: "TEPBAH.WK1" })).toBeVisible();
+  await expect(page.locator(".sheet__meta")).toContainText("U.S. Department of Labor");
   expect(errors).toEqual([]);
 });

@@ -33,7 +33,7 @@ async function drop(page: Page, target: string, parts: readonly Payload[]): Prom
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Raise a Lotus 1-2-3 file" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "This 1991 file remembers a number its own inputs can't produce." })).toBeVisible();
 });
 
 test("(a) a file dropped on the zone shows its sheet", async ({ page }) => {

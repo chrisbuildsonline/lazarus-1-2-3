@@ -63,16 +63,18 @@ export function SummonView({ mode, folderSupported, busy, panel, onSample, onMis
           </h1>
           <p className="summon__subtitle">{COPY.summonSubtitle}</p>
         </div>
-        <button type="button" className="btn-primary primary-sticky summon__primary" onClick={mode === "idle" ? onSample : pickFiles}>
+        {/* The first ten seconds are the finding: the primary action opens the 1991 file whose V44
+            its own inputs can no longer produce. The proof sample and the 1993 disk sit under it. */}
+        <button type="button" className="btn-primary primary-sticky summon__primary" onClick={mode === "idle" ? onMismatch : pickFiles}>
           {PRIMARY[mode]}
         </button>
         {mode === "idle" && (
           <div className="summon__samples">
-            <button type="button" className="btn-ghost summon__mismatch" onClick={onMismatch} onPointerMove={spotlight}>
-              <span className="summon__mismatch-mark" aria-hidden="true" />
+            <button type="button" className="btn-ghost summon__mismatch summon__proof" onClick={onSample} onPointerMove={spotlight}>
+              <span className="summon__mismatch-mark summon__proof-mark" aria-hidden="true" />
               <span className="summon__mismatch-words">
-                <span className="summon__mismatch-title">{COPY.mismatchTitle}</span>
-                <span className="summon__mismatch-meta">{COPY.mismatchMeta}</span>
+                <span className="summon__mismatch-title">{COPY.sampleTitle}</span>
+                <span className="summon__mismatch-meta">{COPY.sampleMeta}</span>
               </span>
               <Arrow />
             </button>

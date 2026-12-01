@@ -20,7 +20,7 @@ test("a worker script that cannot load shows the engine panel, and the pill work
   await expect(alert).toBeVisible();
   await expect(alert).toContainText("The checking engine could not start.");
   // Not blank: the Summon view is still there around the panel.
-  await expect(page.getByRole("heading", { level: 1, name: "Raise a Lotus 1-2-3 file" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "This 1991 file remembers a number its own inputs can't produce." })).toBeVisible();
   await expect(page.locator(".btn-primary")).toHaveText("Try another file");
 
   await alert.getByRole("button", { name: "Copy diagnostics" }).click();

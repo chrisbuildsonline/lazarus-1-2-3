@@ -57,7 +57,7 @@ export function App() {
   const repairs = (selected && state.repairs[selected.id]) || emptyLog;
   const shown = useMemo(() => (file ? withRepairs(file, repairs) : undefined), [file, repairs]);
   const booting = boot === "armed" && state.view === "sheet" && file !== undefined && state.items.length === 1;
-  const pageTitle = macros ? COPY.macroPageTitle(file.name) : COPY.pageTitle(file ? file.name : COPY.summonTitle);
+  const pageTitle = macros ? COPY.macroPageTitle(file.name) : COPY.pageTitle(file ? file.name : COPY.summonTab);
 
   useEffect(() => {
     document.title = pageTitle;

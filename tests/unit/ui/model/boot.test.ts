@@ -38,9 +38,13 @@ describe("the window of the text screen", () => {
     const w = bootWindow(m21.sheets[0]!.sheet, m21.sheets[0]!.verification.cells);
     expect(w.cols).toHaveLength(8);
     expect(w.cols).toContain(21);
-    expect(w.rows).toEqual([43, 44, 45]);
+    // The file holds rows 44 to 46 only; the screen still shows 12 rows, as 1-2-3 did.
+    expect(w.rows).toEqual([43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54]);
     const v44 = w.cells.find((c) => c.col === 21 && c.row === 43)!;
-    expect(v44).toMatchObject({ text: "0.012281069011234387", status: "mismatched" });
+    // The screen shows the stored 0.012281069011234387 at its 7-character width.
+    expect(v44).toMatchObject({ text: "0.01228", status: "mismatched" });
+    // The mismatched cell rises last, so the boot ends on it.
+    expect(v44.rank).toBe(w.formulas - 1);
     expect(w.formulas).toBe(w.cells.filter((c) => c.status !== undefined).length);
   });
 
@@ -62,7 +66,27 @@ describe("the window of the text screen", () => {
     expect(w.formulas).toBe(0);
     // The title label runs on over the empty cells to its right, as on a DOS screen.
     expect(w.cells.find((c) => c.col === 0 && c.row === 0)).toMatchObject({ text: expect.stringMatching(/^Table 1\.1/), span: 4 });
-    expect(w.cells.find((c) => c.col === 1 && c.row === 8)).toMatchObject({ text: "1,160", span: 1 });
+    expect(w.cells.find((c) => c.col === 1 && c.row === 8)).toMatchObject({ text: "1160", span: 1 });
+  });
+});
+
+describe("fitNumber: a number at the screen's width", () => {
+  it("keeps what fits and shortens the rest the way General format did", async () => {
+    const { fitNumber } = await import("../../../../src/ui/model/boot.ts");
+    expect(fitNumber(1620)).toBe("1620");
+    expect(fitNumber(-327347)).toBe("-327347");
+    expect(fitNumber(0.25153768659966846)).toBe("0.25154");
+    expect(fitNumber(0.012281069011234387)).toBe("0.01228");
+    expect(fitNumber(123456789012)).toBe("1.23E11");
+    for (const n of [0.1, -0.0001234567, 98765432.1, 1e-9]) expect(fitNumber(n).length).toBeLessThanOrEqual(7);
+  });
+});
+
+describe("the finding line", () => {
+  it("names the mismatched cell, what it remembers and the input that is gone", async () => {
+    const { findingLine } = await import("../../../../src/ui/model/boot.ts");
+    expect(findingLine(m21.sheets[0]!.verification.cells)).toBe("V44 remembers 0.01228107, but C44 is gone: its own inputs can't produce it.");
+    expect(findingLine(ksbase.sheets[0]!.verification.cells)).toBeNull();
   });
 });
 

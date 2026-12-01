@@ -71,7 +71,7 @@ for (const vp of PHONES) {
     const errors = watch(page);
     await page.setViewportSize(vp);
     await page.goto("/");
-    const pill = page.getByRole("button", { name: "Summon the sample" });
+    const pill = page.getByRole("button", { name: "Open the 1991 file" });
     await expect(pill).toBeVisible();
     expect(await cutByPill(page, pill), "first view").toEqual([]);
     // The privacy line stays readable at first view (DESIGN.md 4.1); the limits line waits below the fold.
@@ -88,7 +88,7 @@ for (const vp of PHONES) {
   });
 }
 
-for (const sample of ["Summon the sample", "Open a real mismatch"]) {
+for (const sample of ["Summon the sample", "Open the 1991 file"]) {
   test(`390: at the end of the Sheet view (${sample}) the sticky pill covers no text`, async ({ page }) => {
     const errors = watch(page);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -109,7 +109,7 @@ for (const vp of PHONES) {
     const errors = watch(page);
     await page.setViewportSize(vp);
     await page.goto("/");
-    await page.getByRole("button", { name: /Open a real mismatch/ }).click();
+    await page.getByRole("button", { name: /Open the 1991 file/ }).click();
 
     const dialog = page.getByRole("dialog", { name: "Cell V44" });
     await expect(dialog).toBeVisible();
@@ -158,7 +158,7 @@ test("1440: a value cut by an ellipsis shows in full on hover and on keyboard fo
   const errors = watch(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await page.getByRole("button", { name: /Open a real mismatch/ }).click();
+  await page.getByRole("button", { name: /Open the 1991 file/ }).click();
   const grid = page.getByRole("grid");
   const cell = grid.locator('[role="gridcell"][aria-label^="V44,"]');
   await expect(cell).toBeVisible();

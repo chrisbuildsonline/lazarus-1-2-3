@@ -30,10 +30,11 @@ async function check(page: Page, testInfo: TestInfo, label: string) {
   expect(scrollWidth, `horizontal scroll on ${label}`).toBeLessThanOrEqual(clientWidth);
 }
 
-test("the subtitle names WK3 and dBase and the picker accepts both", async ({ page }) => {
+test("the limits line names WK3 and dBase and the picker accepts both", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".summon__subtitle")).toContainText("WK3");
-  await expect(page.locator(".summon__subtitle")).toContainText("dBase");
+  // The subtitle is the finding now; the formats are in the limits line and the drop zone hint.
+  await expect(page.locator(".summon__limits")).toContainText("WK3");
+  await expect(page.locator(".summon__limits")).toContainText("dBase");
   await expect(page.locator('input[type="file"][accept]')).toHaveAttribute("accept", ".wk1,.wks,.wk3,.dbf");
 });
 

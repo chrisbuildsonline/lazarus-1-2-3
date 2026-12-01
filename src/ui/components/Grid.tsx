@@ -257,6 +257,7 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
                   if (unlit) classes.push("cell--unlit");
                   else if (cell.status) classes.push(cell.repaired ? "cell--repaired" : `cell--${cell.status}`);
                   if (cell.restored) classes.push("cell--restored");
+                  if (cell.span) classes.push("cell--spill");
                   if (sameCell(selected, col, row)) classes.push("is-selected");
                   return (
                     <div
@@ -272,7 +273,7 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
                       data-col={col}
                       data-row={row}
                       data-sweep={rank === undefined ? undefined : unlit ? "unlit" : "lit"}
-                      style={{ transform: x(col) }}
+                      style={cell.span ? ({ transform: x(col), "--span": cell.span } as Record<string, string | number>) : { transform: x(col) }}
                     >
                       <span className="cell__value">{cell.text}</span>
                     </div>

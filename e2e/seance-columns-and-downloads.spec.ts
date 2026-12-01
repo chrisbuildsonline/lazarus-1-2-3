@@ -45,10 +45,13 @@ test("an empty Macros step offers the sample with macros, which opens on its que
 test("a worksheet saved as values only reads as stored, like a table: no status filters", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await page.getByRole("button", { name: /Open a 1993 budget disk/ }).click();
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Choose file" }).click()]);
+  await chooser.setFiles("fixtures/omb-deficits-1993/HIST01Z1.WK1");
   await expect(page.getByRole("heading", { level: 1, name: "HIST01Z1.WK1" })).toBeVisible();
   await expect(page.locator(".totals")).toContainText("No formulas");
   await expect(page.locator(".totals")).toContainText("990 values shown as read");
   await expect(page.getByRole("tab", { name: /^Matched/ })).toHaveCount(0);
+  // Its long title runs on over the empty cells, as 1-2-3 showed it.
+  await expect(page.getByRole("grid").locator('[role="gridcell"][data-col="0"][data-row="0"]')).toHaveClass(/cell--spill/);
   await page.screenshot({ path: "e2e/screenshots/budget-1440.png" });
 });

@@ -104,7 +104,7 @@ test.describe("the summoning circle", () => {
     await page.goto("/");
     await expect(page.locator(".summoning-circle")).toBeVisible();
     await zone(page).hover();
-    for (const target of [h1(page, "Raise a Lotus 1-2-3 file"), page.getByRole("button", { name: "Summon the sample" }), zone(page), page.getByText(COPY.privacy)]) {
+    for (const target of [h1(page, "This 1991 file remembers a number its own inputs can't produce."), page.getByRole("button", { name: "Open the 1991 file" }), zone(page), page.getByText(COPY.privacy)]) {
       const box = (await target.boundingBox())!;
       expect(box.y).toBeGreaterThanOrEqual(0);
       expect(box.y + box.height).toBeLessThanOrEqual(DESKTOP.height);

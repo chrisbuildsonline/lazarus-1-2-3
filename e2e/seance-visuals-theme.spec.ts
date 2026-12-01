@@ -12,19 +12,19 @@ for (const colorScheme of ["dark", "light"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await expect(h1(page, "Raise a Lotus 1-2-3 file")).toBeVisible();
+    await expect(h1(page, "This 1991 file remembers a number its own inputs can't produce.")).toBeVisible();
 
     expect(await style(page, "body", "background-color")).toBe("rgb(13, 11, 20)");
     expect(await style(page, "body", "color")).toBe("rgb(239, 234, 246)");
     expect(await style(page, "body", "color-scheme")).toBe("dark");
     expect(await style(page, ".dropzone", "background-color")).toBe("rgb(23, 20, 31)");
-    const pill = page.getByRole("button", { name: "Summon the sample" });
+    const pill = page.getByRole("button", { name: "Open the 1991 file" });
     expect(await pill.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(244, 233, 212)");
     expect(await pill.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(21, 17, 28)");
     await expect(page.locator(".btn-primary")).toHaveCount(1);
 
     await pill.click();
-    await expect(h1(page, "KSBASE.WK1")).toBeVisible();
+    await expect(h1(page, "m21tab.wk3")).toBeVisible();
     expect(await style(page, ".totals .pill--matched", "color")).toBe("rgb(134, 240, 180)");
     expect(await style(page, ".grid__head", "background-color")).toBe("rgb(23, 20, 31)");
     await expect(page.locator(".btn-primary")).toHaveCount(1);

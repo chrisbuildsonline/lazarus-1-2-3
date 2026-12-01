@@ -18,7 +18,12 @@ export type DisplayCell = {
   repaired?: true;
   /** An input the person restored by approving a repair; the file as found had no value here. */
   restored?: true;
+  /** Labels only: the columns the text may run over, itself included, while the cells to its right are empty (as 1-2-3 showed it). */
+  span?: number;
 };
+
+/** The most columns a label runs over. */
+const MAX_SPILL = 8;
 
 export type GridModel = {
   /** Used range as 1-based counts. */
@@ -61,6 +66,14 @@ export function buildGridModel(raised: RaisedFile, sheetIndex = 0): GridModel {
       if (r?.repaired) cell.repaired = true;
       display.set(key, cell);
     }
+  }
+  for (const [key, d] of display) {
+    if (d.kind !== "label" || d.align !== "left") continue;
+    const col = key % 65536;
+    const row = Math.floor(key / 65536);
+    let span = 1;
+    while (span < MAX_SPILL && col + span < cols && !display.has(cellKey(col + span, row))) span++;
+    if (span > 1) d.span = span;
   }
   return {
     rows,

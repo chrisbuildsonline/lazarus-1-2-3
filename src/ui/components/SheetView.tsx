@@ -117,7 +117,10 @@ export function SheetView(p: SheetViewProps) {
     });
 
   const result = p.cell === null ? undefined : current.verification.cells.find((c) => c.address === p.cell);
-  const details = useMemo(() => (result ? drawerModel(result, current.verification.tolerance) : null), [result, current]);
+  const log = p.repairs ?? emptyLog;
+  const shownRepair = result ? repairFor(file, sheetIndex, result.address, log) : null;
+  const approved = shownRepair?.state === "approved" ? { input: shownRepair.proposal.input.address, value: shownRepair.proposal.value, recheck: shownRepair.proposal.recheck } : undefined;
+  const details = useMemo(() => (result ? drawerModel(result, current.verification.tolerance, approved) : null), [result, current, approved?.recheck, approved?.input]);
   useFocusReturn(details?.address ?? null, (a) => {
     if (phone) return document.querySelector<HTMLElement>(`.status-row[data-address="${a}"]`);
     const r = model.formulaCells.find((c) => c.address === a);
@@ -134,8 +137,6 @@ export function SheetView(p: SheetViewProps) {
   useEffect(() => {
     if (opened !== null) document.querySelector<HTMLElement>(`.status-row[data-address="${opened}"]`)?.scrollIntoView({ block: "nearest" });
   }, [opened]);
-  const log = p.repairs ?? emptyLog;
-  const shownRepair = details ? repairFor(file, sheetIndex, details.address, log) : null;
   const repair = shownRepair && details ? { repair: shownRepair, log, onDecide: (a: RepairAction) => p.onRepair?.(details.address, a) } : undefined;
   const drawer = details && <Drawer model={details} mode={phone ? "phone" : "desktop"} onClose={p.onCloseCell} onCopyExcel={p.onCopy} repair={repair} />;
   const after = afterRepairs(current, log);
@@ -166,7 +167,7 @@ export function SheetView(p: SheetViewProps) {
         {batch && <BatchList items={p.items} skipped={p.skipped} selectedId={p.selectedId} onSelect={p.onSelectFile} />}
         <div className="sheet__main">
           <SheetTabs names={file.sheets.map((s) => s.name)} selected={sheetIndex} onSelect={(i) => p.onSelectSheet?.(i)} />
-          <TotalsSurface totals={engine} asRead={asRead} partial={sweep.partial} running={sweep.running} after={afterLine ?? undefined} />
+          <TotalsSurface totals={engine} asRead={asRead} partial={sweep.partial} running={sweep.running} after={after && afterLine ? { line: afterLine, repaired: after.repaired } : undefined} />
           {statusList ? (
             <>
               {filters}

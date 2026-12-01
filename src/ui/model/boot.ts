@@ -52,11 +52,34 @@ export type BootWindow = { cols: number[]; rows: number[]; cells: BootCell[]; fo
 const range = (from: number, count: number) => Array.from({ length: count }, (_, i) => from + i);
 
 /** `count` consecutive indexes from the used range [lo, hi], holding `at`, starting at lo when it fits. */
-function span(at: number, lo: number, hi: number, count: number, before: number): number[] {
-  const size = Math.min(count, hi - lo + 1);
-  if (at - lo < size) return range(lo, size);
-  const start = Math.max(lo, Math.min(at - before, hi - size + 1));
-  return range(start, size);
+/**
+ * `count` consecutive indexes holding `at`: from `lo` when `at` is near the top of the used range,
+ * else from `before` ahead of it. A short sheet still fills the screen with empty rows, as 1-2-3 did.
+ */
+function span(at: number, lo: number, count: number, before: number): number[] {
+  if (at - lo < count) return range(lo, count);
+  return range(Math.max(0, at - before), count);
+}
+
+/**
+ * A number as a 1-2-3 screen showed it in a column `width` characters wide (9 wide, less the gap and the sign): the shortest form that
+ * fits, fewer digits before it is cut (General format). Only the screen is rounded; the sheet and the
+ * checks use the stored double.
+ */
+export function fitNumber(n: number, width = 7): string {
+  const plain = String(n);
+  if (plain.length <= width) return plain;
+  if (Math.abs(n) >= 1) {
+    for (let p = width; p >= 1; p--) {
+      const t = n.toExponential(p - 1).replace("e+", "E");
+      if (t.length <= width) return t;
+    }
+  }
+  for (let p = width; p >= 1; p--) {
+    const t = String(Number(n.toPrecision(p)));
+    if (t.length <= width) return t;
+  }
+  return n.toExponential(0);
 }
 
 /**
@@ -70,12 +93,17 @@ export function bootWindow(sheet: WireSheet, results: readonly CellResult[], max
   const lo = { col: Math.min(...cells.map((c) => c.col)), row: Math.min(...cells.map((c) => c.row)) };
   const hi = { col: Math.max(...cells.map((c) => c.col)), row: Math.max(...cells.map((c) => c.row)) };
   const at = target ?? lo;
-  const cols = span(at.col, lo.col, hi.col, maxCols, Math.floor(maxCols / 2));
-  const rows = span(at.row, lo.row, hi.row, maxRows, 2);
+  // Columns stay inside the used range (a wide sheet scrolls there); rows fill the screen.
+  const colStart = at.col - lo.col < maxCols ? lo.col : Math.max(lo.col, Math.min(at.col - Math.floor(maxCols / 2), hi.col - maxCols + 1));
+  const cols = range(colStart, maxCols);
+  const rows = span(at.row, lo.row, maxRows, 2);
   const inside = (c: { col: number; row: number }) => cols.includes(c.col) && rows.includes(c.row);
   const byKey = new Map(results.map((r) => [`${r.col}:${r.row}`, r]));
+  // Verify order, with the mismatched cells last: the boot ends on the cell the file cannot prove.
+  const rising = results.filter(inside);
+  const ordered = [...rising.filter((r) => r.status !== "mismatched"), ...rising.filter((r) => r.status === "mismatched")];
   let rank = 0;
-  const order = new Map(results.filter(inside).map((r) => [`${r.col}:${r.row}`, rank++]));
+  const order = new Map(ordered.map((r) => [`${r.col}:${r.row}`, rank++]));
   const taken = new Set(cells.filter(inside).map((c) => `${c.col}:${c.row}`));
   const spill = (col: number, row: number) => {
     let n = 1;
@@ -84,9 +112,9 @@ export function bootWindow(sheet: WireSheet, results: readonly CellResult[], max
   };
   const shown = cells.filter(inside).map((c): BootCell => {
     if (c.kind === "label") return { col: c.col, row: c.row, text: c.text, align: "left", span: spill(c.col, c.row) };
-    if (c.kind !== "formula") return { col: c.col, row: c.row, text: formatNumber(c.value), align: "right", span: 1 };
+    if (c.kind !== "formula") return { col: c.col, row: c.row, text: fitNumber(c.value), align: "right", span: 1 };
     const r = byKey.get(`${c.col}:${c.row}`);
-    const text = r ? formatValue(r.cached, "cached") : formatNumber(c.cached);
+    const text = r?.cached?.t === "num" ? fitNumber(r.cached.v) : r ? formatValue(r.cached, "cached") : fitNumber(c.cached);
     return { col: c.col, row: c.row, text, align: "right", span: 1, ...(r ? { rank: order.get(`${c.col}:${c.row}`)!, status: r.status } : {}) };
   });
   return { cols, rows, cells: shown, formulas: order.size };
@@ -98,4 +126,15 @@ export function countLine(t: Totals, values: number): string {
   if (t.matched === t.formulas) return COPY.bootAllMatched(formatNumber(t.matched), formatNumber(t.formulas));
   const rest = [`${formatNumber(t.mismatched)} mismatched`, ...(t.unverifiable > 0 ? [`${formatNumber(t.unverifiable)} unverifiable`] : [])];
   return COPY.bootCounts(formatNumber(t.matched), formatNumber(t.formulas), rest.join(", "));
+}
+
+/**
+ * The second line the boot ends on when a formula disagrees: the first mismatched cell, what the file
+ * remembers for it, and its empty inputs when that is why. Null when every formula matched.
+ */
+export function findingLine(results: readonly CellResult[]): string | null {
+  const r = results.find((c) => c.status === "mismatched");
+  if (!r || r.cached?.t !== "num") return null;
+  const empty = (r.inputs ?? []).filter((i) => i.kind === "empty").map((i) => i.address);
+  return empty.length > 0 ? COPY.bootFindingEmpty(r.address, fitNumber(r.cached.v, 10), empty.join(" and ")) : COPY.bootFinding(r.address, fitNumber(r.cached.v, 10));
 }
