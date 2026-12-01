@@ -46,27 +46,30 @@ Measured by running `bun run lazarus fixtures --verify` and by parsing each file
 | `noaa-ala-wai-m21/m21tab.wk3` | WK3 | real | 61 | 8 | 7 | 1 | 0 |
 | `natural-earth-land/ne_110m_land.dbf` | DBF | real | 381 values | 0 | 0 | 0 | 0 |
 | 7 synthetic WK1 files | WK1 | synthetic | 132 | 28 | 27 | 0 | 1 |
-| `wk3-sheets/wk3-sheets.wk3` | WK3 | synthetic | 18 (3 sheets) | 3 | 1 | 0 | 2 |
+| `wk3-sheets/wk3-sheets.wk3` | WK3 | synthetic | 18 (3 sheets) | 3 | 2 | 0 | 1 |
 | `dbf-table/dbf-table.dbf` | DBF | synthetic | 29 values | 0 | 0 | 0 | 0 |
-| **All 19 files** | | | **7,992** | **1,134** | **1,130** | **1** | **3** |
+| **All 19 files** | | | **7,992** | **1,134** | **1,131** | **1** | **2** |
 
 - `HIST01Z1.WK1` is OMB Table 1.1, U.S. receipts, outlays and deficits from 1789 to 1993, from the February 1993 federal diskette with "A Vision of Change for America" (public domain, `fixtures/omb-deficits-1993/LICENSE.txt`). It holds values only, no formulas, so there is nothing to verify: the app reads all 990 cells as stored, says so, and writes them to XLSX.
 - The six real Lotus files with formulas hold 1,103 formulas: 1,102 recalculate to the number (or text) the file stored and 1 is mismatched. A5 of `gnome647171-1.wks` returns text ("Odd" or "Even"); since the text-results feature (which Kiro built, see below) it is compared with the text the file stored, "Even", and matches.
 - `TEPBAH.WK1` is the U.S. Department of Labor's "Training and Employment Programs, Summary of Budget Authority, FY 1984 to Current", as the Department published it in 2001 (public domain, `fixtures/dol-eta-budget-1999/LICENSE.txt`): 246 formulas, most of them @SUM totals of Job Corps, summer youth jobs, disaster job training and the other programs, all exact.
 - The two NOAA files are Lotus 1-2-3 Release 3 worksheets of sediment cores from the Ala Wai Canal, Hawaii (1991, NOAA NCEI data set G02887, public domain). All 675 formulas of `m3.wk3` match (484 exactly, 191 within the documented tolerance: the file stores 10-byte results). In `m21tab.wk3`, V44 is `L44/C44`, but the file holds no C44 (C45 and C46 are there), so 1-2-3 itself would give ERR today. The stored 0.01228 means C44 held about 14.33 when the sheet was last recalculated and was cleared after that. That is a real finding about the file, not a decoding error, and it stays mismatched.
 - The 7 synthetic WK1 files are `basic-values`, `dates`, `formulas`, `functions`, `labels`, `macros` and `mixed`. Their 27 test formulas all match. The 28th, on A10 of `macros.wk1`, uses an opcode on purpose that the engine does not know, so it is unverifiable and goes to the approval queue.
-- In the synthetic WK3 file, `Totals!C2` (A1+B1+C1) matches. D2 reads a cell on another sheet, which is not followed yet (`wk3-formula-not-decoded`), and E2 uses a token no table here holds (`unknown-opcode`); both keep their stored result.
+- In the synthetic WK3 file, `Totals!C2` (A1+B1+C1) matches, and so does D2, which reads `B:B1` on another sheet (cross-sheet references, built by Kiro). E2 uses a token no table here holds (`unknown-opcode`) and keeps its stored result.
 - Before WK3 formulas were decoded, all 683 formulas of the two NOAA files were unverifiable. Now 682 match and 1 is mismatched.
 - DBF counts are values only, without the field-name row. A table has no formulas, so it has nothing to verify. `ne_110m_land.dbf` reads as 127 records and 3 fields (127 text, 254 numbers). `dbf-table.dbf` has 7 records, one of them deleted and left out, and 6 fields.
 - All 11 WK1 and WKS files of the round-trip test (4 real, 7 synthetic) round-trip through the XLSX writer: reading the workbook back with exceljs returns every cell's value, formula text and stored result, and no extra cell (`tests/differential/xlsx/roundtrip.test.ts`).
 
-## How Kiro was used
+## How Kiro was used, and who built what
 
-Kiro planned every feature and built one end to end. Everything in `.kiro/` was produced by kiro-cli (`kiro-cli chat --no-interactive ...`) and committed unedited; the one hand edit allowed is ticking a task when its gate passes. Transcripts of the real runs, unedited, are in [`docs/kiro-runs/`](docs/kiro-runs/README.md).
+Two tools built this: **Kiro** (kiro-cli) and **Claude Code**. Kiro wrote every spec and all of `.kiro/`, and built three features end to end itself: spec, failing tests, code and checks. Claude Code built the other fourteen features against Kiro's specs, test first, ran the gates, reviewed Kiro's changes and wrote the docs. Everything in `.kiro/` was produced by kiro-cli and committed unedited (ticking a task when its gate passes is the one hand edit). The transcripts of the real runs, unedited, are in [`docs/kiro-runs/`](docs/kiro-runs/README.md).
 
-**What Kiro built, not only planned.** In [`kiro-builds-text-results.txt`](docs/kiro-runs/kiro-builds-text-results.txt) kiro-cli read the steering, the LibreOffice and Gnumeric Lotus readers and the fixture bytes, wrote `.kiro/specs/text-results/` (requirements, design, 7 tasks), then wrote the failing tests and the code: the WK1/WKS parser keeps the STRING record that follows a text formula, and classification compares the recalculated text with it. It regenerated the golden counts and ran the checks itself. The last unverifiable real formula, A5 of `gnome647171-1.wks`, went from unverifiable to matched (commit `014c4ca`; 49 tool calls in the transcript; by its own count 37 tests in five new files and 11 new cases in existing ones).
+**The three features Kiro built.**
+- **The dead cell comes back** ([`kiro-builds-dead-cell.txt`](docs/kiro-runs/kiro-builds-dead-cell.txt), commit `8584e9c`): the floppy boot shows column C beside V with C44 as a flickering dashed ghost; the grid pins the lost input next to the row numbers; on Approve, 14.331 rises into C44 and the ghost turns solid. Kiro also fixed three boot bugs a reviewer had found (empty rows, overlapping cells, a status count ahead of the rise). 8 of 8 tasks, 25 files, 54 tool calls.
+- **Cross-sheet WK3 references** ([`kiro-builds-cross-sheet.txt`](docs/kiro-runs/kiro-builds-cross-sheet.txt), commit `6f9a327`): a Release 3 formula that reads another sheet is decoded, printed (`B:B1`, `'Data'!A1`), recalculated in one dependency order across sheets with cycle detection, and written to the XLSX. 8 of 8 tasks, 50 tool calls.
+- **Text results** ([`kiro-builds-text-results.txt`](docs/kiro-runs/kiro-builds-text-results.txt), commit `014c4ca`): the WK1/WKS parser keeps the STRING record after a text formula, and the verifier compares it; A5 of `gnome647171-1.wks` went from unverifiable to matched. 7 of 7 tasks, 49 tool calls.
 
-**Spec to commits.** Each spec was written by kiro-cli before its feature had code; Claude Code built the other features against them, test first, and Kiro brought the specs back in line with the code afterwards ([`spec-reconcile-approve-fix-floppy-boot.txt`](docs/kiro-runs/spec-reconcile-approve-fix-floppy-boot.txt), [`spec-tick-after-gate.txt`](docs/kiro-runs/spec-tick-after-gate.txt)).
+**Spec to commits.** Each spec was written by kiro-cli before its feature had code (two exceptions are noted in the table), and Kiro brought the specs back in line with the code afterwards ([`spec-reconcile-approve-fix-floppy-boot.txt`](docs/kiro-runs/spec-reconcile-approve-fix-floppy-boot.txt), [`spec-reconcile-round2.txt`](docs/kiro-runs/spec-reconcile-round2.txt)).
 
 | Spec (`.kiro/specs/`) | Spec commit (kiro-cli) | First code commit | Tasks ticked | Built by |
 | --- | --- | --- | ---: | --- |
@@ -83,10 +86,12 @@ Kiro planned every feature and built one end to end. Everything in `.kiro/` was 
 | `wk3-formulas` | `6f6b4bb` | `48212fd` (7 minutes before the spec was committed) | 15/16 | Claude Code |
 | `seance-visuals` | `8598994` | `1214ed9` | 7/7 | Claude Code |
 | `approve-fix` | `1b135aa` | `8533963` (written while kiro-cli was still writing this spec, committed 7 minutes before it) | 9/17 | Claude Code |
-| `floppy-boot` | `1b135aa` | `4697283` | 9/16 | Claude Code |
-| `text-results` | `014c4ca` | `014c4ca` (one commit: spec, tests and code) | 7/7 | **Kiro (kiro-cli)** |
+| `floppy-boot` | `1b135aa` | `4697283` | 11/19 | Claude Code |
+| `text-results` | `014c4ca` | `014c4ca` (spec, tests and code in one commit) | 7/7 | **Kiro** |
+| `dead-cell` | `8584e9c` | `8584e9c` (spec, tests and code in one commit) | 8/8 | **Kiro** |
+| `cross-sheet` | `6f9a327` | `6f9a327` (spec, tests and code in one commit) | 8/8 | **Kiro** |
 
-The open tasks of `approve-fix` and `floppy-boot` are the gaps Kiro itself listed when it reconciled the specs with the code (markup tests, a phone-size window test and the like); each has a note in its `tasks.md`.
+In all: 17 specs; Kiro built 3 features (23 tasks), Claude Code built 14 (the open tasks of `approve-fix` and `floppy-boot` are gaps Kiro itself listed when it reconciled those specs, such as markup tests).
 
 - **Steering.** `product.md`, `tech.md`, `structure.md` and `ai-boundaries.md` are always included; `ai-boundaries.md` holds the rule that the model never computes, rounds or edits a number. `lotus-format.md` (record and token notes) is included for parser, formula, MCP, test and fixture files, and `design.md` for the UI.
 - **MCP.** `.kiro/settings/mcp.json` starts the project's own server, lotus-oracle, so Kiro checks a change against the real files instead of reasoning about it. In [`mcp-lotus-oracle.txt`](docs/kiro-runs/mcp-lotus-oracle.txt) Kiro calls `verify_file`, `opcode_lookup` and `diff_workbooks` and quotes the numbers they return.
@@ -136,7 +141,7 @@ Each macro, and each formula opcode the engine does not know, becomes an item in
 
 A model only explains. The app first looks up a recorded explanation, then asks Ollama on `http://localhost:11434` if it is running (optional; a page not served from localhost needs `OLLAMA_ORIGINS` set to its origin), and otherwise says "Explanation unavailable: the local model is not running. The steps above are complete." The request holds the macro text and step labels or the opcode, never a cell value. `fixtures/macros/macros.wk1` has two named macros (`\0`, `\P`), one unnamed block and one unknown opcode on A10, so its queue shows four waiting items. Its `recorded-explanations.json` is text written by hand to stand in for a model and is shown as "recorded fixture". On the real fixtures the reader finds 9 range names in `KSBASE.WK1` and no macro in any of them.
 
-**Limits**, as the app says them: "This version reads WK1, WKS and WK3 worksheets and dBase tables. WK3 formulas are checked when they read only their own sheet; a formula that reads another sheet keeps its stored result. Macros in WK1 and WKS files are listed as steps for you to approve. They are never run, and macros in WK3 files are not read yet." A summon takes at most 500 files of at most 32 MiB each. The app has no Report tab yet (the report is a download), and approval decisions last until the page is closed.
+**Limits**, as the app says them: "This version reads WK1, WKS and WK3 worksheets and dBase tables. WK3 formulas are checked across the sheets of the workbook; a formula that reads another file keeps its stored result. Macros in WK1 and WKS files are listed as steps for you to approve. They are never run, and macros in WK3 files are not read yet." A summon takes at most 500 files of at most 32 MiB each. The app has no Report tab yet (the report is a download), and approval decisions last until the page is closed.
 
 The sample behind "Summon the sample" is `fixtures/ksbase/KSBASE.WK1`, a real Lotus 1-2-3 WK1 file from openpreserve/format-corpus by Johan van der Knijff, CC0-1.0. Its source and license are in `fixtures/ksbase/LICENSE.txt`.
 
