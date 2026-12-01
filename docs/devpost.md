@@ -53,7 +53,7 @@ The format is old but not simple: compact token streams, Lotus's own date serial
 
 ## Accomplishments
 
-Correctness is a visible feature, not a claim. 1,102 of the 1,103 formulas in the real Lotus files recalculate to what the file stored, and the one that does not is shown red with its cause, a proposed repair and a human decision, never painted green. The app needs no account, no upload and no key. The checks are 2,190 unit, property and differential tests and a Playwright suite that also runs the demo, scene by scene.
+Correctness is a visible feature, not a claim. 1,102 of the 1,103 formulas in the real Lotus files recalculate to what the file stored, and the one that does not is shown red with its cause, a proposed repair and a human decision, never painted green. The app needs no account, no upload and no key. The checks are 2,302 unit, property and differential tests and a Playwright suite that also runs the demo, scene by scene.
 
 ## What we learned
 

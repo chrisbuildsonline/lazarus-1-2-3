@@ -188,7 +188,7 @@ Every image installs from `bun.lock` with `bun install --frozen-lockfile` and ru
 
 ## Tests
 
-2,190 unit, property and differential tests in 193 files (`bun run test`) and 113 Playwright tests in 26 files (`CI=1 bun run e2e`), all passing, plus a clean `bun run typecheck`. The unit suite and the typecheck also pass inside the Docker `test` image.
+2,302 unit, property and differential tests in 204 files (`bun run test`) and 133 Playwright tests in 28 files (`CI=1 bun run e2e`), all passing, plus a clean `bun run typecheck`. The unit suite and the typecheck also pass inside the Docker `test` image.
 
 - Unit tests mirror `src/` under `tests/unit`.
 - Differential tests (`tests/differential`) compare the recalculated value with the cached value of every fixture, and round-trip the XLSX.
