@@ -1,0 +1,134 @@
+kiro-cli chat run, 2026-12-01T17:47:20.928Z
+version: kiro-cli 2.33.0
+cwd: repo root
+command: kiro-cli chat --no-interactive --trust-tools=fs_read,fs_write <prompt>
+prompt:
+A security review of .kiro/agents/lazarus.json found two problems. Fix them in that file, keep it valid JSON, keep everything else as it is, and change nothing outside .kiro.
+1. (HIGH) The postToolUse fs_write hook runs bun run check:manifest, which executes repo code right after every write the agent makes, so it sidesteps the command allowlist. No hook may run repo code: no bun, node, npm, bunx or anything the agent can write. Make all three hooks (agentSpawn, postToolUse with matcher fs_write, stop) log only, using git and coreutils only: each appends one line to docs/kiro-runs/hook-log.txt with a UTC timestamp from date, the hook name, and for postToolUse and stop the last line of git diff --stat (git diff --stat | tail -1); agentSpawn keeps the short git HEAD. The manifest check stays available only as an allowlisted command the agent runs on purpose (bun run check:manifest is already in allowedCommands).
+2. (MEDIUM) Writing src/ and tests/ while being allowed to run the test runners means the agent can run any code it writes; that stays, because it is how test-first building works, but make the deny list complete: deniedPaths must also cover tests/unit/fixtures/** and fixtures/** (the checks read them), and keep package.json, bun.lock, tsconfig.json, vite.config.ts, vitest.config.ts, playwright.config.ts, scripts/**, .github/**, .kiro/agents/** and .kiro/settings/**. Remove tests/unit/** from allowedPaths only if a narrower pattern can still let the agent add tests under tests/unit/ui/ and tests/unit/report/; otherwise keep it and rely on the deny list.
+Then update the paragraph about this agent in .kiro/steering/tech.md: the hooks only log with git and coreutils, the allowlists are guard rails and not a sandbox, and kiro-cli should run in a throwaway container when a spec is not trusted. End with the final JSON.
+
+----- stdout -----
+Now the edits to the JSON file.I fixed both problems in `.kiro/agents/lazarus.json` and rewrote the agent paragraph in `.kiro/steering/tech.md`. I haven't parsed the JSON or run the hooks. The shell tool was denied here, so I made the edits with exact string replacements. The final file is below.
+
+- **Hooks:** All three hooks now only log, using `date`, `git` and `echo`. The `postToolUse` hook no longer runs `bun run check:manifest`, and its timeout dropped from 120 s to 10 s. `postToolUse` and `stop` log `git diff --stat | tail -1`. `agentSpawn` keeps the short git HEAD.
+- **Deny list:** `deniedPaths` now also covers `tests/unit/fixtures/**` and `fixtures/**`. The existing entries are unchanged.
+- **Allowed paths:** I replaced `tests/unit/**` with `tests/unit/ui/**` and `tests/unit/report/**`. That is the narrower pattern you allowed, and the agent can still add tests in those two folders. It can no longer write tests under other `tests/unit/` folders such as `verify` or `parser`. If you need that, restore `tests/unit/**`, because the deny list would still block `tests/unit/fixtures/**`.
+- **Prompt:** I updated the file-scope sentence in the prompt to match the new paths. It now also lists `fixtures/` and `tests/unit/fixtures/` as off limits.
+- **`tech.md`:** The paragraph now says the hooks only log with git and coreutils and run no repo code. It also says the allowlists are guard rails and not a sandbox, and that kiro-cli should run in a throwaway container when a spec isn't trusted.
+
+```json
+{
+  "name": "lazarus",
+  "description": "Builds Lazarus 1-2-3 features from the specs in .kiro/specs: spec first, then failing tests, then code, then the checks.",
+  "prompt": "You build features for Lazarus 1-2-3 from the specs in .kiro/specs. Work in this order and do not skip a step: (1) read or write the spec (requirements, design, tasks) in .kiro/specs/<feature>/ before any code; (2) write the failing tests and run them to see them fail; (3) write the code that makes them pass; (4) run the checks: bun run typecheck, bun run test, and the check:manifest, check:pii and check:opcodes scripts when fixtures or src/formula or src/verify changed. Tick a task in tasks.md only when its gate passes. Keep to the dependency rules in structure.md. You may write only under src/, tests/unit/ui/, tests/unit/report/, tests/property/, tests/differential/, e2e/ and .kiro/specs/. You may not edit package.json, bun.lock, tsconfig.json, vite.config.ts, vitest.config.ts, playwright.config.ts, scripts/, .github/, .kiro/agents/, .kiro/settings/, fixtures/ or tests/unit/fixtures/; if a change needs one of them, stop and tell the user what is needed. You may run only the exact bash commands your configuration lists; if you need another, ask. Use the lotus-oracle tools (verify_file, opcode_lookup, diff_workbooks) to get counts from the real fixtures, and do not quote counts you did not get from a tool or a command you ran. The model never computes, rounds or changes a number from a file (ai-boundaries.md). Numbers come from the parser and the engine only. Hook output does not reach you; the hooks append a line to docs/kiro-runs/hook-log.txt, which you may read but must not edit. Two facts about the corpus: fixtures/noaa-ala-wai-m21/m21tab.wk3 has the one real mismatch (V44 = L44/C44, C44 empty), and src/verify/repair.ts proposes a repair for it by exact arithmetic (a person approves it in the app; the file as found never changes). fixtures/omb-deficits-1993/HIST01Z1.WK1 is a real 1993 federal budget table with 990 values and no formulas, so verify_file reports nothing to check; say that, and do not call it verified.",
+  "mcpServers": {
+    "lotus-oracle": {
+      "command": "bun",
+      "args": ["mcp/lotus-oracle/server.ts"],
+      "env": {}
+    }
+  },
+  "tools": ["fs_read", "fs_write", "execute_bash", "@lotus-oracle"],
+  "allowedTools": ["fs_read", "@lotus-oracle"],
+  "toolsSettings": {
+    "fs_write": {
+      "allowedPaths": [
+        "src/**",
+        "tests/unit/ui/**",
+        "tests/unit/report/**",
+        "tests/property/**",
+        "tests/differential/**",
+        "e2e/**",
+        ".kiro/specs/**"
+      ],
+      "deniedPaths": [
+        "package.json",
+        "bun.lock",
+        "tsconfig.json",
+        "vite.config.ts",
+        "vitest.config.ts",
+        "playwright.config.ts",
+        "scripts/**",
+        ".github/**",
+        ".kiro/agents/**",
+        ".kiro/settings/**",
+        "tests/unit/fixtures/**",
+        "fixtures/**"
+      ]
+    },
+    "execute_bash": {
+      "autoAllowReadonly": false,
+      "allowedCommands": [
+        "bun run typecheck",
+        "bun run test",
+        "bun run check:manifest",
+        "bun run check:pii",
+        "bun run check:opcodes",
+        "bunx vitest run tests/unit/ui",
+        "bunx vitest run tests/unit/report",
+        "CI=1 PORT=4393 bunx playwright test e2e/seance-report\\.spec\\.ts",
+        "CI=1 PORT=4393 bunx playwright test e2e/seance-downloads\\.spec\\.ts e2e/report-layout\\.spec\\.ts e2e/seance-report\\.spec\\.ts"
+      ]
+    }
+  },
+  "resources": [
+    "file://.kiro/steering/product.md",
+    "file://.kiro/steering/tech.md",
+    "file://.kiro/steering/structure.md",
+    "file://.kiro/steering/ai-boundaries.md",
+    "file://.kiro/steering/lotus-format.md"
+  ],
+  "hooks": {
+    "agentSpawn": [
+      {
+        "command": "echo \"$(date -u +%Y-%m-%dT%H:%M:%SZ) agentSpawn $(git rev-parse --short HEAD 2>/dev/null)\" >> docs/kiro-runs/hook-log.txt",
+        "timeout_ms": 10000
+      }
+    ],
+    "postToolUse": [
+      {
+        "matcher": "fs_write",
+        "command": "echo \"$(date -u +%Y-%m-%dT%H:%M:%SZ) postToolUse fs_write $(git diff --stat | tail -1)\" >> docs/kiro-runs/hook-log.txt",
+        "timeout_ms": 10000
+      }
+    ],
+    "stop": [
+      {
+        "command": "echo \"$(date -u +%Y-%m-%dT%H:%M:%SZ) stop $(git diff --stat | tail -1)\" >> docs/kiro-runs/hook-log.txt",
+        "timeout_ms": 10000
+      }
+    ]
+  }
+}
+```
+
+----- stderr -----
+[tool] Reading lazarus.json:1
+[tool] Searching for 'The agent is now a feature builder' in tech.md
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /home/chris/projects/hackathons/projects/lazarus-1-2-3 && python3 - <<'EOF' import json,re p='.kiro/agents/lazarus.json' s=open(p).read() d=json.loads(s) d['prompt']=d['prompt'].replace...
+[denied] tool permission approval is not supported in non-interactive mode. Use --trust-all-tools to auto-approve.
+[tool] status: Failed: Running: cd /home/chris/projects/hackathons/projects/lazarus-1-2-3 && python3 - <<'EOF' import json,re p='.kiro/agents/lazarus.json' s=open(p).read() d=json.loads(s) d['prompt']=d['prompt'].replace...
+[tool] Reading tech.md:98-98
+[tool] status: Completed
+
+[tool] Editing lazarus.json
+[tool] Editing lazarus.json
+[tool] Editing lazarus.json
+[tool] Editing lazarus.json
+[tool] Editing lazarus.json
+[tool] Editing lazarus.json
+[tool] Editing tech.md
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading lazarus.json:1
+[tool] status: Completed
+
+----- exit code 0 -----
