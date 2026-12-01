@@ -84,9 +84,12 @@ function facts(r: ProvenanceReport): string {
 function summary(r: ProvenanceReport): string {
   const { formulas, matched, mismatched, unverifiable } = r.totals;
   // The same figure as the app's headline: tenths, rounded down, so 100.0% means every formula matched.
-  const tenths = Math.floor((matched * 1000) / formulas);
-  const after = r.repairs ? ` <span class="after">${t(`${Math.floor(((matched + r.repairs.after.repaired) * 1000) / formulas) / 10}% after repair`)}</span>` : "";
-  const big = formulas === 0 ? '<p class="big">No formulas</p>' : `<p class="big">${t(`${Math.floor(tenths / 10)}.${tenths % 10}`)}%<span>verified</span></p>${after}`;
+  const pct = (n: number) => {
+    const tenths = Math.floor((n * 1000) / formulas);
+    return `${Math.floor(tenths / 10)}.${tenths % 10}`;
+  };
+  const after = r.repairs ? ` <span class="after">${t(`${pct(matched + r.repairs.after.repaired)}% after repair`)}</span>` : "";
+  const big = formulas === 0 ? '<p class="big">No formulas</p>' : `<p class="big">${t(pct(matched))}%<span>verified</span></p>${after}`;
   const counts = `<div class="counts"><span class="pill pill-matched">Matched ${t(String(matched))}</span><span class="pill pill-mismatched">Mismatched ${t(String(mismatched))}</span><span class="pill pill-unverifiable">Unverifiable ${t(String(unverifiable))}</span></div>`;
   return `<section id="summary" class="summary"><div><span class="label">Formulas checked</span>${big}</div><div>${counts}<p class="muted">${t(`${matched} of ${formulas} formulas recalculate to the value the file stored.`)}</p><p class="kept">Stored values were not changed.</p></div></section>`;
 }

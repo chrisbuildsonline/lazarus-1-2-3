@@ -34,3 +34,13 @@ describe("repairs in the provenance report (approve-fix 26 to 28)", () => {
     expect(serializeReportJson(none)).toBe(serializeReportJson(plain));
   });
 });
+
+describe("the report's after-repair figure", () => {
+  it("uses tenths like the app: 87.5% as found, 100.0% after repair", async () => {
+    const m21 = await raiseFixture("fixtures/noaa-ala-wai-m21/m21tab.wk3");
+    const sheets = m21.sheets.map((s) => ({ name: s.name, verification: s.verification, values: s.sheet.cells.length }));
+    const html = renderReportHtml(buildReport({ ...scalars, format: "wk3", sheets, ...repairExport(m21, approveRepair(emptyLog, "A!V44", "t1")).report }));
+    expect(html).toContain(">87.5%<");
+    expect(html).toContain("100.0% after repair");
+  });
+});
