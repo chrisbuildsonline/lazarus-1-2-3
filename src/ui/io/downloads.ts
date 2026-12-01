@@ -7,6 +7,7 @@ import { emptyLog, type RepairLog } from "../../verify/repair.ts";
 import { COPY } from "../copy.ts";
 import { downloadName, type DownloadKind } from "../model/file-names.ts";
 import { repairExport } from "../model/repairs.ts";
+import type { ReportData } from "../model/report-view.ts";
 
 export type Download = { name: string; data: Uint8Array | string; mime: string };
 export type DownloadResult = { ok: true; download: Download } | { ok: false; reason: string };
@@ -18,6 +19,29 @@ const MIME: Record<DownloadKind, string> = {
 };
 
 const oneSheet = (raised: RaisedFile) => raised.format !== "wk3" && raised.format !== "dbf";
+
+const loadReport = () => import("../../report/index.ts");
+type ReportModule = Awaited<ReturnType<typeof loadReport>>;
+
+/**
+ * The report of a raised file, from the person's decisions: the one place its inputs are put together,
+ * so the Report tab and both report downloads cannot differ. The queue goes in as the person's
+ * decisions; every decided repair and the log go in too, and the totals stay as found.
+ */
+function reportFor(mod: ReportModule, raised: RaisedFile & { sha256: string }, version: string, queue: MacroQueue | undefined, exported: ReturnType<typeof repairExport>) {
+  const scalars = { fileName: raised.name, sha256: raised.sha256, byteLength: raised.byteLength, toolVersion: version, ...(queue ? { macros: toReportItems(queue) } : {}), ...exported.report };
+  const fields = raised.table ? { fields: raised.table.fields.map((f) => f.name) } : {};
+  return oneSheet(raised)
+    ? mod.buildReport({ ...scalars, verification: raised.sheets[0]!.verification })
+    : mod.buildReport({ ...scalars, format: raised.format, sheets: raised.sheets.map((s) => ({ name: s.name, verification: s.verification, values: s.sheet.cells.length, ...fields })) });
+}
+
+/** The report the Report tab shows, as it stands now; the reason when the file has no fingerprint. */
+export async function buildReportData(raised: RaisedFile, version: string, queue?: MacroQueue, repairs: RepairLog = emptyLog): Promise<{ ok: true; report: ReportData } | { ok: false; reason: string }> {
+  if (raised.sha256 === null) return { ok: false, reason: COPY.noFingerprint };
+  const mod = await loadReport();
+  return { ok: true, report: reportFor(mod, { ...raised, sha256: raised.sha256 }, version, queue, repairExport(raised, repairs)) };
+}
 
 /**
  * The queue goes into both reports as the person's decisions; the XLSX never reads it. Approved
@@ -34,13 +58,9 @@ export async function buildDownload(kind: DownloadKind, raised: RaisedFile, vers
     return done((await writeXlsx(oneSheet(raised) ? sheets[0]! : { sheets })).bytes);
   }
   if (raised.sha256 === null) return { ok: false, reason: COPY.noFingerprint };
-  const { buildReport, renderReportHtml, serializeReportJson } = await import("../../report/index.ts");
-  const scalars = { fileName: raised.name, sha256: raised.sha256, byteLength: raised.byteLength, toolVersion: version, ...(queue ? { macros: toReportItems(queue) } : {}), ...exported.report };
-  const fields = raised.table ? { fields: raised.table.fields.map((f) => f.name) } : {};
-  const report = oneSheet(raised)
-    ? buildReport({ ...scalars, verification: raised.sheets[0]!.verification })
-    : buildReport({ ...scalars, format: raised.format, sheets: raised.sheets.map((s) => ({ name: s.name, verification: s.verification, values: s.sheet.cells.length, ...fields })) });
-  return done(kind === "report-html" ? renderReportHtml(report) : serializeReportJson(report));
+  const mod = await loadReport();
+  const report = reportFor(mod, { ...raised, sha256: raised.sha256 }, version, queue, exported);
+  return done(kind === "report-html" ? mod.renderReportHtml(report) : mod.serializeReportJson(report));
 }
 
 export type AnchorLike = { href: string; download: string; click(): void; remove(): void };

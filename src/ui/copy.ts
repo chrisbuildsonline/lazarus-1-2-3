@@ -200,4 +200,42 @@ export const COPY = {
   repairNoteInput: (cell: string, at: string) =>
     `Back-solved by Lazarus 1-2-3 from the result this file remembers for ${cell}, and approved by you on ${at}. The file as found had no value here. The match does not prove this value.`,
   repairNoteTarget: (input: string) => `Mismatched as found: ${input} was empty. Matches after your approved repair of ${input}. Repaired cells are not counted as matched.`,
+
+  // The Report step (report-tab spec). The words of the downloaded page, kept in step with src/report/html.ts.
+  tabReport: "Report",
+  viewReport: "Report",
+  reportViewTitle: "Report",
+  reportPageTitle: (file: string) => `Report · ${file} · Lazarus 1-2-3`,
+  reportLede: (file: string) => `The provenance report of ${file} as it stands now. It is built in this page from the file, your macro decisions and your repair decisions.`,
+  reportBuilding: "Building the report…",
+  reportNone: "None",
+  reportNoFormula: "none",
+  reportNoRows: "No formulas to list.",
+  reportKept: "Stored values were not changed.",
+  reportRepairedBy: "Repaired by you",
+  reportDownloads: "Downloads",
+  reportTableLabel: "Every formula of the report",
+  reportColumns: ["Cell", "Lotus formula", "Excel formula", "Stored", "Recalculated", "Status", "Reason"],
+  reportSections: { file: "File", totals: "Totals as found", sheets: "Sheets", repairs: "Repairs", macros: "Macros", features: "Unsupported features", opcodes: "Unknown opcodes", formulas: "Every formula" },
+  reportFacts: { file: "File", format: "Format", size: "Size", sha: "SHA-256", tool: "Tool", tolerance: "Tolerance" },
+  reportSize: (grouped: string) => `${grouped} bytes`,
+  reportTolerance: (relative: number | string, absolute: number | string) => `relative ${relative}, absolute ${absolute}`,
+  reportVerifiedWord: "verified",
+  reportRecalculated: (matched: string, formulas: string) => `${matched} of ${formulas} formulas recalculate to the value the file stored.`,
+  reportCellCount: (n: number, addresses: string, more: boolean) => `${n} ${n === 1 ? "cell" : "cells"}: ${addresses}${more ? " ..." : ""}`,
+  reportSheetLine: (format: string, formulas: string, matched: string, mismatched: string, unverifiable: string) =>
+    `${format}, ${formulas} formulas, ${matched} matched, ${mismatched} mismatched, ${unverifiable} unverifiable`,
+  reportFields: (list: string) => `Fields: ${list}`,
+  reportMacrosNotice: "Macros were not run. Each item below needs a person's decision.",
+  reportDecision: { pending: "Waiting", approved: "Approved by you", rejected: "Rejected" },
+  reportCells: (n: number, list: string) => `${n === 1 ? "Cell" : "Cells"}: ${list}`,
+  reportNoExplanation: "No explanation.",
+  reportRepairState: { proposed: "Proposed, undone", approved: "Approved by you", rejected: "Rejected" },
+  reportRepairNotice: "Repaired cells are not counted as matched. The totals above are the file as found.",
+  reportRepairCaveat: "Each value was worked out from the result the file remembers, so the match is built in and does not prove the cell ever held it.",
+  reportRepairDetail: (solve: string, arithmetic: string, cell: string, recheck: string, remembered: string) =>
+    `${solve} = ${arithmetic}. With it, ${cell} recalculates to ${recheck}; the file remembers ${remembered}.`,
+  reportAfterRepairs: (matched: string, repaired: string, mismatched: string, unverifiable: string) =>
+    `After the approved repairs: ${matched} matched, ${repaired} repaired, ${mismatched} mismatched, ${unverifiable} unverifiable.`,
+  reportAuditLog: "Audit log",
 } as const;

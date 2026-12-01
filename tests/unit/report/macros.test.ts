@@ -17,11 +17,14 @@ function input(path: string): ReportInput {
 
 // Recorded before the macros section existed (JSON sha256, HTML sha256), with toolVersion 0.0.0; the HTML
 // hashes were re-recorded when the headline took tenths (87.5%, as in the app), and KSBASE again when
-// sizes took thousands separators (24,291 bytes, as in the app).
+// sizes took thousands separators (24,291 bytes, as in the app). All three HTML hashes were re-recorded
+// once more for the Report tab (report-tab spec, requirement 28): the page's CSS gained `#cells th` and
+// `#cells td` nowrap rules and the phone block's `white-space: normal`, and nothing else
+// (tests/unit/report/html-nowrap.test.ts checks that the markup outside <style> has no new white-space).
 const BEFORE: [string, string, string][] = [
-  ["fixtures/mixed/mixed.wk1", "5a10ebdc1b42d1d76661075c60fdc5b271946886d9221c4290e8b38d8284271f", "e087f58c73e42a8acfa208d480bd77523fadba8bb82e265cc22667ac3f1983b4"],
-  ["fixtures/ksbase/KSBASE.WK1", "a207bb5d803a90b250918d3551a1b1b7b6dd97f03041445a0bcbbdd73fdc9825", "33690f29412fa75ee3f88bd6f39a636b4d952e141cfa525af4c1ab9fc1127e29"],
-  ["fixtures/macros/macros.wk1", "83ed0743dbd816e32265159e65e31bcc8673f442d003cc0b73e4d5cbf856270b", "5a388dbcda23fefda7748a516f377623f5c3885cdcc6ce6b1cfbf4c4ded69910"],
+  ["fixtures/mixed/mixed.wk1", "5a10ebdc1b42d1d76661075c60fdc5b271946886d9221c4290e8b38d8284271f", "d6bd4ea4481c411bd93c5243fc646d4c7448af5e7badc939a5f2723859a43ab9"],
+  ["fixtures/ksbase/KSBASE.WK1", "a207bb5d803a90b250918d3551a1b1b7b6dd97f03041445a0bcbbdd73fdc9825", "a13c2b48b79afaf6bcfce8110def09780669e96631cb50d9b05f2e48259f0395"],
+  ["fixtures/macros/macros.wk1", "83ed0743dbd816e32265159e65e31bcc8673f442d003cc0b73e4d5cbf856270b", "2b32729a4a199a8f0dba8a65ce160f898cec8261e179f1235c80fc3aab06ed45"],
 ];
 
 const T1 = "2026-11-18T10:00:00.000Z";

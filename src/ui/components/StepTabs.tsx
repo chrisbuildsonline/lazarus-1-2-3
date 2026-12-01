@@ -1,12 +1,13 @@
-// The step tabs, Sheet then Macros (requirement 59, DESIGN.md section 3 pill tabs). The Report step is
-// not built, so it has no tab. Roving tabindex: Left, Right, Home and End move the choice.
+// The step tabs, Sheet then Macros then Report (requirement 59, DESIGN.md section 3 pill tabs; report-tab
+// spec). Roving tabindex: Left, Right, Home and End move the choice.
 import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import { COPY } from "../copy.ts";
 
-export type Step = "sheet" | "macros";
+export type Step = "sheet" | "macros" | "report";
 export const STEP_PANEL = "step-panel";
 export const stepTabId = (s: Step) => `step-tab-${s}`;
-const STEPS: readonly Step[] = ["sheet", "macros"];
+const STEPS: readonly Step[] = ["sheet", "macros", "report"];
+const LABEL: Record<Step, string> = { sheet: COPY.tabSheet, macros: COPY.macrosTitle, report: COPY.tabReport };
 
 export function StepTabs({ step, waiting, under, onStep }: { step: Step; waiting: number; under: boolean; onStep: (s: Step) => void }) {
   const list = useRef<HTMLDivElement>(null);
@@ -42,7 +43,7 @@ export function StepTabs({ step, waiting, under, onStep }: { step: Step; waiting
           tabIndex={s === step ? 0 : -1}
           onClick={() => onStep(s)}
         >
-          {s === "sheet" ? COPY.tabSheet : COPY.macrosTitle}
+          {LABEL[s]}
           {/* The space keeps the accessible name "Macros 4", as COPY.tabMacros has it. */}
           {s === "macros" && waiting > 0 && (
             <>

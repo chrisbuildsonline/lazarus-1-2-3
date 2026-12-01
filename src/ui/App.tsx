@@ -1,5 +1,6 @@
 // The app: the reducer and the worker client (useRaise), and the switch between the Summon view and
-// a raised file's two steps, Sheet and Macros (requirement 1; macro spec requirement 59). Each view has
+// a raised file's three steps, Sheet, Macros and Report (requirement 1; macro spec requirement 59;
+// report-tab spec). Each view has
 // one h1, sets document.title, and takes focus on its h1 when it replaces the other view.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { COPY } from "./copy.ts";
@@ -7,6 +8,7 @@ import { counts } from "../macro/index.ts";
 import { ErrorPanel } from "./components/ErrorPanel.tsx";
 import { MacrosStep } from "./components/MacrosView.tsx";
 import { ProgressSurface, type ProgressPhase } from "./components/ProgressSurface.tsx";
+import { ReportView } from "./components/ReportView.tsx";
 import { SheetView } from "./components/SheetView.tsx";
 import { SummonView, type SummonMode } from "./components/SummonView.tsx";
 import { Toasts } from "./components/Toast.tsx";
@@ -14,6 +16,7 @@ import { StepTabs } from "./components/StepTabs.tsx";
 import { TopBar } from "./components/TopBar.tsx";
 import { NARROW, PHONE, REDUCED_MOTION, useMatchMedia } from "./hooks/useMatchMedia.ts";
 import { useRaise } from "./hooks/useRaise.ts";
+import { useReport } from "./hooks/useReport.ts";
 import { BootOverlay } from "./components/BootOverlay.tsx";
 import { shouldPlayBoot } from "./io/boot-setting.ts";
 import type { DownloadKind } from "./model/file-names.ts";
@@ -54,10 +57,13 @@ export function App() {
   const file = state.view === "sheet" ? selected?.raised : undefined;
   const queue = file && selected ? state.queues[selected.id] : undefined;
   const macros = file !== undefined && queue !== undefined && state.step === "macros";
+  const report = file !== undefined && queue !== undefined && state.step === "report";
   const repairs = (selected && state.repairs[selected.id]) || emptyLog;
   const shown = useMemo(() => (file ? withRepairs(file, repairs) : undefined), [file, repairs]);
+  // The Report step builds the report as it stands: the file, the macro decisions and the repair log.
+  const reportState = useReport(report, file, queue, repairs, __LAZARUS_VERSION__);
   const booting = boot === "armed" && state.view === "sheet" && file !== undefined && state.items.length === 1;
-  const pageTitle = macros ? COPY.macroPageTitle(file.name) : COPY.pageTitle(file ? file.name : COPY.summonTab);
+  const pageTitle = report ? COPY.reportPageTitle(file.name) : macros ? COPY.macroPageTitle(file.name) : COPY.pageTitle(file ? file.name : COPY.summonTab);
 
   useEffect(() => {
     document.title = pageTitle;
@@ -202,7 +208,28 @@ export function App() {
   const titleRef = (el: HTMLHeadingElement | null) => {
     title.current = el;
   };
-  if (file && selected && queue && macros) {
+  if (file && selected && queue && report) {
+    // The Report step holds all three downloads, so the top bar has no second Download XLSX (report-tab 26).
+    const noHash = file.sha256 === null;
+    body = (
+      <ReportView
+        key={selected.id}
+        file={file.name}
+        status={reportState.status}
+        model={reportState.status === "ready" ? reportState.model : null}
+        reason={reportState.status === "none" ? reportState.reason : null}
+        titleRef={titleRef}
+        steps={phone ? steps : undefined}
+        actions={
+          <>
+            {downloadButton("report-html", COPY.downloadHtml, "btn-ghost", noHash)}
+            {downloadButton("report-json", COPY.downloadJson, "btn-ghost", noHash)}
+            {downloadButton("xlsx", COPY.downloadXlsx, "btn-primary")}
+          </>
+        }
+      />
+    );
+  } else if (file && selected && queue && macros) {
     // The workbook download stays in reach on the Macros step too (F22), as a secondary button:
     // Approve is this step's one primary action.
     primary = downloadButton("xlsx", COPY.downloadXlsx, "btn-ghost topbar__download");
@@ -297,7 +324,7 @@ export function App() {
   return (
     <>
       <div className="page" inert={booting || undefined}>
-        <TopBar view={macros ? COPY.macrosTitle : file ? COPY.viewSheet : COPY.viewSummon} primary={primary} steps={phone ? undefined : steps} />
+        <TopBar view={report ? COPY.viewReport : macros ? COPY.macrosTitle : file ? COPY.viewSheet : COPY.viewSummon} primary={primary} steps={phone ? undefined : steps} />
         {body}
         <Toasts toasts={state.toasts} onDismiss={dismiss} />
       </div>

@@ -41,8 +41,8 @@ export type AppState = {
   cell: { address: string } | null;
   panel: Panel | null;
   toasts: Toast[];
-  /** The step of the selected file: its sheet or its macro queue. */
-  step: "sheet" | "macros";
+  /** The step of the selected file: its sheet, its macro queue or its report. */
+  step: "sheet" | "macros" | "report";
   /** One approval queue per raised file, by file id; decisions last until the page closes. */
   queues: Record<number, MacroQueue>;
   /** The queue option to focus after a decision or undo; the view clears it with focusDone. */

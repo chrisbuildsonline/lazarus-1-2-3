@@ -54,6 +54,8 @@ th { text-align: left; font: var(--text-label); letter-spacing: var(--tracking-l
 td { padding: var(--space-3); border-bottom: 1px solid var(--hairline); vertical-align: top; }
 td.num { text-align: right; white-space: nowrap; }
 td.reason { min-width: 260px; color: var(--text-muted); }
+#cells th { white-space: nowrap; }
+#cells td { white-space: nowrap; }
 .inputs { margin-top: var(--space-2); }
 .inputs li { font: var(--text-small); }
 @media (max-width: 640px) {
@@ -66,7 +68,7 @@ td.reason { min-width: 260px; color: var(--text-muted); }
   #cells thead { display: none; }
   #cells table, #cells tbody { display: block; }
   #cells tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "cell status" "lotus lotus" "excel excel" "stored recalc" "reason reason"; gap: var(--space-2) var(--space-4); padding: var(--space-4) 0; border-bottom: 1px solid var(--hairline); }
-  #cells td { display: block; padding: 0; border: 0; min-width: 0; }
+  #cells td { display: block; padding: 0; border: 0; min-width: 0; white-space: normal; }
   #cells td.num { text-align: left; white-space: normal; overflow-wrap: anywhere; }
   #cells td.c-cell { grid-area: cell; } #cells td.c-status { grid-area: status; justify-self: end; }
   #cells td.c-lotus { grid-area: lotus; } #cells td.c-excel { grid-area: excel; }
