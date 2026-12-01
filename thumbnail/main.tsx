@@ -127,7 +127,7 @@ function Card({ n, title, line, children }: { n: string; title: string; line: st
 
 const CARDS: Record<string, () => ReactNode> = {
   "01": () => (
-    <Card n="01" title="The 1991 file boots, and one cell won't" line="The stored cells come up on a text screen and every formula rises, re-derived. Seven turn green. V44 turns red: its own inputs can't produce the number it remembers.">
+    <Card n="01" title="The 1991 file boots, and one cell won't" line="The stored cells come up on a text screen, with C44 as a dashed ghost: the file lost it. Seven formulas rise green. V44 rises last and turns red: its own inputs can't produce the number it remembers.">
       <Window src="/shots/boot-rise.png" alt="The floppy boot of m21tab.wk3" />
     </Card>
   ),
@@ -137,12 +137,12 @@ const CARDS: Record<string, () => ReactNode> = {
     </Card>
   ),
   "03": () => (
-    <Card n="03" title="A real mismatch, explained" line="NOAA, 1991: V44 divides by C44, but the file no longer holds C44. Shown red, with the reason.">
+    <Card n="03" title="The lost input, next to its formula" line="NOAA, 1991: V44 divides by C44, and the file no longer holds C44. The ghost is pinned beside V44, and the drawer says why V44 gives ERR today.">
       <Window src="/shots/mismatch.png" alt="V44 mismatched, with its cause" />
     </Card>
   ),
   "04": () => (
-    <Card n="04" title="Approve the fix, see it pay off" line="The one value that explains V44, worked out by undoing its arithmetic and checked. You approve: V44 turns green as Repaired, 87.5% becomes 100.0% after repair, all of it logged.">
+    <Card n="04" title="The dead cell comes back" line="The one value that explains V44, worked out by undoing its arithmetic. You approve: 14.331 rises into C44, the ghost turns solid green, and 87.5% becomes 100.0% after repair, all of it logged.">
       <Window src="/shots/repair.png" alt="The proposed repair, approved" />
     </Card>
   ),
@@ -157,7 +157,7 @@ const CARDS: Record<string, () => ReactNode> = {
     </Card>
   ),
   "07": () => (
-    <Card n="07" title="Kiro, on the real files" line="Kiro specced every feature, built the text-results reader end to end, and checks files through our own MCP server instead of guessing.">
+    <Card n="07" title="Kiro, on the real files" line="Kiro wrote every spec and built three features end to end: the dead cell, cross-sheet references and text results. It checks files through our own MCP server instead of guessing.">
       <div className="card__stack">
       <figure className="win term">
         <div className="win__bar" aria-hidden="true">
