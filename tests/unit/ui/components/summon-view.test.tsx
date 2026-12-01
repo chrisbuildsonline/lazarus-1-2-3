@@ -22,11 +22,11 @@ describe("SummonView", () => {
     expect(/<h1[^>]*>([^<]*)<\/h1>/.exec(html)![1]).toBe("This 1991 file remembers a number its own inputs can&#x27;t produce.");
   });
 
-  it("names who it is for, and the subtitle says what it does before you trust a file", () => {
+  it("names who it is for, and the subtitle names who pays for a silently wrong file", () => {
     const html = view();
     expect(/class="summon__eyebrow">([^<]*)</.exec(html)![1]).toBe("For auditors, archivists and executors");
     const sub = /<p[^>]*class="[^"]*\bsummon__subtitle\b[^"]*"[^>]*>([^<]*)<\/p>/.exec(html);
-    expect(sub![1]!.replace(/\u2011/g, "-")).toContain("Before you trust an old Lotus 1-2-3 file");
+    expect(sub![1]!.replace(/\u2011/g, "-")).toContain("an estate, an audit or a grant review pays for it");
   });
 
   it("the drop zone hint lists the four extensions", () => {
@@ -66,6 +66,10 @@ describe("SummonView", () => {
   it("the mismatch sample is offered only while nothing failed", () => {
     expect(view({ mode: "failed" })).not.toContain("summon__mismatch");
     expect(view({ mode: "unsupported" })).not.toContain("summon__mismatch");
+  });
+
+  it("ends on the trademark notice", () => {
+    expect(view()).toContain("Lotus and 1-2-3 are trademarks of IBM; this project is not affiliated.");
   });
 
   it("shows the privacy line and the limits line verbatim", () => {

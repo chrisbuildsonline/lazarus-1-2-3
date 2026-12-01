@@ -2,7 +2,7 @@
 
 ![Lazarus 1-2-3: V44 of a 1991 file rises from red ERR to green, repaired](docs/thumbnail.png)
 
-**This 1991 file remembers a number its own inputs can't produce.** Lazarus 1-2-3 is for the person who has to trust an old Lotus 1-2-3 file before relying on it: an auditor, an archivist, an executor, a researcher re-using 1990s data. It reads the file in your browser, rebuilds every formula, recalculates it with its own engine and checks each result against the number the file remembers. Matched, mismatched or unverifiable, every formula cell says which, and why.
+**This 1991 file remembers a number its own inputs can't produce.** A 1990s spreadsheet that is silently wrong costs someone: the heirs of an estate divided on its totals, the agency that signs off an audit, the lab whose grant review cites its figures. Lazarus 1-2-3 is for the person who has to trust such a file before relying on it: an auditor, an archivist, an executor, a researcher re-using 1990s data. It reads the file in your browser, rebuilds every formula, recalculates it with its own engine and checks each result against the number the file remembers. Matched, mismatched or unverifiable, every formula cell says which, and why.
 
 LibreOffice and Excel's old converters will open many WK1 and WK3 files. What they don't do is tell you whether each formula still produces the number on the page. That is the job here: proof per cell, and a report you can hand on.
 
@@ -228,3 +228,5 @@ This repo was started on 2026-11-14, inside the submission period. No code preda
 ## License
 
 MIT, see LICENSE.
+
+Lotus and 1-2-3 are trademarks of IBM; this project is not affiliated with or endorsed by IBM. All art in the app and the images is original.

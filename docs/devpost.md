@@ -3,8 +3,8 @@
 The text for the Devpost form. Every number here was measured with `bun run lazarus fixtures --verify` and is the same as in the README ("Measured on the fixture corpus"). `tests/unit/docs/placeholders.test.ts` fails if a fill-in placeholder is left in this file or any other write-up.
 
 **This 1991 file remembers a number its own inputs can't produce.**
-Lazarus 1-2-3 opens dead Lotus 1-2-3 spreadsheets in your browser and proves, formula by formula, whether each one still gives the number the file remembers.
-For the auditor, archivist or executor who has to trust an old file before relying on it.
+When a 1990s spreadsheet is silently wrong, someone pays: heirs divide an estate on its totals, an auditor signs off its figures, a grant review cites its results.
+Lazarus 1-2-3 opens those Lotus 1-2-3 files in your browser and proves, formula by formula, whether each one still gives the number the file remembers, for the auditor, archivist or executor who has to trust it.
 
 Try it: https://chrisbuildsonline.github.io/lazarus-1-2-3/ (press "Open the 1991 file"). Code: https://github.com/chrisbuildsonline/lazarus-1-2-3
 
@@ -56,3 +56,7 @@ Fence the model in: let it read and explain, and let deterministic code decide w
 ## What's next
 
 Following WK3 references across sheets, the Release 2 menu tree for slash commands, Quattro Pro and Symphony readers, and a signed provenance report for a whole folder.
+
+---
+
+Lotus and 1-2-3 are trademarks of IBM; this project is not affiliated with or endorsed by IBM.

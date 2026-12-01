@@ -28,7 +28,7 @@ export const COPY = {
   /** The Summon view's tab title; the h1 is the finding. */
   summonTab: "Raise a Lotus 1-2-3 file",
   // Non-breaking hyphens (U+2011) keep "1-2-3" on one line.
-  summonSubtitle: "Before you trust an old Lotus 1‑2‑3 file, Lazarus 1‑2‑3 rebuilds every formula and checks it, cell by cell, against the number the file remembers.",
+  summonSubtitle: "When a 1990s spreadsheet is silently wrong, an estate, an audit or a grant review pays for it. Lazarus 1\u20112\u20113 checks every formula against the number the file remembers.",
   summonPrimary: "Open the 1991 file",
   sampleTitle: "Summon the sample",
   sampleMeta: "KSBASE.WK1 · 160 of 160 formulas proven",
@@ -178,6 +178,7 @@ export const COPY = {
   raisedRestored: (input: string) => `Raised, with ${input} restored`,
   repairedLabel: "Repaired",
   repairedBy: "Repaired by your approval.",
+  trademark: "Lotus and 1-2-3 are trademarks of IBM; this project is not affiliated.",
   asFound: (code: string) => `As found: ${code}`,
   afterRepairPct: (pct: string) => `${pct} after repair`,
   repairedNote: (cell: string, input: string, value: string) =>

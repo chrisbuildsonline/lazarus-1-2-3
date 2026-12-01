@@ -115,6 +115,7 @@ export function SummonView({ mode, folderSupported, busy, panel, onSample, onMis
       </div>
       <div className="summon__foot">
         <p className="summon__limits">{COPY.limits}</p>
+        <p className="summon__limits">{COPY.trademark}</p>
       </div>
     </main>
   );
