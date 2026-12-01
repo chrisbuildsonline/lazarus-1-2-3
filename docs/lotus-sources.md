@@ -33,3 +33,8 @@ The allowed sources for the rule tables in `.kiro/specs/verification-engine/desi
 ## Lotus file format (public domain)
 
 - https://oss.sheetjs.com/notes/lotus/WSFF2.TXT : Lotus Worksheet File Format, NUMBER record special values (NA, ERR, STRING) and the FORMULA tables.
+
+## The search for a second mismatch (fix round 3)
+
+- http://web.archive.org/cdx/search/cdx?url=doleta.gov/budget/*&output=json&collapse=urlkey : the Wayback CDX listing of the Labor Department's ETA budget pages; every `.wk1` in it was fetched with its `https://web.archive.org/web/<timestamp>id_/<original>` URL (original bytes, earliest and latest snapshot of each name).
+- 174 downloads, 101 distinct files by SHA-256, 6,852 formulas: `bun run lazarus <folder> --verify` reported 0 mismatched and 9 unverifiable (1 in `063001adultspend.wk1`, 4 in each of two versions of `suiesoh.wk1`). No second real mismatch was found, so none is claimed. The files are not kept in the repo.
