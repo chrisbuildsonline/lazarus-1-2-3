@@ -107,7 +107,7 @@ In all: 18 specs; Kiro built 4 features (31 tasks), Claude Code built 14 (the op
 
 | Part | Lines now | Kiro | Claude Code |
 | --- | ---: | ---: | ---: |
-| `.kiro/` (specs, steering, hooks, agent) | 7,279 | 7,279 (100%) | 0 |
+| `.kiro/` (specs, steering, hooks, agent) | 7,310 | 7,310 (100%) | 0 |
 | `src/` (app, parser, engine, report) | 14,784 | 1,581 (10.7%) | 13,203 |
 | `tests/` (unit, property, differential) | 19,524 | 2,032 (10.4%) | 17,492 |
 | `e2e/` (Playwright) | 4,150 | 548 (13.2%) | 3,602 |
@@ -208,7 +208,7 @@ Every image installs from `bun.lock` with `bun install --frozen-lockfile` and ru
 
 ## Tests
 
-2,361 unit, property and differential tests in 213 files (`bun run test`) and 144 Playwright tests in 31 files (`CI=1 bun run e2e`), all passing, plus a clean `bun run typecheck`. The unit suite and the typecheck also pass inside the Docker `test` image.
+2,362 unit, property and differential tests in 213 files (`bun run test`) and 144 Playwright tests in 31 files (`CI=1 bun run e2e`), all passing, plus a clean `bun run typecheck`. The unit suite and the typecheck also pass inside the Docker `test` image.
 
 - Unit tests mirror `src/` under `tests/unit`.
 - Differential tests (`tests/differential`) compare the recalculated value with the cached value of every fixture, and round-trip the XLSX.

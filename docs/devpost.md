@@ -38,7 +38,7 @@ Two tools built Lazarus 1-2-3, and we want the split to be plain:
   - *Text results* (`kiro-builds-text-results.txt`): the parser keeps the text a formula stored and the verifier compares it; the last unverifiable real formula now matches. 7 tasks, 49 tool calls.
   - *The Report tab* (`kiro-builds-report-tab.txt`, `kiro-report-tab-finish.txt`), through our custom agent: the provenance report in the app, with a formula table that never wraps a cell. The first run's Playwright command was refused by the allowlist (it typed it with backslashes); a person ran the suite and reported one wrong test, and the second run fixed it and ran Playwright itself. 8 tasks, 115 tool calls.
 - **Claude Code built the other 14 features** against Kiro's specs, test first: the parsers, the formula translator, the verification engine, the XLSX writer and report, the app, the macro queue, the MCP server, the repair and the floppy boot. It also ran the gates, reviewed Kiro's changes, wrote the docs and made the images.
-- **In lines** (`git blame` on the code as it is now): Kiro wrote all 7,279 lines of `.kiro/` and 4,165 of the 39,897 lines of code and tests (10.4%); Claude Code wrote the other 35,732, plus the docs and images. The table is in the README.
+- **In lines** (`git blame` on the code as it is now): Kiro wrote all 7,310 lines of `.kiro/` and 4,165 of the 39,897 lines of code and tests (10.4%); Claude Code wrote the other 35,732, plus the docs and images. The table is in the README.
 - After features were built, Kiro read the code and brought its specs back in line (`spec-reconcile-*.txt`); in one of those runs it caught a real bug in the HTML report, which was then fixed.
 
 The rest of the Kiro setup:
@@ -55,7 +55,7 @@ The format is old but not simple: compact token streams, Lotus's own date serial
 
 ## Accomplishments
 
-Correctness is a visible feature, not a claim. 1,102 of the 1,103 formulas in the real Lotus files recalculate to what the file stored, and the one that does not is shown red with its cause, a proposed repair and a human decision, never painted green. The app needs no account, no upload and no key. The checks are 2,361 unit, property and differential tests and 144 Playwright tests, one of which runs the demo script scene by scene (`e2e/demo-script.spec.ts`).
+Correctness is a visible feature, not a claim. 1,102 of the 1,103 formulas in the real Lotus files recalculate to what the file stored, and the one that does not is shown red with its cause, a proposed repair and a human decision, never painted green. The app needs no account, no upload and no key. The checks are 2,362 unit, property and differential tests and 144 Playwright tests, one of which runs the demo script scene by scene (`e2e/demo-script.spec.ts`).
 
 ## What we learned
 
