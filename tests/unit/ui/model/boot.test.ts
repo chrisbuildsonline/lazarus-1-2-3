@@ -17,7 +17,7 @@ beforeAll(async () => {
 describe("the boot schedule", () => {
   it("runs insert, screen, rise and count in under 4 seconds", () => {
     expect(BOOT_TOTAL_MS).toBeLessThan(4000);
-    expect([0, 699, 700, 1199, 1200, 2999, 3000, 3899, 3900].map(phaseAt)).toEqual(["insert", "insert", "screen", "screen", "rise", "rise", "count", "count", "done"]);
+    expect([0, 599, 600, 999, 1000, 2499, 2500, 3899, 3900].map(phaseAt)).toEqual(["insert", "insert", "screen", "screen", "rise", "rise", "count", "count", "done"]);
   });
 
   it("raises cells only during the rise, never fewer than before, all by its end", () => {
@@ -27,8 +27,8 @@ describe("the boot schedule", () => {
       expect(n).toBeGreaterThanOrEqual(last);
       last = n;
     }
-    expect(risenAt(1199, 160)).toBe(0);
-    expect(risenAt(3000, 160)).toBe(160);
+    expect(risenAt(999, 160)).toBe(0);
+    expect(risenAt(2500, 160)).toBe(160);
     expect(risenAt(2000, 0)).toBe(0);
   });
 });

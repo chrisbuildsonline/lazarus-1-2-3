@@ -19,6 +19,8 @@ import { deadCell } from "../model/dead-cell.ts";
 import { drawerModel } from "../model/drawer-model.ts";
 import { pinnedCols } from "../model/pinned.ts";
 import { afterRepairs, repairFor } from "../model/repairs.ts";
+import { findingLine } from "../model/boot.ts";
+import { FindingBanner } from "./FindingBanner.tsx";
 import { emptyLog, type RepairAction, type RepairLog } from "../../verify/repair.ts";
 import { BatchList } from "./BatchList.tsx";
 import { Drawer } from "./Drawer.tsx";
@@ -147,6 +149,11 @@ export function SheetView(p: SheetViewProps) {
   const repair = shownRepair && details ? { repair: shownRepair, log, onDecide: (a: RepairAction) => p.onRepair?.(details.address, a) } : undefined;
   const drawer = details && <Drawer model={details} mode={phone ? "phone" : "desktop"} onClose={p.onCloseCell} onCopyExcel={p.onCopy} repair={repair} />;
   const after = afterRepairs(current, log);
+  // The finding of the boot, carried into the sheet: the first cell the file cannot prove, and why.
+  const finding = useMemo(() => findingLine(current.verification.cells), [current]);
+  const findingCell = finding ? current.verification.cells.find((c) => c.status === "mismatched") : undefined;
+  const findingFix = findingCell ? repairFor(file, sheetIndex, findingCell.address, log) : null;
+  const findingRepaired = findingFix?.state === "approved" ? { input: findingFix.proposal.input.address, value: formatNumber(findingFix.proposal.value), cell: findingFix.proposal.cell } : null;
   const afterLine = after && COPY.repairAfter(after.repaired, `${formatNumber(after.matched)} matched, ${formatNumber(after.repaired)} repaired, ${formatNumber(after.mismatched)} mismatched, ${formatNumber(after.unverifiable)} unverifiable`);
   const classes = ["sheet", batch && "sheet--batch", details && !phone && "has-drawer"].filter(Boolean).join(" ");
 
@@ -175,6 +182,7 @@ export function SheetView(p: SheetViewProps) {
         <div className="sheet__main">
           <SheetTabs names={file.sheets.map((s) => s.name)} selected={sheetIndex} onSelect={(i) => p.onSelectSheet?.(i)} />
           <TotalsSurface totals={engine} asRead={asRead} partial={sweep.partial} running={sweep.running} after={after && afterLine ? { line: afterLine, repaired: after.repaired } : undefined} />
+          {finding && <FindingBanner finding={finding} repaired={findingRepaired} />}
           {statusList ? (
             <>
               {filters}

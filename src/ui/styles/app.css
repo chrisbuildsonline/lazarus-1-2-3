@@ -3692,3 +3692,71 @@ pre {
     padding: 0 var(--space-4);
   }
 }
+
+/* ---------- the finding, carried into the sheet (fix round 3) ----------
+   A banner over the grid with the Mismatched bar; it blurs in as the boot hands over (Magic UI
+   BlurFade) and a light runs along its border twice (Magic UI ShineBorder). Repaired: green. */
+.finding {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(to right, var(--status-mismatched-mark) 3px, var(--status-mismatched-bg) 3px);
+  box-shadow: var(--shadow-surface);
+  animation: blur-fade calc(var(--dur-slow) * 2) var(--ease-out) 1 both;
+}
+
+.finding--repaired {
+  background: linear-gradient(to right, var(--status-matched-mark) 3px, var(--status-matched-bg) 3px);
+}
+
+.finding__eyebrow {
+  margin: 0;
+  font: var(--text-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--status-mismatched-fg);
+}
+
+.finding--repaired .finding__eyebrow {
+  color: var(--status-matched-fg);
+}
+
+.finding__text {
+  margin: 0;
+  font: var(--text-body-strong);
+  color: var(--text);
+}
+
+.finding__shine {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(105deg, transparent 30%, var(--ghost-fill) 45%, var(--candle-warm) 50%, var(--ghost-fill) 55%, transparent 70%);
+  transform: translateX(-100%);
+  animation: repair-shimmer calc(var(--dur-slow) * 6) var(--ease-in-out) calc(var(--dur-slow) * 2) 2;
+  pointer-events: none;
+}
+
+@keyframes blur-fade {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(var(--space-2));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finding {
+    animation: none;
+  }
+
+  .finding__shine {
+    display: none;
+  }
+}

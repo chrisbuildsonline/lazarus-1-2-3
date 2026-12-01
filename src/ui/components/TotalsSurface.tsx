@@ -3,10 +3,12 @@
 // sweep the visible figures count up from `partial` and are hidden from assistive tech, which reads
 // the engine's figures from the first frame (seance-visuals requirements 19 and 21).
 import { useId } from "react";
+import { REDUCED_MOTION, useMatchMedia } from "../hooks/useMatchMedia.ts";
+import { useTicker } from "../hooks/useTicker.ts";
 import type { Status, Totals } from "../../verify/index.ts";
 import { COPY } from "../copy.ts";
 import { formatNumber } from "../model/format-value.ts";
-import { describeTotals, headline, STATUS_ORDER } from "../model/totals.ts";
+import { describeTotals, headline, percentVerified, STATUS_ORDER } from "../model/totals.ts";
 import { ProofBar } from "./ProofBar.tsx";
 import { StatusPill } from "./StatusPill.tsx";
 
@@ -21,6 +23,23 @@ function CountTile({ status, count }: { status: Status; count: number }) {
 }
 
 /** `asRead` is set for a DBF sheet: no formulas to check, so the values read take the place of the counts. */
+const tenths = (t: Totals) => {
+  const p = percentVerified(t);
+  return p.kind === "pct" ? p.tenths / 10 : 0;
+};
+
+/** The after-repair figure counts up from the as-found one (Magic UI NumberTicker); still under reduced motion. */
+function AfterRepair({ totals, repaired }: { totals: Totals; repaired: number }) {
+  const reduced = useMatchMedia(REDUCED_MOTION);
+  const to = tenths({ ...totals, matched: totals.matched + repaired });
+  const shown = useTicker(to, tenths(totals), reduced);
+  return (
+    <span className="tile__after">
+      {COPY.afterRepairPct(`${shown.toFixed(1)}%`)}
+    </span>
+  );
+}
+
 /**
  * `after`: the person's approved repairs (approve-fix 20): the line under the bar, the after-repair
  * percentage next to the as-found one, and the repaired part of the bar. The counts stay as found.
@@ -51,7 +70,7 @@ export function TotalsSurface({ totals, asRead, partial, running, after }: { tot
           <span className="tile__label">{COPY.verified}</span>
           {/* "No formulas" is words, not a number: one step smaller so the tiles stay on one line. */}
           <span className={totals.formulas === 0 ? "tile__value tile__value--display tile__value--words" : "tile__value tile__value--display"}>{headline(shown)}</span>
-          {after && !sweeping && <span className="tile__after">{COPY.afterRepairPct(headline({ ...totals, matched: totals.matched + after.repaired }))}</span>}
+          {after && !sweeping && <AfterRepair totals={totals} repaired={after.repaired} />}
         </div>
         {STATUS_ORDER.map((s) => (
           <CountTile key={s} status={s} count={shown[s]} />

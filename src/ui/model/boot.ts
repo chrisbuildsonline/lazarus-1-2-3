@@ -10,7 +10,8 @@ import { partialTotals } from "./sweep.ts";
 import { pinnedCols } from "./pinned.ts";
 
 /** Fixed phase lengths in ms; the whole boot is their sum, under 4 s. The count holds long enough to read. */
-export const BOOT = { insertMs: 700, screenMs: 500, riseMs: 1800, countMs: 900 } as const;
+/** The count phase holds the finding card on screen (fix round 3) while the whole stays under 4 s. */
+export const BOOT = { insertMs: 600, screenMs: 400, riseMs: 1500, countMs: 1400 } as const;
 export const BOOT_TOTAL_MS = BOOT.insertMs + BOOT.screenMs + BOOT.riseMs + BOOT.countMs;
 /** Under reduced motion the static final frame stays this long, unless the person continues. */
 export const BOOT_STATIC_MS = 2000;
