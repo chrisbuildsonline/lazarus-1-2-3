@@ -60,13 +60,8 @@ async function shoot(browser: Browser) {
 
   let page = await open(false);
   await page.getByRole("button", { name: /Open a 1990s jobs budget/ }).click();
+  // The sample opens on F13, its first @SUM total, with the totals and program names in view.
   await page.waitForTimeout(3000);
-  // Down to the totals and the program names: row 9 at the top, column A at the left.
-  await page.getByRole("grid").evaluate((el) => {
-    el.scrollTop = 8 * 36;
-    el.scrollLeft = 0;
-  });
-  await page.waitForTimeout(400);
   await page.screenshot({ path: `${SHOTS}/budget.png` });
   await page.context().close();
 

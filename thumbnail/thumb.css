@@ -87,29 +87,30 @@ body {
   z-index: 3;
 }
 
+.thumb__brand {
+  margin: 0 0 18px;
+  font: 600 56px/1 "Inter Display", var(--font-sans);
+  letter-spacing: -0.01em;
+  color: var(--primary);
+  text-shadow: 0 0 30px rgba(244, 200, 120, 0.35);
+}
+
+.frame--youtube .thumb__brand {
+  margin-bottom: 12px;
+  font-size: 42px;
+}
+
 .thumb__title {
   margin: 0;
-  font: 800 168px/0.95 "Inter Display", var(--font-sans);
-  letter-spacing: -0.03em;
+  font: 800 150px/0.95 "Inter Display", var(--font-sans);
+  letter-spacing: -0.02em;
   white-space: nowrap;
   color: var(--text);
   text-shadow: 0 10px 60px rgba(157, 140, 255, 0.55);
 }
 
 .frame--youtube .thumb__title {
-  font-size: 132px;
-}
-
-.thumb__line {
-  margin: 14px 0 0;
-  font: 600 56px/1.1 "Inter Display", var(--font-sans);
-  letter-spacing: -0.01em;
-  color: var(--primary);
-  text-shadow: 0 0 30px rgba(244, 200, 120, 0.35);
-}
-
-.frame--youtube .thumb__line {
-  font-size: 46px;
+  font-size: 112px;
 }
 
 /* the one Kiroween touch: a bitten moon and three bats, top right */

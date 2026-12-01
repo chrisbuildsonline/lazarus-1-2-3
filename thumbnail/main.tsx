@@ -102,8 +102,12 @@ function Thumb({ wide }: { wide?: boolean }) {
       <Floor />
       <Night />
       <header className="thumb__copy">
-        <h1 className="thumb__title">Lazarus 1-2-3</h1>
-        <p className="thumb__line">Dead files. Living proof.</p>
+        <p className="thumb__brand">Lazarus 1-2-3</p>
+        <h1 className="thumb__title">
+          This 1991 file
+          <br />
+          is lying.
+        </h1>
       </header>
       <Story />
     </main>
@@ -147,7 +151,7 @@ const CARDS: Record<string, () => ReactNode> = {
     </Card>
   ),
   "05": () => (
-    <Card n="05" title="A 1990s federal budget, proven" line="The U.S. Labor Department's job-training budget, FY 1984 to 1999: Job Corps, summer jobs, disaster training. 246 @SUM totals, every one re-derived.">
+    <Card n="05" title="A 1990s federal budget, proven" line="The U.S. Labor Department's job-training budget, FY 1984 to 1999: Job Corps, summer jobs, disaster training. It opens on its first @SUM total; all 246 formulas are re-derived and match.">
       <Window src="/shots/budget.png" alt="The jobs budget on the text screen, its totals green" />
     </Card>
   ),
@@ -157,7 +161,7 @@ const CARDS: Record<string, () => ReactNode> = {
     </Card>
   ),
   "07": () => (
-    <Card n="07" title="Kiro, on the real files" line="Kiro wrote every spec and built three features end to end: the dead cell, cross-sheet references and text results. It checks files through our own MCP server instead of guessing.">
+    <Card n="07" title="Kiro, on the real files" line="Kiro wrote every spec and built four features end to end: the dead cell, cross-sheet references, text results and the Report tab. It checks files through our own MCP server instead of guessing.">
       <div className="card__stack">
       <figure className="win term">
         <div className="win__bar" aria-hidden="true">
