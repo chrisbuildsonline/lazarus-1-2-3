@@ -130,6 +130,8 @@ export function sheetToWire(sheet: Sheet): WireSheet {
     // Column widths (column-widths spec): only when the file stored them.
     ...(sheet.columnWidths ? { columnWidths: sheet.columnWidths } : {}),
     ...(sheet.defaultColumnWidth !== undefined ? { defaultColumnWidth: sheet.defaultColumnWidth } : {}),
+    // Cell formats (fix round 6): only when the file stored any.
+    ...(sheet.formats ? { formats: sheet.formats } : {}),
   };
 }
 

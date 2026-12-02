@@ -232,6 +232,9 @@ export function parseWk1(bytes: Uint8Array): Wk1ParseResult {
           continue;
         }
         const where = a1(cell.col, cell.row);
+        // The format byte (the body's first byte): kept for values and formulas unless general (0x?1 of type 7) or default (type 7, 15).
+        const fmt = bytes[offset + 4];
+        if (cell.kind !== "label" && fmt !== undefined && (fmt & 0x70) !== 0x70) (sheet.formats ??= {})[cellKey(cell.col, cell.row)] = fmt;
         stats.cells++;
         if (cell.kind === "integer" || cell.kind === "number") stats.numbers++;
         if (cell.kind === "formula") stats.formulas++;

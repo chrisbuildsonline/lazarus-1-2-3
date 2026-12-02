@@ -150,3 +150,13 @@ describe("typed totals in the grid (fix round 4)", () => {
     expect(cellLabel("C64", m.at(2, 63))).toMatch(/^C64, .*1,272,032,000, typed total$/);
   });
 });
+
+describe("cell formats in the grid (fix round 6)", () => {
+  it("02DW.WK1: F60 shows the percent the file stored, C64 its comma format; the label keeps every digit", async () => {
+    const file = await raiseFixture("fixtures/dol-eta-dw-2002/02DW.WK1");
+    const m = buildGridModel(file);
+    expect(m.at(5, 59).short).toBe("152.53%");
+    expect(m.at(2, 63).short ?? m.at(2, 63).text).toBe("1,272,032,000");
+    expect(cellLabel("F60", m.at(5, 59))).toContain("152.53%");
+  });
+});

@@ -1,5 +1,6 @@
 // What the grid shows for each cell of a raised file (requirements 33 to 35). The used range comes
 // from the cells, not the declared dimensions; a formula cell's status comes from its CellResult.
+import { lotusFormat } from "./lotus-format.ts";
 import { a1, cellKey } from "../../parser/index.ts";
 import type { CellResult, Status } from "../../verify/index.ts";
 import type { RaisedFile } from "../../workers/verify-protocol.ts";
@@ -18,6 +19,12 @@ const fits = (text: string, value: number, room: number) => text.length <= room 
 const fit = (cell: DisplayCell, value: number | undefined, chars: number): DisplayCell => {
   const room = roomIn(chars);
   return value !== undefined && !fits(cell.text, value, room) ? { ...cell, short: fitNumber(value, room) } : cell;
+};
+/** A number in the cell format the file stored (fix round 6), when it fits; else the general display above. */
+const formatted = (cell: DisplayCell, value: number | undefined, chars: number, fmt: number | undefined): DisplayCell => {
+  const f = value !== undefined && fmt !== undefined ? lotusFormat(value, fmt) : null;
+  if (f !== null && f.length <= roomIn(chars)) return f === cell.text ? cell : { ...cell, short: f };
+  return fit(cell, value, chars);
 };
 
 export type DisplayCell = {
@@ -79,7 +86,7 @@ export function buildGridModel(raised: RaisedFile, sheetIndex = 0): GridModel {
     cols = Math.max(cols, c.col + 1);
     const key = cellKey(c.col, c.row);
     if (c.kind === "label") display.set(key, { kind: "label", text: c.text, align: LABEL_ALIGN[c.prefix] ?? "left", status: null });
-    else if (c.kind !== "formula") display.set(key, fit({ kind: "number", text: formatNumber(c.value), align: "right", status: null, ...(restored.has(a1(c.col, c.row)) ? { restored: true as const } : {}) }, c.value, charsOf(c.col)));
+    else if (c.kind !== "formula") display.set(key, formatted({ kind: "number", text: formatNumber(c.value), align: "right", status: null, ...(restored.has(a1(c.col, c.row)) ? { restored: true as const } : {}) }, c.value, charsOf(c.col), file.sheet.formats?.[key]));
     else {
       const r = results.get(key);
       const cell: DisplayCell = r
@@ -88,7 +95,7 @@ export function buildGridModel(raised: RaisedFile, sheetIndex = 0): GridModel {
       if (r && r.cached === null) cell.noStoredValue = true;
       if (r?.repaired) cell.repaired = true;
       const stored = r ? (r.cached?.t === "num" ? r.cached.v : undefined) : c.cached;
-      display.set(key, fit(cell, stored, charsOf(c.col)));
+      display.set(key, formatted(cell, stored, charsOf(c.col), file.sheet.formats?.[key]));
     }
   }
   // Typed totals (hard-typed-totals spec, fix round 4): the finding's cell gets a mark; its value and status do not change.

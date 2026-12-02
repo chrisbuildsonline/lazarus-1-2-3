@@ -34,6 +34,11 @@ export type Sheet = {
   columnWidths?: Record<number, number>;
   /** WK1/WKS only: the column width of WINDOW1 (opcode 0x07, body bytes 6-7), the width of a column with no COLW1. */
   defaultColumnWidth?: number;
+  /**
+   * WK1/WKS only (fix round 6): the format byte of each value or formula cell (WSFF Appendix A), keyed by
+   * cellKey, for cells whose format is not general or default. Absent when every cell is.
+   */
+  formats?: Record<number, number>;
 };
 
 export type NamedSheet = { name: string; sheet: Sheet };
