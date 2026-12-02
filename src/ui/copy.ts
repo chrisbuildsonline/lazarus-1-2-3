@@ -262,4 +262,17 @@ export const COPY = {
   hardTotalsItem: (address: string, value: string, range: string, sum: string) => `${address} holds ${value}. ${range} adds up to ${sum} today.`,
   hardTotalsStands: (expected: string, neighbour: string, peers: number | string) => `Stands in for ${expected}. Touches ${neighbour}, one of ${peers} @SUM totals on its line.`,
   hardTotalsMore: (n: number) => `and ${n} more in the Report tab`,
+
+  // What if (what-if-typed-totals spec): a simulation in this page only.
+  whatIfTitle: "What if",
+  whatIfSimulation: "Simulation only. It never touches the file, the stored values, the counts, the downloads or the report.",
+  whatIfTotalLabel: "Typed total",
+  whatIfFigureLabel: "Figure it stands in for",
+  whatIfValueLabel: "New value",
+  whatIfReset: "Reset",
+  whatIfHint: "Type a number to change the figure. The typed total will not follow.",
+  whatIfOption: (address: string, label: string | undefined, value: string) => `${address}${label === undefined ? "" : ` ${label}`}, ${value}`,
+  whatIfTyped: (address: string, value: string) => `${address} stays ${value}, as typed.`,
+  whatIfWould: (expected: string, sum: string) => `${expected} would give ${sum}.`,
+  whatIfAway: (difference: string) => `The typed number is ${difference} away from it.`,
 } as const;

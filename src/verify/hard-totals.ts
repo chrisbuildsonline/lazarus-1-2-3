@@ -52,7 +52,7 @@ type Peer = { line: number; pos: number; covered: number[] };
 const isTyped = (c: Cell | undefined): c is Typed => c !== undefined && (c.kind === "integer" || c.kind === "number") && Number.isFinite(c.value);
 
 /** A figure the stored sheet holds: a finite typed number, or a formula's finite stored number. */
-function figure(c: Cell): number | null {
+export function figure(c: Cell): number | null {
   if (c.kind === "integer" || c.kind === "number") return Number.isFinite(c.value) ? c.value : null;
   if (c.kind === "formula" && c.text === undefined) {
     const v = valueFromDouble(c.cached);

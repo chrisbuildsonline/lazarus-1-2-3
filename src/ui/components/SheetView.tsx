@@ -2,6 +2,7 @@
 // batch list when there is one, the totals, the filters, and the grid (desktop and tablet) or the
 // status list (phone).
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { cellKey, type Sheet } from "../../parser/index.ts";
 import type { Status } from "../../verify/index.ts";
 import type { RaisedFile } from "../../workers/verify-protocol.ts";
 import { COPY } from "../copy.ts";
@@ -22,6 +23,7 @@ import { afterRepairs, repairFor } from "../model/repairs.ts";
 import { findingLine } from "../model/boot.ts";
 import { FindingBanner } from "./FindingBanner.tsx";
 import { HardTotalsNote } from "./HardTotalsNote.tsx";
+import { WhatIfPanel } from "./WhatIfPanel.tsx";
 import { typedTotalsView } from "../model/hard-totals-view.ts";
 import { emptyLog, type RepairAction, type RepairLog } from "../../verify/repair.ts";
 import { BatchList } from "./BatchList.tsx";
@@ -160,6 +162,8 @@ export function SheetView(p: SheetViewProps) {
   const classes = ["sheet", batch && "sheet--batch", details && !phone && "has-drawer"].filter(Boolean).join(" ");
   // Typed numbers beside @SUM totals (hard-typed-totals spec): a separate reading, so no count, bar or filter reads it.
   const typed = useMemo(() => typedTotalsView(current.hardTotals ?? []), [current]);
+  // The What-if reads the cells as a Sheet; only built when there is a finding. It never writes them.
+  const whatIfSheet = useMemo<Sheet | null>(() => (current.hardTotals ? { ...current.sheet, cells: new Map(current.sheet.cells.map((c) => [cellKey(c.col, c.row), c])) } : null), [current]);
 
   return (
     <main id={STEP_PANEL} className={classes}>
@@ -215,6 +219,8 @@ export function SheetView(p: SheetViewProps) {
           )}
           {/* Right after the grid or the list in tab order (requirement 48). */}
           {drawer}
+          {/* Below the grid so the typed total itself stays on the first screen; the simulation is the follow-up. */}
+          {typed && whatIfSheet && current.hardTotals && <WhatIfPanel key={`${sheetIndex}:${file.name}`} sheet={whatIfSheet} findings={current.hardTotals} />}
           {/* Phone: the list sits above, so a long sheet ends with a way back to it (requirement 61). */}
           {phone && batch && (
             <p className="sheet__back">

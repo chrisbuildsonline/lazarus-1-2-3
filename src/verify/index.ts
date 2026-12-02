@@ -12,6 +12,7 @@ export type { Reason, ReasonCode, Value } from "./value.ts";
 export { verifyWorkbook, verifyWorkbookBytes, type VerifyWorkbookResult } from "./workbook.ts";
 export { proposeRepair, type RepairProposal } from "./repair.ts";
 export { findHardTotals, type HardTotalAxis, type HardTotalFinding } from "./hard-totals.ts";
+export { whatIf, whatIfFigures, type WhatIfEdit, type WhatIfFigure, type WhatIfRun } from "./what-if.ts";
 
 export type VerifyBytesResult = { diagnostics: Diagnostic[]; verification: SheetVerification };
 

@@ -4298,6 +4298,11 @@ pre {
   font: var(--text-h2);
   margin: 0;
 }
+/* What-if (what-if-typed-totals spec): the same surface, marked as a simulation by a dashed edge so it never reads as the file */
+.what-if {
+  outline: 1px dashed var(--hairline);
+  outline-offset: -1px;
+}
 .typed-totals__intro {
   margin: 0;
 }
