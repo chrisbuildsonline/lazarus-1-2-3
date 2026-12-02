@@ -123,3 +123,32 @@ test("390: the landing shows all three sample cards and no cut-off view label (f
   await expect(page.getByText("Files never leave this browser.", { exact: false })).toBeInViewport();
   await page.screenshot({ path: "e2e/screenshots/landing-390.png" });
 });
+
+test("1440: with the drawer open, the header's controls never overlap, and Macros and Report take the click (juror 6)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await home(page).click();
+  await expect(page.getByRole("complementary", { name: "Cell V44" })).toBeVisible();
+  await page.screenshot({ path: "e2e/screenshots/header-1440.png" });
+  const boxes = await page.locator(".topbar button, .topbar a, .topbar [role=tab]").evaluateAll((els) =>
+    els.map((e) => {
+      const r = e.getBoundingClientRect();
+      // A control clipped by its parent counts only for the part on screen.
+      const p = (e.closest(".topbar__brand") ?? e.parentElement)!.getBoundingClientRect();
+      return { name: e.textContent?.trim() || e.getAttribute("aria-label"), l: Math.max(r.left, p.left), r: Math.min(r.right, p.right), w: r.width, t: r.top, b: r.bottom };
+    }),
+  );
+  for (const b of boxes) expect(b.r - b.l, `${b.name} is clipped`).toBeGreaterThanOrEqual(b.w - 1);
+  for (let i = 0; i < boxes.length; i++)
+    for (let j = i + 1; j < boxes.length; j++) {
+      const [a, c] = [boxes[i]!, boxes[j]!];
+      expect(a.l < c.r - 1 && c.l < a.r - 1 && a.t < c.b - 1 && c.t < a.b - 1, `${a.name} overlaps ${c.name}`).toBe(false);
+    }
+  const steps = page.getByRole("tablist", { name: "Steps" });
+  await steps.getByRole("tab", { name: /Macros/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Macros" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: /Raising/ })).toHaveCount(0);
+  await steps.getByRole("tab", { name: "Report" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Report" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: /Raising/ })).toHaveCount(0);
+});

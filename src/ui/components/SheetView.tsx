@@ -1,6 +1,7 @@
 // The Sheet view (DESIGN.md 4.2, requirements 26 to 41): the title block with the report links, the
 // batch list when there is one, the totals, the filters, and the grid (desktop and tablet) or the
 // status list (phone).
+import { parseA1 } from "../../parser/address.ts";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { cellKey, type Sheet } from "../../parser/index.ts";
 import type { Status } from "../../verify/index.ts";
@@ -35,6 +36,8 @@ import { StatusList } from "./StatusList.tsx";
 import { TotalsSurface } from "./TotalsSurface.tsx";
 
 export type SheetViewProps = {
+  /** A cell to bring into view and ring without opening the drawer (juror 6). */
+  aim?: string | null;
   file: RaisedFile;
   items: readonly FileItem[];
   skipped: readonly Skipped[];
@@ -108,8 +111,9 @@ export function SheetView(p: SheetViewProps) {
   }, [current]);
   const selected = useMemo(() => {
     const r = p.cell === null ? undefined : model.formulaCells.find((c) => c.address === p.cell);
-    return r ? { col: r.col, row: r.row } : null;
-  }, [model, p.cell]);
+    if (r) return { col: r.col, row: r.row };
+    return p.cell === null && p.aim ? parseA1(p.aim) : null;
+  }, [model, p.cell, p.aim]);
   const rowsShown = useMemo(() => (filter === "all" ? undefined : model.rowsWithStatus(filter)), [model, filter]);
   const empty = filterRows(current.verification.cells, filter).empty;
   const batch = p.items.length > 1;

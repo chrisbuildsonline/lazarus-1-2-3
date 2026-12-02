@@ -19,6 +19,10 @@ test("1440: the 2002 allotment table opens on its typed total, and the counts do
   await expect(c64).toBeInViewport();
   await expect(c64).toHaveClass(/cell--typed-total/);
   await expect(c64).toHaveAccessibleName(/typed total/);
+  // It opens on C64 itself, ringed, with no drawer, and its row label in column A is in view.
+  await expect(c64).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("complementary", { name: /^Cell / })).toHaveCount(0);
+  await expect(grid.locator('[role="gridcell"][data-col="0"][data-row="63"]')).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "e2e/screenshots/typed-total-1440.png" });
 });
 
@@ -36,8 +40,8 @@ test("390: the typed total shows on a phone, and ?sample=allotments links to it"
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?sample=allotments");
   await expect(page.getByRole("heading", { level: 1, name: "02DW.WK1" })).toBeVisible();
-  const close = page.getByRole("button", { name: "Back to list" });
-  if (await close.isVisible()) await close.click();
+  // Juror 6: no cell sheet opens by itself over the typed-totals card on a phone.
+  await expect(page.getByRole("dialog", { name: /^Cell / })).toHaveCount(0);
   const note = page.getByRole("note", { name: /Typed totals/ });
   await note.scrollIntoViewIfNeeded();
   await expect(note).toContainText("C64");

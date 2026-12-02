@@ -27,8 +27,12 @@ export function TopBar({ view, primary, steps, onHome, onReplay, compact }: TopB
         {steps}
       </div>
       {onReplay && !compact && (
-        <button type="button" className="btn-ghost topbar__replay" onClick={onReplay}>
-          {COPY.replayBoot}
+        // An icon with a name and a tooltip (juror 6): as words it pushed over the step tabs at 1440.
+        <button type="button" className="btn-icon topbar__replay" aria-label={COPY.replayBoot} title={COPY.replayBoot} onClick={onReplay}>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7" />
+            <path d="M3 4v5h5" />
+          </svg>
         </button>
       )}
       {onHome && !compact && (

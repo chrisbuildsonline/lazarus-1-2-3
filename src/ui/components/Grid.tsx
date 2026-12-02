@@ -150,7 +150,10 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
     const lastSlot = slotCount - 1;
     const first = Math.min(slotOf(pins, formulaCols.first), lastSlot);
     const last = Math.min(slotOf(pins, formulaCols.last), lastSlot);
-    const left = openScrollLeft(edges, first, last, el.clientWidth - LAYOUT.rowHeaderWidth - pinWidth);
+    const body = el.clientWidth - LAYOUT.rowHeaderWidth - pinWidth;
+    // A view that opens on a cell keeps the row labels in column A when that cell fits beside them (juror 6).
+    if (selected && (edges[Math.min(slotOf(pins, selected.col), lastSlot) + 1] ?? Infinity) <= body) return;
+    const left = openScrollLeft(edges, first, last, body);
     if (left <= 0) return;
     el.scrollLeft = left;
     setScroll({ top: el.scrollTop, left: el.scrollLeft });

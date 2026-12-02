@@ -332,6 +332,7 @@ export function App() {
         sheetIndex={state.sheetIndex}
         onSelectSheet={(index) => dispatch({ type: "selectSheet", index })}
         cell={state.cell?.address ?? null}
+        aim={state.aim}
         sampleLine={fromSample !== null && file.name === SAMPLES[fromSample].name ? SAMPLE_LINE[fromSample] : null}
         titleRef={titleRef}
         steps={phone ? steps : undefined}

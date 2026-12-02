@@ -39,6 +39,8 @@ export type AppState = {
   filter: Filter;
   /** The drawer's cell; row and column come from the model. */
   cell: { address: string } | null;
+  /** The cell a sample opens on without a drawer (juror 6): scrolled into view and ringed. */
+  aim: string | null;
   panel: Panel | null;
   toasts: Toast[];
   /** The step of the selected file: its sheet, its macro queue or its report. */
@@ -51,7 +53,8 @@ export type AppState = {
   repairs: Record<number, RepairLog>;
 };
 
-export type SummonOpen = { filter: Filter; cell: string };
+/** `cell` opens the drawer on a formula; `aim` only brings a cell into view and rings it (juror 6). */
+export type SummonOpen = { filter: Filter; cell?: string; aim?: string };
 
 export type AppAction =
   /** open: the filter and the drawer's cell the raised file opens on (the mismatch sample opens on V44). */
@@ -89,6 +92,7 @@ export const initialState: AppState = {
   userPicked: false,
   filter: "all",
   cell: null,
+  aim: null,
   panel: null,
   toasts: [],
   step: "sheet",
@@ -136,7 +140,7 @@ export function appReducer(s: AppState, a: AppAction): AppState {
     case "summoned": {
       const items = a.entries.map((e, id): FileItem => ({ id, ...e, phase: "queued" }));
       const panel: Panel | null = items.length === 0 && a.skipped.length > 0 ? skippedPanel(a.skipped) : null;
-      const open = a.open ? { filter: a.open.filter, cell: { address: a.open.cell } } : {};
+      const open = a.open ? { filter: a.open.filter, ...(a.open.cell ? { cell: { address: a.open.cell } } : {}), aim: a.open.aim ?? null } : {};
       return { ...initialState, ...open, batchId: a.batchId, items, skipped: a.skipped, panel, toasts: s.toasts };
     }
     case "progress": {

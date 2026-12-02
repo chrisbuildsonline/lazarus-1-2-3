@@ -17,10 +17,10 @@ export const SAMPLES: Record<SampleKind, { name: string; url: string; open?: Sum
   mismatch: { name: "m21tab.wk3", url: m21Url, open: { filter: "mismatched", cell: "V44" } },
   // The stakes sample (floppy-boot 25 to 27): the U.S. Department of Labor's job-training budget,
   // FY 1984 to 1999, with its 246 formulas; it opens on F13, its first @SUM total (fix round 3).
-  stakes: { name: "TEPBAH.WK1", url: dolUrl, open: { filter: "all", cell: "F13" } },
+  stakes: { name: "TEPBAH.WK1", url: dolUrl, open: { filter: "all", aim: "F13" } },
   // The second real finding (fix round 4): the Labor Department's 2002 dislocated-worker allotments,
   // whose PY 2001 State Total (C64) is typed by hand beside @SUM totals. It opens on D64, the @SUM next to it.
-  typed: { name: "02DW.WK1", url: typedUrl, open: { filter: "all", cell: "D64" } },
+  typed: { name: "02DW.WK1", url: typedUrl, open: { filter: "all", aim: "C64" } },
   // A synthetic file with two named macros, an unnamed block and an unknown opcode (README "Macros").
   macros: { name: "macros.wk1", url: macrosUrl },
 };

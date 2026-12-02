@@ -19,8 +19,9 @@ test("1440: the budget opens on its @SUM totals, with the program names in view"
   await page.goto("/");
   await page.getByRole("button", { name: /Open a 1990s jobs budget/ }).click();
   const grid = page.getByRole("grid");
-  // Fix round 3: it opens on the @SUM totals, F13 in the drawer, with the row labels and the grand total in view.
-  await expect(page.getByRole("dialog", { name: "Cell F13" }).or(page.getByRole("complementary", { name: "Cell F13" }))).toContainText("@SUM(F14,F45..F48,F51..F56)");
+  // It opens on the @SUM totals with F13 ringed and in view; since juror 6 no drawer opens by itself.
+  await expect(page.getByRole("complementary", { name: /^Cell / })).toHaveCount(0);
+  await expect(grid.locator('[role="gridcell"][data-col="5"][data-row="12"]')).toHaveAttribute("aria-selected", "true");
   await expect(grid.locator('[role="gridcell"][data-col="0"][data-row="12"]')).toHaveText("TRAINING & EMPLOYMENT SERVICES");
   await expect(grid.locator('[role="gridcell"][data-col="0"][data-row="12"]')).toBeInViewport();
   await expect(grid.locator('[role="gridcell"][data-col="0"][data-row="10"]')).toBeInViewport();
@@ -30,16 +31,15 @@ test("1440: the budget opens on its @SUM totals, with the program names in view"
   await page.screenshot({ path: "e2e/screenshots/budget-totals-1440.png" });
 });
 
-test("390: the budget sample opens on its first @SUM total", async ({ page }) => {
+test("390: the budget sample opens on its sheet, no cell sheet over it (juror 6)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByRole("button", { name: /Open a 1990s jobs budget/ }).click();
-  const sheet = page.getByRole("dialog", { name: "Cell F13" });
-  await expect(sheet).toContainText("@SUM(F14,F45..F48,F51..F56)");
-  await expect(sheet).toContainText("Matched");
-  await page.waitForTimeout(600);
+  await expect(page.getByRole("heading", { level: 1, name: "TEPBAH.WK1" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: /^Cell / })).toHaveCount(0);
   await page.screenshot({ path: "e2e/screenshots/budget-totals-390.png" });
 });
+
 
 test("1440: a long number shows at the column's width, never cut mid-number", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
