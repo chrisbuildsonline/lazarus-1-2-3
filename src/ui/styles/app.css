@@ -2894,6 +2894,25 @@ pre {
   transition: none;
 }
 
+/* Fix round 5: the count opens on the red cell alone; the count line and the finding fade in after it. */
+@media (prefers-reduced-motion: no-preference) {
+  .boot__count,
+  .boot__finding {
+    animation: boot-in var(--dur-slow) var(--ease-out) var(--boot-text) 1 both;
+  }
+}
+
+/* Fix round 5: on a wide screen the drive and the text screen fill more of it. */
+@media (min-width: 1200px) {
+  .boot__stage {
+    zoom: 1.4;
+  }
+
+  .boot {
+    gap: var(--space-10);
+  }
+}
+
 @keyframes boot-in {
   from {
     opacity: 0;
@@ -3366,15 +3385,24 @@ pre {
   background: var(--candle-warm);
 }
 
+.summon__typed:hover .summon__typed-mark {
+  box-shadow: var(--shadow-primary);
+}
+
 .summon__typed-mark {
   background: var(--candle-warm);
 }
 
-/* A phone keeps two cards, so the privacy line stays above the pill; the typed total is the 1991
-   file's "Next" there (fix round 4). */
+/* A phone shows all three cards in one row of short tiles, so the privacy line stays above the pill
+   (fix round 5). */
 @media (max-width: 640px) {
-  .summon__samples .summon__typed {
-    display: none;
+  .summon .summon__samples {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .summon .summon__samples .summon__mismatch-title {
+    font: var(--text-small);
+    font-weight: 700;
   }
 }
 
@@ -4190,6 +4218,14 @@ pre {
 .wordmark--home:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
+}
+
+.topbar__replay {
+  margin-inline-start: auto;
+}
+
+.topbar__replay + .topbar__home {
+  margin-inline-start: 0;
 }
 
 .topbar__home {

@@ -102,7 +102,9 @@ export function App() {
       return;
     }
     if (h.step === state.step && h.cell === cell) return;
-    if (h.step === state.step && h.cell && cell) history.replaceState({ ...h, cell }, "");
+    // Cell to cell, and a step tab taken from an open cell, replace the cell's entry: Back from the
+    // Report tab goes to the sheet, and one more Back goes home (fix round 5).
+    if ((h.step === state.step && h.cell && cell) || (h.step !== state.step && h.cell)) history.replaceState({ ...h, step: state.step, cell }, "");
     else history.pushState({ lazarus: "file", step: state.step, cell, depth: h.depth + 1 }, "");
   }, [state.view, state.step, state.cell?.address, fromSample]);
   useEffect(() => {
@@ -161,7 +163,9 @@ export function App() {
     const text = action === "approve" ? COPY.repairToastApproved(cell, input) : action === "reject" ? COPY.repairToastRejected(cell) : COPY.repairToastUndone;
     // On a phone the decision shows in place (the cell sheet's title, its bar, the live region), so no
     // toast covers the screen (fix round 4).
-    if (!phone) dispatch({ type: "toast", kind: "info", text });
+    // The decision shows in place (the card, the banner, the after-repair chip) and in the live region,
+    // so no toast covers the grid or the cell sheet (fix rounds 4 and 5). Undo keeps its toast.
+    if (action === "undo") dispatch({ type: "toast", kind: "info", text });
   };
   const undoLast = () => {
     if (!queue || queue.history.length === 0) return;
@@ -384,7 +388,7 @@ export function App() {
   return (
     <>
       <div className="page" inert={booting || undefined} data-booting={booting || undefined}>
-        <TopBar view={report ? COPY.viewReport : macros ? COPY.macrosTitle : file ? COPY.viewSheet : COPY.viewSummon} primary={primary} steps={phone ? undefined : steps} onHome={state.view === "sheet" ? home : undefined} compact={phone} />
+        <TopBar view={report ? COPY.viewReport : macros ? COPY.macrosTitle : file ? COPY.viewSheet : ""} primary={primary} steps={phone ? undefined : steps} onHome={state.view === "sheet" ? home : undefined} onReplay={file && state.items.length === 1 && !booting ? () => setBoot("armed") : undefined} compact={phone} />
         {body}
         <Toasts toasts={state.toasts} onDismiss={dismiss} />
       </div>

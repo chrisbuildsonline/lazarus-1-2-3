@@ -5,9 +5,10 @@
 import type { ReactNode } from "react";
 import { COPY } from "../copy.ts";
 
-export type TopBarProps = { view: string; primary?: ReactNode; steps?: ReactNode; onHome?: () => void; compact?: boolean };
+/** `onReplay`: plays the floppy boot again, whatever the setting says (fix round 5). */
+export type TopBarProps = { view: string; primary?: ReactNode; steps?: ReactNode; onHome?: () => void; onReplay?: () => void; compact?: boolean };
 
-export function TopBar({ view, primary, steps, onHome, compact }: TopBarProps) {
+export function TopBar({ view, primary, steps, onHome, onReplay, compact }: TopBarProps) {
   const go = (e: { preventDefault(): void }) => {
     e.preventDefault();
     onHome?.();
@@ -22,9 +23,14 @@ export function TopBar({ view, primary, steps, onHome, compact }: TopBarProps) {
         ) : (
           <span className="wordmark">{COPY.wordmark}</span>
         )}
-        <span className="topbar__view">{view}</span>
+        {view && <span className="topbar__view">{view}</span>}
         {steps}
       </div>
+      {onReplay && !compact && (
+        <button type="button" className="btn-ghost topbar__replay" onClick={onReplay}>
+          {COPY.replayBoot}
+        </button>
+      )}
       {onHome && !compact && (
         <button type="button" className="btn-ghost topbar__home" onClick={onHome}>
           {COPY.openAnother}

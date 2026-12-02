@@ -24,6 +24,7 @@ export const COPY = {
   noFingerprint: "This browser cannot fingerprint the file here. Use https or localhost.",
   wordmark: "Lazarus 1-2-3",
   openAnother: "Open another file",
+  replayBoot: "Replay the boot",
   summonTitle: "This 1991 file remembers a number its own inputs can't produce.",
   summonEyebrow: "For auditors, archivists and executors",
   /** The Summon view's tab title; the h1 is the finding. */
