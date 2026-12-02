@@ -4299,6 +4299,50 @@ pre {
   font: var(--text-h2);
   margin: 0;
 }
+/* What-if controls (juror 6): selects and the input styled like the app, 44px targets, states that wrap. */
+.what-if__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+
+.what-if select,
+.what-if input {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font: var(--text-body);
+}
+
+.what-if select:focus-visible,
+.what-if input:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.what-if .pill {
+  height: auto;
+  min-height: 24px;
+  white-space: normal;
+  text-align: left;
+}
+
+.what-if .typed-totals__item[data-tone="differs"] .pill {
+  background: var(--status-mismatched-bg);
+  color: var(--status-mismatched-fg);
+}
+
+.what-if__error {
+  margin: 0;
+  font: var(--text-small);
+  color: var(--status-mismatched-fg);
+}
+
 /* What-if (what-if-typed-totals spec): the same surface, marked as a simulation by a dashed edge so it never reads as the file */
 .what-if {
   outline: 1px dashed var(--hairline);

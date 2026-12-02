@@ -270,6 +270,7 @@ export const COPY = {
   whatIfFigureLabel: "Figure it stands in for",
   whatIfValueLabel: "New value",
   whatIfReset: "Reset",
+  whatIfNotNumber: "That is not a number. Type digits, for example 12500000 or -250.5.",
   whatIfHint: "Type a number to change the figure. The typed total will not follow.",
   whatIfOption: (address: string, label: string | undefined, value: string) => `${address}${label === undefined ? "" : ` ${label}`}, ${value}`,
   whatIfTyped: (address: string, value: string) => `${address} stays ${value}, as typed.`,

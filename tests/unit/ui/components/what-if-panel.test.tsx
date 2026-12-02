@@ -45,4 +45,9 @@ describe("WhatIfPanel", () => {
   it("shows nothing without findings", () => {
     expect(renderToStaticMarkup(<WhatIfPanel sheet={sheet} findings={[]} />)).toBe("");
   });
+  it("says so when the new value is not a number (juror 6), and shows no change", () => {
+    const html = renderToStaticMarkup(<WhatIfPanel sheet={sheet} findings={findings} startFigure="B1" startText="12,5x" />);
+    expect(html).toMatch(/role="alert"[^>]*>That is not a number/);
+    expect(renderToStaticMarkup(<WhatIfPanel sheet={sheet} findings={findings} startFigure="B1" startText="1500" />)).not.toContain("That is not a number");
+  });
 });

@@ -4,7 +4,7 @@ import { useId, useMemo, useState } from "react";
 import type { Sheet } from "../../parser/index.ts";
 import { whatIfFigures, type HardTotalFinding } from "../../verify/index.ts";
 import { COPY } from "../copy.ts";
-import { figureOption, whatIfView } from "../model/what-if-view.ts";
+import { figureOption, parseEdit, whatIfView } from "../model/what-if-view.ts";
 
 export type WhatIfPanelProps = {
   sheet: Sheet;
@@ -51,7 +51,7 @@ export function WhatIfPanel({ sheet, findings, startFigure, startText }: WhatIfP
           </select>
         </p>
       )}
-      <p>
+      <p className="what-if__controls">
         <label htmlFor={`${id}-figure`}>{COPY.whatIfFigureLabel} </label>
         <select id={`${id}-figure`} value={picked ?? ""} onChange={(e) => setFigure(e.target.value)}>
           {figures.map((f) => (
@@ -66,6 +66,11 @@ export function WhatIfPanel({ sheet, findings, startFigure, startText }: WhatIfP
           {COPY.whatIfReset}
         </button>
       </p>
+      {text.trim() !== "" && parseEdit(text) === null && (
+        <p className="what-if__error" role="alert">
+          {COPY.whatIfNotNumber}
+        </p>
+      )}
       <div aria-live="polite">
         <ul className="typed-totals__list">
           <li className="typed-totals__item" data-tone={view.tone}>
