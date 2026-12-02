@@ -20,7 +20,7 @@ Open http://localhost:4173 and press **Open the 1991 file**. Then **Summon the s
 
 | | |
 | --- | --- |
-| ![The 1991 file boots and V44 turns red](docs/gallery/01-boot.png) | **The finding, first.** "Open the 1991 file" boots a real NOAA sediment-core worksheet from 1991 (Ala Wai Canal, Honolulu, public domain). A disk slides into a drive, the stored cells come up on a text screen and each formula rises, green when it matches. V44 rises last and turns red: it divides by C44, but C44 is gone, so its own inputs can't produce the 0.0122 it remembers. The finding holds on screen for 1.5 s, then rides into the sheet as a banner over the grid ("Stale result: it no longer checks out"). Under 4 seconds; Skip or Escape end it; reduced motion gets one still frame. |
+| ![The 1991 file boots and V44 turns red](docs/gallery/01-boot.png) | **The finding, first.** "Open the 1991 file" boots a real NOAA sediment-core worksheet from 1991 (Ala Wai Canal, Honolulu, public domain). A disk slides into a drive, the stored cells come up on a text screen and each formula rises, green when it matches. V44 rises last and turns red: it divides by C44, but C44 is gone, so its own inputs can't produce the 0.0122 it remembers. V44 turns red first; the count line and the finding follow a third of a second later and stay 1.5 s, then ride into the sheet as a banner over the grid ("Stale result: it no longer checks out"). Under 4 seconds; Skip or Escape end it; reduced motion gets one still frame. |
 | ![160 of 160 formulas matched](docs/gallery/02-proof.png) | **Proof, cell by cell.** `KSBASE.WK1` (a real soil survey, CC0) shows 160 of 160 matched. Each formula cell opens a drawer with both values, the Lotus and Excel formulas and its inputs. |
 | ![V44 is red: the file no longer holds C44](docs/gallery/03-mismatch.png) | **A mismatch, explained.** V44 shows red with the stored value, the recalculated ERR and the reason. It is a finding about the file, not a reading error. |
 | ![Approved: V44 repaired, 100% after repair](docs/gallery/04-repair.png) | **Approve a fix, and see it pay off.** The engine works out the one value of C44 that gives back what the file remembers (C44 = L44 / V44 = 14.331) by undoing the formula's arithmetic, with no model and no guess, and checks that no other cell changes. Approve, and V44 turns green as **Repaired** (never "Matched"), the proof bar gets a repaired segment and 87.5% reads "100.0% after repair". C44 goes into the XLSX with a note, and the report keeps an audit log. The as-found figures never change. |
@@ -77,7 +77,7 @@ flowchart LR
   R --> G["reviewed, full gate, committed"]
 ```
 
-Two tools built this: **Kiro** (kiro-cli) and **Claude Code**. Kiro wrote every spec and all of `.kiro/`, and built seven features end to end itself: spec, failing tests, code and checks. Claude Code built the other fourteen features against Kiro's specs, test first, ran the gates, reviewed Kiro's changes and wrote the docs. Everything in `.kiro/` was produced by kiro-cli and committed unedited (ticking a task when its gate passes is the one hand edit). The transcripts of the real runs, unedited, are in [`docs/kiro-runs/`](docs/kiro-runs/README.md).
+Two tools built this: **Kiro** (kiro-cli) and **Claude Code**. Kiro wrote every spec and all of `.kiro/`, and built eight features end to end itself: spec, failing tests, code and checks. Claude Code built the other fourteen features against Kiro's specs, test first, ran the gates, reviewed Kiro's changes and wrote the docs. Everything in `.kiro/` was produced by kiro-cli and committed unedited (ticking a task when its gate passes is the one hand edit). The transcripts of the real runs, unedited, are in [`docs/kiro-runs/`](docs/kiro-runs/README.md).
 
 **Which Kiro, and what was not used.**
 - **Kiro CLI only** (`kiro-cli` 2.33.0, `kiro-cli chat --no-interactive`), in a terminal. The Kiro IDE was not used to build this; every transcript in `docs/kiro-runs/` is a CLI run.
@@ -86,7 +86,8 @@ Two tools built this: **Kiro** (kiro-cli) and **Claude Code**. Kiro wrote every 
 - **Agent guard rails.** The agent may run only an exact list of commands (typecheck, the unit and Playwright suites, the fixture checks) and may write only under `src/`, `tests/`, `e2e/` and `.kiro/specs/`; it may not write `package.json`, the lockfile, the test and build configs, `scripts/`, the fixtures, `.github/` or `.kiro/agents/`. These are guard rails, not a sandbox: an agent that writes code and runs the tests can run that code. Run kiro-cli in a throwaway container if you do not trust a spec.
 - **Property-based testing: yes.** fast-check, 19 files in `tests/property/`: the WK1, WK3 and DBF readers and the STRING record reader, the formula decoder and translator, the verifier (arithmetic, functions, evaluation order, the oracle, cross-sheet references, robustness), repair proposals, the XLSX writer, the HTML report and its escaping, and the macro reader.
 
-**The seven features Kiro built.**
+**The eight features Kiro built, newest first.**
+- **What-if on the typed totals** ([`kiro-builds-what-if.txt`](docs/kiro-runs/kiro-builds-what-if.txt), commit `8b8e037`): on the 2002 allotment table, pick a figure a typed total stands in for (Vermont, say), type a new value, and the panel shows the sum moving while the typed total stays as typed, in red once they no longer agree. It is labelled a simulation and never touches the file, the counts, the downloads or the report. Kiro wrote the spec, the tests and the code, but the allowlist refused its typecheck (it prefixed the command with `cd`), so it ticked none of its 4 tasks; Claude Code ran the checks, placed the panel under the grid, and after juror 6 styled its controls and added a message for input that is not a number.
 - **Stored column widths** ([`kiro-builds-column-widths.txt`](docs/kiro-runs/kiro-builds-column-widths.txt), commit `521a2a0`): the WK1 reader now reads the COLW1 record (and the default width from WINDOW1), and the grid draws each column at the width the file stored, so `1,272,032,000` in C64 of the 2002 allotment table shows in full instead of `1.2720E9`. Labels that the file split across columns ("On-Bud" / "get" in `HIST01Z1.WK1`) still show as two cells: the widths are right, but the grid's font and padding are not 1-2-3's. 6 of 6 tasks.
 - **Release 2 menu tree** ([`kiro-builds-slash-menus.txt`](docs/kiro-runs/kiro-builds-slash-menus.txt), commit `d2c37f6`): `/PPR` reads Print > Printer > Range, each entry citing a manual page. Built from a short prompt; Kiro wrote its own spec.
 - **Hard-typed totals** ([`kiro-builds-hard-typed-totals.txt`](docs/kiro-runs/kiro-builds-hard-typed-totals.txt), commit `8dc77e9`): a number typed beside `@SUM` totals is flagged in the sheet and the report. Built from a short prompt; Kiro wrote its own spec.
@@ -120,15 +121,16 @@ Two tools built this: **Kiro** (kiro-cli) and **Claude Code**. Kiro wrote every 
 | `menu-tree` | `d2c37f6` | `d2c37f6` (spec, tests and code in one commit) | 3/7 (the rest pass but are not ticked yet) | **Kiro** |
 | `hard-typed-totals` | `8dc77e9` | `8dc77e9` (spec, tests and code in one commit) | 9/9 | **Kiro** |
 | `column-widths` | `521a2a0` | `521a2a0` (spec, tests and code in one commit) | 6/6 | **Kiro** |
+| `what-if-typed-totals` | `8b8e037` | `8b8e037` (spec, tests and code in one commit) | 0/4 (its typecheck was refused; the tests pass) | **Kiro** |
 
-In all: 21 specs; Kiro built 7 features (the last three, the Release 2 menu tree in `d2c37f6`, hard-typed totals in `8dc77e9` and stored column widths in `521a2a0`, from short prompts with its own spec), Claude Code built 14 (the open tasks of `seance-ui`, `approve-fix` and `floppy-boot` are gaps Kiro itself listed when it reconciled those specs with the code, such as markup tests).
+In all: 22 specs; Kiro built 8 features (the last four, the Release 2 menu tree in `d2c37f6`, hard-typed totals in `8dc77e9`, stored column widths in `521a2a0` and the What-if in `8b8e037`, from short prompts with its own spec), Claude Code built 14 (the open tasks of `seance-ui`, `approve-fix` and `floppy-boot` are gaps Kiro itself listed when it reconciled those specs with the code, such as markup tests).
 
-**Who built what, in lines.** Counted with `git blame` on the files as they are now: a line counts for Kiro when it was last changed in a commit that holds a Kiro build run (`014c4ca`, `8584e9c`, `6f9a327`, `3e32335`, `621a6f6`, `d2c37f6`, `8dc77e9`, `521a2a0`). Lines Kiro wrote that were edited later count for Claude Code, so this slightly undercounts Kiro.
+**Who built what, in lines.** Counted with `git blame` on the files as they are now: a line counts for Kiro when it was last changed in a commit that holds a Kiro build run (`014c4ca`, `8584e9c`, `6f9a327`, `3e32335`, `621a6f6`, `d2c37f6`, `8dc77e9`, `521a2a0`, `8b8e037`). Lines Kiro wrote that were edited later count for Claude Code, so this slightly undercounts Kiro.
 
 | Part | Lines now | Kiro | Claude Code |
 | --- | ---: | ---: | ---: |
-| `.kiro/` (specs, steering, hooks, agent) | 7,795 | 7,795 (100%) | 0 |
-| **Code and tests** (`src`, `tests`, `e2e`, `mcp`, `scripts`) | **43,708** | **6,849 (15.7%)** | **36,859** |
+| `.kiro/` (specs, steering, hooks, agent) | 7,891 | 7,891 (100%) | 0 |
+| **Code and tests** (`src`, `tests`, `e2e`, `mcp`, `scripts`) | **44,445** | **7,348 (16.5%)** | **37,097** |
 
 The README, the Devpost text, the demo script and the images were written by Claude Code. Every `.kiro/` file was written with kiro-cli (for the specs of Nov 14 to 27 without a transcript, see above); ticking a task box is the one hand edit allowed there.
 

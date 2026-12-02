@@ -13,7 +13,7 @@ From the mid 1980s to the mid 1990s, Lotus 1-2-3 was where accountants, clerks, 
 
 ## What it does
 
-- **Opens with the finding.** "Open the 1991 file" boots a real NOAA sediment-core worksheet from 1991 (Ala Wai Canal, Honolulu, public domain). A disk slides into a drive, the stored cells come up on a text screen with column C beside V, and C44 shows as a flickering dashed ghost: the file lost it. Each formula rises as it is re-derived. Seven turn green. V44 turns red last: it divides by C44, so its own inputs can't produce the 0.0122 it remembers. The finding holds on screen for 1.5 s, then rides into the sheet as a banner over the grid. Under 4 seconds; Skip and Escape end it; reduced motion gets one still frame.
+- **Opens with the finding.** "Open the 1991 file" boots a real NOAA sediment-core worksheet from 1991 (Ala Wai Canal, Honolulu, public domain). A disk slides into a drive, the stored cells come up on a text screen with column C beside V, and C44 shows as a flickering dashed ghost: the file lost it. Each formula rises as it is re-derived. Seven turn green. V44 turns red last: it divides by C44, so its own inputs can't produce the 0.0122 it remembers. V44 turns red first; the count line and the finding follow a third of a second later and stay 1.5 s, then ride into the sheet as a banner over the grid. Under 4 seconds; Skip and Escape end it; reduced motion gets one still frame.
 - **Proves every formula.** It parses WK1, WKS and WK3 worksheets and dBase tables from the bytes, rebuilds each formula for Excel, recalculates the sheet with its own engine and compares every result with the stored value. Each formula cell is matched, mismatched or unverifiable, with a reason.
 - **Proposes a fix, and a person decides.** For V44 the engine works out the one value of C44 that gives back what the file remembers (C44 = L44 / V44 = 0.176 / 0.012281069011234387 = 14.331) by undoing the formula's arithmetic. No model, no guess; it checks that no other cell changes and shows the neighbours in the column (13.158, 14.688). The card says plainly that the match is built in, so it does not prove the cell ever held that value.
 - **The dead cell comes back.** Approve, and 14.331 rises into C44 (pinned beside V44 in the grid) and the ghost turns solid green. V44 turns green as Repaired (never "Matched"), the proof bar gets a repaired segment, and the figure beside 87.5% counts up to "100.0% after repair". The as-found figures never change.
@@ -32,15 +32,16 @@ A TypeScript parser reads the WK1/WKS and WK3 records and DBF tables, choosing t
 
 Two tools built Lazarus 1-2-3, and we want the split to be plain:
 
-- **Kiro (kiro-cli) wrote the specs and everything in `.kiro/`** (the first 13 specs, Nov 14 to 27, have no transcripts: we kept none before Nov 30, so for those it rests on our word and the commit order), and **built 7 of the 21 features end to end**: spec, failing tests, code, and the checks, with the unedited transcripts in `docs/kiro-runs/` (https://github.com/chrisbuildsonline/lazarus-1-2-3/tree/main/docs/kiro-runs).
+- **Kiro (kiro-cli) wrote the specs and everything in `.kiro/`** (the first 13 specs, Nov 14 to 27, have no transcripts: we kept none before Nov 30, so for those it rests on our word and the commit order), and **built 8 of the 22 features end to end**: spec, failing tests, code, and the checks, with the unedited transcripts in `docs/kiro-runs/` (https://github.com/chrisbuildsonline/lazarus-1-2-3/tree/main/docs/kiro-runs).
   - *The dead cell comes back* (`kiro-builds-dead-cell.txt`): C44 as a ghost on the boot screen and pinned beside V44 in the grid, solid green after Approve; Kiro also fixed three boot bugs a reviewer had found. 8 tasks, 54 tool calls.
   - *Cross-sheet WK3 references* (`kiro-builds-cross-sheet.txt`): decoded, printed, recalculated across sheets with cycle detection, written to the XLSX. 8 tasks, 50 tool calls.
   - *Text results* (`kiro-builds-text-results.txt`): the parser keeps the text a formula stored and the verifier compares it; the last unverifiable real formula now matches. 7 tasks, 49 tool calls.
   - *The Report tab* (`kiro-builds-report-tab.txt`, `kiro-report-tab-finish.txt`), through our custom agent: the provenance report in the app, with a formula table that never wraps a cell. The first run's Playwright command was refused by the allowlist (it typed it with backslashes); a person ran the suite and reported one wrong test, and the second run fixed it and ran Playwright itself. 8 tasks, 115 tool calls.
+  - *What-if on the typed totals* (`kiro-builds-what-if.txt`, `8b8e037`): change one state's figure in the browser and watch the sum move while the typed total stays, in red once they disagree; labelled a simulation, it never touches the file. The allowlist refused Kiro's typecheck (a `cd` prefix), so Claude Code ran the checks and placed the panel.
   - *Stored column widths* (`kiro-builds-column-widths.txt`, `521a2a0`): the grid draws each column at the width the file stored (the COLW1 record), so a 2002 state total shows as 1,272,032,000 instead of 1.2720E9. 6 tasks.
   - *Release 2 menu tree* (`d2c37f6`): `/PPR` reads Print > Printer > Range, each entry citing a manual page. *Hard-typed totals* (`8dc77e9`): a typed number beside `@SUM` totals is flagged; over 101 archived Labor Department files it found two, both in `02DW.WK1`. Both from short prompts, with Kiro writing its own spec.
 - **Claude Code built the other 14 features** against Kiro's specs, test first: the parsers, the formula translator, the verification engine, the XLSX writer and report, the app, the macro queue, the MCP server, the repair and the floppy boot. It also ran the gates, reviewed Kiro's changes, wrote the docs and made the images.
-- **In lines** (`git blame` on the code as it is now): Kiro wrote all of `.kiro/` and 6,849 of the 43,708 lines of code and tests (15.7%); Claude Code wrote the other 36,859, plus the docs and images. The table is in the README.
+- **In lines** (`git blame` on the code as it is now): Kiro wrote all of `.kiro/` and 7,348 of the 44,445 lines of code and tests (16.5%); Claude Code wrote the other 37,097, plus the docs and images. The table is in the README.
 - After features were built, Kiro read the code and brought its specs back in line (`spec-reconcile-*.txt`); in one of those runs it caught a real bug in the HTML report, which was then fixed.
 
 The rest of the Kiro setup:
@@ -57,7 +58,7 @@ The format is old but not simple: compact token streams, Lotus's own date serial
 
 ## Accomplishments
 
-Correctness is a visible feature, not a claim. 1,102 of the 1,103 formulas in the real Lotus files recalculate to what the file stored, and the one that does not is shown red with its cause, a proposed repair and a human decision, never painted green. The app needs no account, no upload and no key. The checks are 2,362 unit, property and differential tests and 144 Playwright tests, one of which runs the demo script scene by scene (`e2e/demo-script.spec.ts`).
+Correctness is a visible feature, not a claim. 1,234 of the 1,235 formulas in the seven real Lotus files of the fixture corpus recalculate to what the file stored (the 6,852 formulas of the 101 archived budget files we searched are counted separately: none mismatched), and the one that does not is shown red with its cause, a proposed repair and a human decision, never painted green. The app needs no account, no upload and no key. The checks are 2,362 unit, property and differential tests and 144 Playwright tests, one of which runs the demo script scene by scene (`e2e/demo-script.spec.ts`).
 
 ## What we learned
 
@@ -65,7 +66,7 @@ Fence the model in: let it read and explain, and let deterministic code decide w
 
 ## What's next
 
-Stored column widths in the grid, Quattro Pro and Symphony readers, and a signed provenance report for a whole folder.
+Quattro Pro and Symphony readers, cell formats for WK3 files, and a signed provenance report for a whole folder.
 
 ---
 
