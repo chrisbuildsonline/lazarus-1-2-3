@@ -96,6 +96,9 @@ function span(at: number, lo: number, count: number, before: number): number[] {
 export { fitNumber } from "./fit-number.ts";
 import { fitNumber } from "./fit-number.ts";
 
+/** A number on the boot screen as the grid shows it (juror 6): whole numbers with thousands separators while they fit. */
+const bootNumber = (v: number): string => (Number.isInteger(v) && formatNumber(v).length <= 9 ? formatNumber(v) : fitNumber(v));
+
 /**
  * At most `maxRows` by `maxCols` cells of the sheet, chosen around the first mismatched formula cell
  * in verify order, else the first formula cell, else the top left of the used range.
@@ -134,9 +137,9 @@ export function bootWindow(sheet: WireSheet, results: readonly CellResult[], max
   };
   const shown = cells.filter(inside).map((c): BootCell => {
     if (c.kind === "label") return { col: c.col, row: c.row, text: c.text, align: "left", span: spill(c.col, c.row) };
-    if (c.kind !== "formula") return { col: c.col, row: c.row, text: fitNumber(c.value), align: "right", span: 1 };
+    if (c.kind !== "formula") return { col: c.col, row: c.row, text: bootNumber(c.value), align: "right", span: 1 };
     const r = byKey.get(`${c.col}:${c.row}`);
-    const text = r?.cached?.t === "num" ? fitNumber(r.cached.v) : r ? formatValue(r.cached, "cached") : fitNumber(c.cached);
+    const text = r?.cached?.t === "num" ? bootNumber(r.cached.v) : r ? formatValue(r.cached, "cached") : bootNumber(c.cached);
     return { col: c.col, row: c.row, text, align: "right", span: 1, ...(r ? { rank: order.get(`${c.col}:${c.row}`)!, status: r.status } : {}) };
   });
   const ghosts = (dead?.inputs ?? []).filter((i) => inside(i) && !taken.has(`${i.col}:${i.row}`)).map((i): BootGhost => ({ address: i.address, col: i.col, row: i.row, cell: dead!.cell }));
