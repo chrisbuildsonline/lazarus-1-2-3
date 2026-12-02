@@ -3404,6 +3404,10 @@ pre {
     font: var(--text-small);
     font-weight: 700;
   }
+
+  .summon .summon__samples .summon__mismatch {
+    padding: var(--space-2) var(--space-3);
+  }
 }
 
 /* Phone: the two samples side by side as compact cards, so the privacy line keeps its place above the pill. */
