@@ -77,7 +77,7 @@ flowchart LR
   R --> G["reviewed, full gate, committed"]
 ```
 
-Two tools built this: **Kiro** (kiro-cli) and **Claude Code**. Kiro wrote every spec and all of `.kiro/`, and built six features end to end itself: spec, failing tests, code and checks. Claude Code built the other fourteen features against Kiro's specs, test first, ran the gates, reviewed Kiro's changes and wrote the docs. Everything in `.kiro/` was produced by kiro-cli and committed unedited (ticking a task when its gate passes is the one hand edit). The transcripts of the real runs, unedited, are in [`docs/kiro-runs/`](docs/kiro-runs/README.md).
+Two tools built this: **Kiro** (kiro-cli) and **Claude Code**. Kiro wrote every spec and all of `.kiro/`, and built seven features end to end itself: spec, failing tests, code and checks. Claude Code built the other fourteen features against Kiro's specs, test first, ran the gates, reviewed Kiro's changes and wrote the docs. Everything in `.kiro/` was produced by kiro-cli and committed unedited (ticking a task when its gate passes is the one hand edit). The transcripts of the real runs, unedited, are in [`docs/kiro-runs/`](docs/kiro-runs/README.md).
 
 **Which Kiro, and what was not used.**
 - **Kiro CLI only** (`kiro-cli` 2.33.0, `kiro-cli chat --no-interactive`), in a terminal. The Kiro IDE was not used to build this; every transcript in `docs/kiro-runs/` is a CLI run.
@@ -86,7 +86,8 @@ Two tools built this: **Kiro** (kiro-cli) and **Claude Code**. Kiro wrote every 
 - **Agent guard rails.** The agent may run only an exact list of commands (typecheck, the unit and Playwright suites, the fixture checks) and may write only under `src/`, `tests/`, `e2e/` and `.kiro/specs/`; it may not write `package.json`, the lockfile, the test and build configs, `scripts/`, the fixtures, `.github/` or `.kiro/agents/`. These are guard rails, not a sandbox: an agent that writes code and runs the tests can run that code. Run kiro-cli in a throwaway container if you do not trust a spec.
 - **Property-based testing: yes.** fast-check, 19 files in `tests/property/`: the WK1, WK3 and DBF readers and the STRING record reader, the formula decoder and translator, the verifier (arithmetic, functions, evaluation order, the oracle, cross-sheet references, robustness), repair proposals, the XLSX writer, the HTML report and its escaping, and the macro reader.
 
-**The six features Kiro built.**
+**The seven features Kiro built.**
+- **Stored column widths** ([`kiro-builds-column-widths.txt`](docs/kiro-runs/kiro-builds-column-widths.txt), commit `521a2a0`): the WK1 reader now reads the COLW1 record (and the default width from WINDOW1), and the grid draws each column at the width the file stored, so `1,272,032,000` in C64 of the 2002 allotment table shows in full instead of `1.2720E9`. Labels that the file split across columns ("On-Bud" / "get" in `HIST01Z1.WK1`) still show as two cells: the widths are right, but the grid's font and padding are not 1-2-3's. 6 of 6 tasks.
 - **Release 2 menu tree** ([`kiro-builds-slash-menus.txt`](docs/kiro-runs/kiro-builds-slash-menus.txt), commit `d2c37f6`): `/PPR` reads Print > Printer > Range, each entry citing a manual page. Built from a short prompt; Kiro wrote its own spec.
 - **Hard-typed totals** ([`kiro-builds-hard-typed-totals.txt`](docs/kiro-runs/kiro-builds-hard-typed-totals.txt), commit `8dc77e9`): a number typed beside `@SUM` totals is flagged in the sheet and the report. Built from a short prompt; Kiro wrote its own spec.
 - **The dead cell comes back** ([`kiro-builds-dead-cell.txt`](docs/kiro-runs/kiro-builds-dead-cell.txt), commit `8584e9c`): the floppy boot shows column C beside V with C44 as a flickering dashed ghost; the grid pins the lost input next to the row numbers; on Approve, 14.331 rises into C44 and the ghost turns solid. Kiro also fixed three boot bugs a reviewer had found (empty rows, overlapping cells, a status count ahead of the rise). 8 of 8 tasks, 25 files, 54 tool calls.
@@ -118,19 +119,16 @@ Two tools built this: **Kiro** (kiro-cli) and **Claude Code**. Kiro wrote every 
 | `report-tab` | `3e32335` | `3e32335` (spec, tests and code in one commit) | 8/8 | **Kiro** |
 | `menu-tree` | `d2c37f6` | `d2c37f6` (spec, tests and code in one commit) | 3/7 (the rest pass but are not ticked yet) | **Kiro** |
 | `hard-typed-totals` | `8dc77e9` | `8dc77e9` (spec, tests and code in one commit) | 9/9 | **Kiro** |
+| `column-widths` | `521a2a0` | `521a2a0` (spec, tests and code in one commit) | 6/6 | **Kiro** |
 
-In all: 20 specs; Kiro built 6 features (the last two, the Release 2 menu tree in `d2c37f6` and hard-typed totals in `8dc77e9`, from short prompts with its own spec), Claude Code built 14 (the open tasks of `seance-ui`, `approve-fix` and `floppy-boot` are gaps Kiro itself listed when it reconciled those specs with the code, such as markup tests).
+In all: 21 specs; Kiro built 7 features (the last three, the Release 2 menu tree in `d2c37f6`, hard-typed totals in `8dc77e9` and stored column widths in `521a2a0`, from short prompts with its own spec), Claude Code built 14 (the open tasks of `seance-ui`, `approve-fix` and `floppy-boot` are gaps Kiro itself listed when it reconciled those specs with the code, such as markup tests).
 
-**Who built what, in lines.** Counted with `git blame` on the files as they are now: a line counts for Kiro when it was last changed in a commit that holds a Kiro build run (`014c4ca`, `8584e9c`, `6f9a327`, `3e32335`, `621a6f6`, `d2c37f6`, `8dc77e9`). Lines Kiro wrote that were edited later count for Claude Code, so this slightly undercounts Kiro.
+**Who built what, in lines.** Counted with `git blame` on the files as they are now: a line counts for Kiro when it was last changed in a commit that holds a Kiro build run (`014c4ca`, `8584e9c`, `6f9a327`, `3e32335`, `621a6f6`, `d2c37f6`, `8dc77e9`, `521a2a0`). Lines Kiro wrote that were edited later count for Claude Code, so this slightly undercounts Kiro.
 
 | Part | Lines now | Kiro | Claude Code |
 | --- | ---: | ---: | ---: |
-| `.kiro/` (specs, steering, hooks, agent) | 7,697 | 7,697 (100%) | 0 |
-| `src/` (app, parser, engine, report) | 15,637 | 2,353 (15.0%) | 13,284 |
-| `tests/` (unit, property, differential) | 20,720 | 3,200 (15.4%) | 17,520 |
-| `e2e/` (Playwright) | 4,507 | 781 (17.3%) | 3,726 |
-| `mcp/`, `scripts/` | 1,440 | 4 | 1,436 |
-| **Code and tests** (`src`, `tests`, `e2e`, `mcp`, `scripts`) | **42,304** | **6,338 (15.0%)** | **35,966** |
+| `.kiro/` (specs, steering, hooks, agent) | 7,795 | 7,795 (100%) | 0 |
+| **Code and tests** (`src`, `tests`, `e2e`, `mcp`, `scripts`) | **43,708** | **6,849 (15.7%)** | **36,859** |
 
 The README, the Devpost text, the demo script and the images were written by Claude Code. Every `.kiro/` file was written with kiro-cli (for the specs of Nov 14 to 27 without a transcript, see above); ticking a task box is the one hand edit allowed there.
 
