@@ -1534,7 +1534,8 @@ pre {
 
 .drawer--panel {
   position: fixed;
-  top: var(--space-4);
+  /* below the 72px topbar, so the header's tabs and downloads are never under the drawer */
+  top: calc(72px + var(--space-2));
   right: var(--space-4);
   bottom: var(--space-4);
   width: var(--drawer-w);
