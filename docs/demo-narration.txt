@@ -1,0 +1,40 @@
+# Lazarus 1-2-3 demo video: the narration, in order (spoken by scripts/demo-video.ts)
+
+[hook]
+This number was saved in a spreadsheet in nineteen ninety-one. Today, its own formula can't produce it.
+
+[title]
+This is Lazarus one two three. It opens old Lotus files in your browser, and checks every formula against the number the file remembers.
+
+[boot]
+Here is that file, a real Noah worksheet from Honolulu. I open it, and each formula rises as it is checked.
+
+[held]
+Seven formulas turn green, and V forty-four turns red. It divides by C forty-four, and C forty-four is gone, so its stored result is stale.
+
+[repair]
+The sheet keeps the finding on top. The drawer works out a fix: undo the division, and C forty-four must be fourteen point three three one. No model, no guess. It can't prove the cell ever held that value, so a person decides. I approve it.
+
+[approved]
+The score climbs to a hundred percent after repair. C forty-four comes back, and V forty-four is green as repaired, not matched. The file as found never changes.
+
+[report]
+The Report tab keeps the proof: the file's hash, every formula's status, and my decision in the audit log.
+
+[search]
+One finding is not enough. So we checked a hundred and one archived Labor Department budget files.
+
+[allot]
+None was wrong. But in this two thousand two table, two totals were typed in by hand, beside real sums. They still agree today, so it is a risk, not an error: change one state's figure, and these totals won't follow.
+
+[how]
+Under the hood, a parser reads the bytes, each formula is rebuilt, and a small engine recalculates and compares. A model never touches a number.
+
+[macros]
+Macros become steps a person approves. They never run. Slash P P R reads as Print, then Printer, then Range, from the original manuals.
+
+[kiro]
+Kiro wrote the specs and steering, and built six of the twenty features. Claude Code built the rest against its specs. For typed totals, Kiro got a short prompt. It wrote its own spec, then failing tests, then the code, and ran the checks. Its custom agent may run only thirteen exact commands. It checks real files through our lotus oracle M C P server, and its hooks log every file it writes.
+
+[outro]
+Lazarus one two three. Find out which numbers in an old file still hold. It is open source, and your file never leaves your browser.

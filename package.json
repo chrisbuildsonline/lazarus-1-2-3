@@ -21,6 +21,7 @@
     "verify:golden": "bun scripts/verify-golden.ts",
     "gen:fixtures": "bun scripts/gen-fixtures.ts",
     "thumbnails": "bun scripts/thumbnails.ts",
+    "demo:video": "bun scripts/demo-video.ts",
     "docker:app": "docker build -t lazarus . && docker run --rm -p 4173:4173 lazarus",
     "docker:test": "docker build --target test -t lazarus-1-2-3:test . && docker run --rm lazarus-1-2-3:test",
     "docker:e2e": "docker build --target e2e -t lazarus-1-2-3:e2e . && docker run --rm --ipc=host lazarus-1-2-3:e2e"
