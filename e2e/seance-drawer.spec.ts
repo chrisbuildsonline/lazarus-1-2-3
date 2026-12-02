@@ -2,6 +2,7 @@
 // fixtures/manifest.json, parseWk1, translateFormula and printLotus, and the bytes of mismatch.wk1.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { columnPx } from "../src/ui/model/col-widths.ts";
 import { columnLetters } from "../src/ui/model/grid-model.ts";
 import { LAYOUT } from "../src/ui/model/layout.ts";
 import { printLotus, translateFormula } from "../src/formula/index.ts";
@@ -125,7 +126,8 @@ test("the grid sizes equal LAYOUT", async ({ page }) => {
     col: document.querySelector('[role="gridcell"][aria-colindex="2"]')!.getBoundingClientRect().width,
     rowHead: document.querySelector(".grid__rowhead")!.getBoundingClientRect().width,
   }));
-  expect(sizes).toEqual({ row: LAYOUT.rowHeight, head: LAYOUT.headerHeight, col: LAYOUT.colWidth, rowHead: LAYOUT.rowHeaderWidth });
+  // Column A of KSBASE stores its own width (column-widths spec), so it is drawn at that width, not at LAYOUT.colWidth.
+  expect(sizes).toEqual({ row: LAYOUT.rowHeight, head: LAYOUT.headerHeight, col: columnPx(sheet.columnWidths![0]!), rowHead: LAYOUT.rowHeaderWidth });
 });
 
 test("a mismatched cell shows both values, the difference, the tolerance and its inputs", async ({ page }) => {

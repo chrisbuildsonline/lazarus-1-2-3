@@ -26,7 +26,8 @@ export type DiagnosticCode =
   | "truncated-table"
   | "row-limit"
   | "memo-not-read"
-  | "code-page-not-decoded";
+  | "code-page-not-decoded"
+  | "bad-column-width";
 
 export type Diagnostic = { severity: Severity; code: DiagnosticCode; offset: number; message: string; opcode?: number };
 

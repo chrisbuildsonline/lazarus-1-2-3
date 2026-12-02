@@ -224,10 +224,13 @@ describe("Grid with a pinned column (dead-cell spec)", () => {
     expect(withPin).toBeLessThanOrEqual(without + 1);
   });
 
-  it("without pins nothing changes: no pinned class, A1 at x = 48", () => {
+  it("without pins nothing changes: no pinned class, A1 at x = 48, each column at its stored width", () => {
     const html = render(ksbase);
     expect(html).not.toMatch(/cell--pinned|grid__colhead--pinned|cell--ghost/);
     expect(attr(at(html, 0, 0)!, "style")).toContain(x(48));
-    expect(attr(at(html, 3, 0)!, "style")).toContain(x(48 + 3 * 112));
+    // KSBASE stores its own column widths (column-widths spec): D starts after the widths of A, B and C.
+    const px = ksbase.columns.px;
+    expect(attr(at(html, 3, 0)!, "style")).toContain(x(48 + px(0) + px(1) + px(2)));
+    expect(attr(at(html, 3, 0)!, "style")).toContain(`width:${px(3)}px`);
   });
 });

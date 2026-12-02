@@ -24,6 +24,10 @@ export type Wk1ParseResult = { sheet: Sheet; diagnostics: Diagnostic[]; stats: W
 const BOF = 0x0000;
 const EOF = 0x0001;
 const DIMENSIONS = 0x0006;
+/** Window 1: bytes 6-7 are the column width (WSFF2 "WINDOW1"). */
+const WINDOW1 = 0x0007;
+/** Column width, window 1: column u16, width u8 (WSFF2 "COLW1"). */
+const COLW1 = 0x0008;
 const INTEGER = 0x000d;
 const NUMBER = 0x000e;
 const LABEL = 0x000f;
@@ -186,6 +190,30 @@ export function parseWk1(bytes: Uint8Array): Wk1ParseResult {
         continue;
       }
       sheet.declaredDimensions = { firstCol, firstRow, lastCol, lastRow };
+    } else if (opcode === WINDOW1) {
+      const skip = body.slice(6);
+      const width = skip === null ? null : body.u16();
+      if (width === null) {
+        shortRecord("WINDOW1");
+        continue;
+      }
+      if (width < 1 || width > 255) {
+        sink.add({ severity: "warning", code: "bad-column-width", offset, opcode, message: `WINDOW1 column width ${width} is outside 1 to 255; not used` });
+        continue;
+      }
+      sheet.defaultColumnWidth = width;
+    } else if (opcode === COLW1) {
+      const col = body.u16();
+      const width = col === null ? null : body.u8();
+      if (col === null || width === null) {
+        shortRecord("COLW1");
+        continue;
+      }
+      if (width < 1) {
+        sink.add({ severity: "warning", code: "bad-column-width", offset, opcode, message: `COLW1 for column ${col} has width 0; not used` });
+        continue;
+      }
+      (sheet.columnWidths ??= {})[col] = width;
     } else if (opcode === STRING) {
       const text = stringText(body, preceding);
       if (text !== null) {

@@ -121,7 +121,16 @@ export function findMacros(bytes: Uint8Array, workbook: Workbook): { macros: Det
 export type RaiseScopeLike = { onmessage: ((event: { data: unknown }) => void) | null; postMessage(message: RaiseResponse): void };
 
 export function sheetToWire(sheet: Sheet): WireSheet {
-  return { format: sheet.format, version: sheet.version, sawEof: sheet.sawEof, declaredDimensions: sheet.declaredDimensions, cells: cellsInRowMajorOrder(sheet) };
+  return {
+    format: sheet.format,
+    version: sheet.version,
+    sawEof: sheet.sawEof,
+    declaredDimensions: sheet.declaredDimensions,
+    cells: cellsInRowMajorOrder(sheet),
+    // Column widths (column-widths spec): only when the file stored them.
+    ...(sheet.columnWidths ? { columnWidths: sheet.columnWidths } : {}),
+    ...(sheet.defaultColumnWidth !== undefined ? { defaultColumnWidth: sheet.defaultColumnWidth } : {}),
+  };
 }
 
 export function sheetFromWire(wire: WireSheet): Sheet {

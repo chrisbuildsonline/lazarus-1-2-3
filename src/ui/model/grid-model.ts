@@ -4,16 +4,21 @@ import { a1, cellKey } from "../../parser/index.ts";
 import type { CellResult, Status } from "../../verify/index.ts";
 import type { RaisedFile } from "../../workers/verify-protocol.ts";
 import { COPY } from "../copy.ts";
+import { buildColumns, type Columns } from "./col-widths.ts";
 import { deadCell } from "./dead-cell.ts";
 import { formatNumber, formatValue } from "./format-value.ts";
 import { fitNumber } from "./fit-number.ts";
 
-/** Characters of a number that fit the 112 px column beside the status mark. */
+/** Characters of a number that fit the default 9-character column (112 px) beside the status mark. */
 export const COLUMN_CHARS = 8;
+/** Characters of a number that fit a column of `chars` characters: one is the status mark's. */
+const roomIn = (chars: number) => Math.max(1, chars - 1);
 /** Whole numbers keep their thousands separators while they fit (commas are narrow): "3,231,510". */
-const fits = (text: string, value: number) => text.length <= COLUMN_CHARS || (Number.isInteger(value) && text.length <= COLUMN_CHARS + 1);
-const fit = (cell: DisplayCell, value: number | undefined): DisplayCell =>
-  value !== undefined && !fits(cell.text, value) ? { ...cell, short: fitNumber(value, COLUMN_CHARS) } : cell;
+const fits = (text: string, value: number, room: number) => text.length <= room || (Number.isInteger(value) && text.length <= room + 1);
+const fit = (cell: DisplayCell, value: number | undefined, chars: number): DisplayCell => {
+  const room = roomIn(chars);
+  return value !== undefined && !fits(cell.text, value, room) ? { ...cell, short: fitNumber(value, room) } : cell;
+};
 
 export type DisplayCell = {
   kind: "empty" | "number" | "label" | "formula";
@@ -44,6 +49,8 @@ export type GridModel = {
   /** Used range as 1-based counts. */
   rows: number;
   cols: number;
+  /** Each column's width: the file's COLW1 and WINDOW1 records, else 9 characters (column-widths spec). */
+  columns: Columns;
   at(col: number, row: number): DisplayCell;
   /** Ascending 0-based rows holding a formula cell of that status. */
   rowsWithStatus(s: Status): number[];
@@ -64,6 +71,7 @@ export function buildGridModel(raised: RaisedFile, sheetIndex = 0): GridModel {
   const results = new Map(file.verification.cells.map((r) => [cellKey(r.col, r.row), r]));
   const display = new Map<number, DisplayCell>();
   const restored = new Set(file.verification.cells.flatMap((r) => (r.repaired ? [r.repaired.input] : [])));
+  const charsOf = buildColumns(0, file.sheet.columnWidths, file.sheet.defaultColumnWidth).chars;
   let rows = 0;
   let cols = 0;
   for (const c of file.sheet.cells) {
@@ -71,7 +79,7 @@ export function buildGridModel(raised: RaisedFile, sheetIndex = 0): GridModel {
     cols = Math.max(cols, c.col + 1);
     const key = cellKey(c.col, c.row);
     if (c.kind === "label") display.set(key, { kind: "label", text: c.text, align: LABEL_ALIGN[c.prefix] ?? "left", status: null });
-    else if (c.kind !== "formula") display.set(key, fit({ kind: "number", text: formatNumber(c.value), align: "right", status: null, ...(restored.has(a1(c.col, c.row)) ? { restored: true as const } : {}) }, c.value));
+    else if (c.kind !== "formula") display.set(key, fit({ kind: "number", text: formatNumber(c.value), align: "right", status: null, ...(restored.has(a1(c.col, c.row)) ? { restored: true as const } : {}) }, c.value, charsOf(c.col)));
     else {
       const r = results.get(key);
       const cell: DisplayCell = r
@@ -80,7 +88,7 @@ export function buildGridModel(raised: RaisedFile, sheetIndex = 0): GridModel {
       if (r && r.cached === null) cell.noStoredValue = true;
       if (r?.repaired) cell.repaired = true;
       const stored = r ? (r.cached?.t === "num" ? r.cached.v : undefined) : c.cached;
-      display.set(key, fit(cell, stored));
+      display.set(key, fit(cell, stored, charsOf(c.col)));
     }
   }
   // Typed totals (hard-typed-totals spec, fix round 4): the finding's cell gets a mark; its value and status do not change.
@@ -105,6 +113,7 @@ export function buildGridModel(raised: RaisedFile, sheetIndex = 0): GridModel {
   return {
     rows,
     cols,
+    columns: buildColumns(cols, file.sheet.columnWidths, file.sheet.defaultColumnWidth),
     at: (col, row) => display.get(cellKey(col, row)) ?? EMPTY,
     rowsWithStatus: (s) => [...new Set(file.verification.cells.filter((r) => r.status === s).map((r) => r.row))].sort((a, b) => a - b),
     formulaCells: file.verification.cells,

@@ -27,6 +27,13 @@ export type Sheet = {
   cells: Map<number, Cell>;
   /** WK3 only: the sheet byte of its records, which formula references name. */
   sheetIndex?: number;
+  /**
+   * WK1/WKS only: COLW1 records (opcode 0x08: column u16, width u8), 0-based column to width in
+   * characters. Absent when the file has none (column-widths spec).
+   */
+  columnWidths?: Record<number, number>;
+  /** WK1/WKS only: the column width of WINDOW1 (opcode 0x07, body bytes 6-7), the width of a column with no COLW1. */
+  defaultColumnWidth?: number;
 };
 
 export type NamedSheet = { name: string; sheet: Sheet };

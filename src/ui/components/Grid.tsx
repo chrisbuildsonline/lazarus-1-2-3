@@ -5,9 +5,9 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { COPY } from "../copy.ts";
 import { cellLabel, columnLetters, type GridModel } from "../model/grid-model.ts";
 import { moveFocus, type GridPos } from "../model/grid-nav.ts";
+import { leftEdges, openScrollLeft, slotsScrolledOut, windowByEdges } from "../model/col-widths.ts";
 import { LAYOUT } from "../model/layout.ts";
 import { colOfSlot, hiddenLetters, pinnedCols, slotOf } from "../model/pinned.ts";
-import { initialScrollLeft } from "../model/sweep.ts";
 import { windowRange } from "../model/window.ts";
 
 export type GridProps = {
@@ -110,10 +110,16 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
   // The pinned columns are drawn first and stay put; the other columns count by slot (their place among
   // the unpinned ones), so the virtual window below runs over slots and the room left beside the pins.
   // A sheet that fits the grid scrolls nowhere, so nothing needs pinning.
-  const fits = LAYOUT.rowHeaderWidth + model.cols * LAYOUT.colWidth <= size.width;
+  // Every column has the width the file stored for it (column-widths spec); a slot's edges are the
+  // running sum of those widths, so the window and every position below work from edges, not from one size.
+  const px = model.columns.px;
+  const fits = LAYOUT.rowHeaderWidth + model.columns.total <= size.width;
   const pins = fits ? [] : pinnedCols(pinned ?? []).filter((c) => c < model.cols);
-  const pinWidth = pins.length * LAYOUT.colWidth;
+  const pinLefts = leftEdges(pins.map(px));
+  const pinWidth = pinLefts[pins.length]!;
   const slotCount = model.cols - pins.length;
+  const edges = leftEdges(Array.from({ length: slotCount }, (_, s) => px(colOfSlot(pins, s))));
+  const edgeAt = (slot: number) => edges[Math.min(Math.max(0, slot), slotCount)]!;
   const bodyWidth = Math.max(0, size.width - LAYOUT.rowHeaderWidth - pinWidth);
   const page = Math.max(1, Math.floor(bodyHeight / LAYOUT.rowHeight));
 
@@ -121,7 +127,7 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
   const at: GridPos = count === 0 || indexOf(focus.row) >= 0 ? focus : { col: focus.col, row: rowAt(0) };
 
   const rowWindow = windowRange({ scroll: scroll.top, viewport: bodyHeight, size: LAYOUT.rowHeight, count, overscan: LAYOUT.overscanRows });
-  const colWindow = windowRange({ scroll: scroll.left, viewport: bodyWidth, size: LAYOUT.colWidth, count: slotCount, overscan: LAYOUT.overscanCols });
+  const colWindow = windowByEdges({ edges, scroll: scroll.left, viewport: bodyWidth, overscan: LAYOUT.overscanCols });
   const indices = withIndex(range(rowWindow), indexOf(at.row), count);
   const slotCols = range(colWindow).map((slot) => colOfSlot(pins, slot));
   const cols = pins.includes(at.col) ? slotCols : withIndex(slotCols, at.col, model.cols);
@@ -140,8 +146,11 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
   // formula columns. Under reduced motion too: it is a starting position, not motion.
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || !formulaCols) return;
-    const left = initialScrollLeft(slotOf(pins, formulaCols.first), LAYOUT.colWidth, el.clientWidth - LAYOUT.rowHeaderWidth - pinWidth, slotOf(pins, formulaCols.last));
+    if (!el || !formulaCols || slotCount < 1) return;
+    const lastSlot = slotCount - 1;
+    const first = Math.min(slotOf(pins, formulaCols.first), lastSlot);
+    const last = Math.min(slotOf(pins, formulaCols.last), lastSlot);
+    const left = openScrollLeft(edges, first, last, el.clientWidth - LAYOUT.rowHeaderWidth - pinWidth);
     if (left <= 0) return;
     el.scrollLeft = left;
     setScroll({ top: el.scrollTop, left: el.scrollLeft });
@@ -210,12 +219,14 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
     if (!el) return;
     const top = indexOf(pos.row) * LAYOUT.rowHeight;
     // A pinned column is always in view: no sideways scroll for it.
-    const left = slotOf(pins, pos.col) * LAYOUT.colWidth;
+    const slot = slotOf(pins, pos.col);
+    const left = edgeAt(slot);
+    const right = edgeAt(slot + 1);
     if (top < el.scrollTop) el.scrollTop = top;
     else if (top + LAYOUT.rowHeight > el.scrollTop + bodyHeight) el.scrollTop = top + LAYOUT.rowHeight - bodyHeight;
     if (!pins.includes(pos.col)) {
       if (left < el.scrollLeft) el.scrollLeft = left;
-      else if (left + LAYOUT.colWidth > el.scrollLeft + bodyWidth) el.scrollLeft = left + LAYOUT.colWidth - bodyWidth;
+      else if (right > el.scrollLeft + bodyWidth) el.scrollLeft = right - bodyWidth;
     }
     setScroll({ top: el.scrollTop, left: el.scrollLeft });
   };
@@ -253,14 +264,14 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
     if (model.at(pos.col, pos.row).kind === "formula") onOpenCell(pos);
   };
 
-  const width = LAYOUT.rowHeaderWidth + model.cols * LAYOUT.colWidth;
+  const width = LAYOUT.rowHeaderWidth + model.columns.total;
   const sweeping = sweep !== undefined && sweep.lit < sweep.rank.size;
   const sweepAttrs = sweep && { "data-sweep": sweeping ? "running" : "done", "data-lit": sweep.lit };
-  const x = (col: number) => `translateX(${LAYOUT.rowHeaderWidth + pinWidth + slotOf(pins, col) * LAYOUT.colWidth}px)`;
+  const x = (col: number) => `translateX(${LAYOUT.rowHeaderWidth + pinWidth + edgeAt(slotOf(pins, col))}px)`;
 
   // Columns scrolled out of view on the left (the grid opens on the formulas): a chip names them and
   // brings them back, so no column is hidden without a word (F22).
-  const hidden = hiddenLetters(pins, Math.min(slotCount, Math.ceil(scroll.left / LAYOUT.colWidth)));
+  const hidden = hiddenLetters(pins, slotsScrolledOut(edges, scroll.left));
   const showLeft = () => {
     const el = ref.current;
     if (!el) return;
@@ -301,12 +312,12 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
             <span className="visually-hidden">{COPY.rowHeader}</span>
           </div>
           {pins.map((c, k) => (
-            <div key={`pin${c}`} className={k === pins.length - 1 ? "grid__colhead grid__colhead--pinned grid__colhead--pin-last" : "grid__colhead grid__colhead--pinned"} role="columnheader" aria-colindex={c + 2} style={{ "--pin": k } as Record<string, number>}>
+            <div key={`pin${c}`} className={k === pins.length - 1 ? "grid__colhead grid__colhead--pinned grid__colhead--pin-last" : "grid__colhead grid__colhead--pinned"} role="columnheader" aria-colindex={c + 2} style={{ "--pin": k, left: LAYOUT.rowHeaderWidth + pinLefts[k]!, width: px(c) } as Record<string, number>}>
               {columnLetters(c)}
             </div>
           ))}
           {cols.map((c) => (
-            <div key={c} className="grid__colhead" role="columnheader" aria-colindex={c + 2} style={{ transform: x(c) }}>
+            <div key={c} className="grid__colhead" role="columnheader" aria-colindex={c + 2} style={{ transform: x(c), width: px(c) }}>
               {columnLetters(c)}
             </div>
           ))}
@@ -338,7 +349,15 @@ export function Grid({ model, label, focus, selected, rowsShown, empty, viewport
                   const span = cell.span ? cell.span - pins.filter((p) => p > col && p < col + cell.span!).length : 0;
                   if (span > 1) classes.push("cell--spill");
                   if (sameCell(selected, col, row)) classes.push("is-selected");
-                  const style = pin >= 0 ? ({ "--pin": pin } as Record<string, number>) : span > 1 ? ({ transform: x(col), "--span": span } as Record<string, string | number>) : { transform: x(col) };
+                  // A label's box is as wide as the columns it covers (their stored widths added).
+                  let boxPx = px(col);
+                  if (span > 1) for (let k = 1; k < cell.span!; k++) if (!pins.includes(col + k)) boxPx += px(col + k);
+                  const style =
+                    pin >= 0
+                      ? ({ "--pin": pin, left: LAYOUT.rowHeaderWidth + pinLefts[pin]!, width: boxPx } as Record<string, number>)
+                      : span > 1
+                        ? ({ transform: x(col), "--span": span, width: boxPx } as Record<string, string | number>)
+                        : { transform: x(col), width: boxPx };
                   return (
                     <div
                       key={col}
