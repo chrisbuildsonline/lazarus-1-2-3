@@ -22,7 +22,7 @@ From the mid 1980s to the mid 1990s, Lotus 1-2-3 was where accountants, clerks, 
 - **Macros are listed, never run.** Brace keystrokes and slash commands become plain steps that a person approves or rejects. A model only explains them in words (a recorded explanation, or a local Ollama if running) and never sees a cell value.
 - **Private by construction.** Everything runs in the browser; the file never leaves your machine, and the page's Content-Security-Policy blocks any other origin.
 
-Measured on the corpus of 19 files (10 real files from public sources, 9 synthetic test files): 7,992 cells and 1,134 formulas; 1,131 matched, 1 mismatched, 2 unverifiable. The six real Lotus files with formulas hold 1,103 of them: 1,102 recalculate to the number or text the file stored, and the one that does not is V44. We went looking for a second real mismatch in money files: 101 archived Labor Department budget files with 6,852 formulas had none (0 mismatched, 9 unverifiable), so we claim only the one.
+Measured on the corpus of 20 files (11 real files from public sources, 9 synthetic test files): 8,322 cells and 1,266 formulas; 1,263 matched, 1 mismatched, 2 unverifiable. The seven real Lotus files with formulas hold 1,235 of them: 1,234 recalculate to the number or text the file stored, and the one that does not is V44. We went looking for a second real mismatch in money files: 101 archived Labor Department budget files with 6,852 formulas had none (0 mismatched, 9 unverifiable), so we claim only the one. The same search found two hard-typed totals, both in `02DW.WK1`: numbers typed beside `@SUM` totals that still agree today, which is a risk to flag, not an error.
 
 ## How we built it
 
@@ -32,7 +32,7 @@ A TypeScript parser reads the WK1/WKS and WK3 records and DBF tables, choosing t
 
 Two tools built Lazarus 1-2-3, and we want the split to be plain:
 
-- **Kiro (kiro-cli) wrote the specs and everything in `.kiro/`** (the first 13 specs, Nov 14 to 27, have no transcripts: we kept none before Nov 30, so for those it rests on our word and the commit order), and **built 4 of the 18 features end to end**: spec, failing tests, code, and the checks, with the unedited transcripts in `docs/kiro-runs/` (https://github.com/chrisbuildsonline/lazarus-1-2-3/tree/main/docs/kiro-runs).
+- **Kiro (kiro-cli) wrote the specs and everything in `.kiro/`** (the first 13 specs, Nov 14 to 27, have no transcripts: we kept none before Nov 30, so for those it rests on our word and the commit order), and **built 6 of the 20 features end to end**: spec, failing tests, code, and the checks, with the unedited transcripts in `docs/kiro-runs/` (https://github.com/chrisbuildsonline/lazarus-1-2-3/tree/main/docs/kiro-runs).
   - *The dead cell comes back* (`kiro-builds-dead-cell.txt`): C44 as a ghost on the boot screen and pinned beside V44 in the grid, solid green after Approve; Kiro also fixed three boot bugs a reviewer had found. 8 tasks, 54 tool calls.
   - *Cross-sheet WK3 references* (`kiro-builds-cross-sheet.txt`): decoded, printed, recalculated across sheets with cycle detection, written to the XLSX. 8 tasks, 50 tool calls.
   - *Text results* (`kiro-builds-text-results.txt`): the parser keeps the text a formula stored and the verifier compares it; the last unverifiable real formula now matches. 7 tasks, 49 tool calls.
@@ -64,7 +64,7 @@ Fence the model in: let it read and explain, and let deterministic code decide w
 
 ## What's next
 
-Reading the text results of WK3 formulas, the Release 2 menu tree for slash commands, Quattro Pro and Symphony readers, and a signed provenance report for a whole folder.
+Stored column widths in the grid, Quattro Pro and Symphony readers, and a signed provenance report for a whole folder.
 
 ---
 
