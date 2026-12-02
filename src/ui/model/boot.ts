@@ -10,11 +10,13 @@ import { partialTotals } from "./sweep.ts";
 import { pinnedCols } from "./pinned.ts";
 
 /** Fixed phase lengths in ms; the whole boot is their sum, under 4 s. */
-export const BOOT = { insertMs: 500, screenMs: 300, riseMs: 1300, countMs: 1800 } as const;
+export const BOOT = { insertMs: 400, screenMs: 300, riseMs: 1100, countMs: 2150 } as const;
 export const BOOT_TOTAL_MS = BOOT.insertMs + BOOT.screenMs + BOOT.riseMs + BOOT.countMs;
 /** The count phase holds the counts, the red cell and the finding fully on screen this long, then
  * fades the room out over the rest of the phase; the sheet comes in only after (no double exposure). */
-export const BOOT_HOLD_MS = 1500;
+export const BOOT_HOLD_MS = 1850;
+/** The count phase opens on the red cell alone; the count line and the finding come in after this long (fix round 5). */
+export const BOOT_TEXT_DELAY_MS = 350;
 /** Under reduced motion the static final frame stays this long, unless the person continues. */
 export const BOOT_STATIC_MS = 2000;
 /** One rise step at most every this many ms (no flicker). */

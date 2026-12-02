@@ -11,8 +11,9 @@ test("1440: the finding is held on the boot, then carried into the sheet, then t
   const boot = page.getByRole("dialog", { name: "Raising m21tab.wk3" });
   await expect(boot.locator(".boot__finding")).toBeVisible({ timeout: 8000 });
   await page.screenshot({ path: "e2e/screenshots/finding-boot-1440.png" });
-  // The count holds 1.5 s at full opacity before the room fades, and the sheet is hidden meanwhile.
-  await expect(boot).toHaveCSS("animation-delay", "1.5s");
+  // The count holds at full opacity (the red cell 0.35 s, then the text 1.5 s) before the room fades,
+  // and the sheet is hidden meanwhile.
+  await expect(boot).toHaveCSS("animation-delay", "1.85s");
   await expect(page.locator(".page")).toHaveCSS("opacity", "0");
   // How long it is held (the 1.4 s count phase) is pinned by tests/unit/ui/model/boot.test.ts; a timed
   // check here flaked under a loaded machine.

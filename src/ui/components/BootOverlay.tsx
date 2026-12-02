@@ -8,7 +8,7 @@ import { type CSSProperties, useEffect, useMemo, useRef } from "react";
 import type { RaisedFile } from "../../workers/verify-protocol.ts";
 import { COPY } from "../copy.ts";
 import { useBoot } from "../hooks/useBoot.ts";
-import { BOOT, BOOT_HOLD_MS, BOOT_TOTAL_MS, bootPartial, bootWindow, countLine, findingLine, phaseAt, risenAt } from "../model/boot.ts";
+import { BOOT, BOOT_HOLD_MS, BOOT_TEXT_DELAY_MS, BOOT_TOTAL_MS, bootPartial, bootWindow, countLine, findingLine, phaseAt, risenAt } from "../model/boot.ts";
 import { formatNumber } from "../model/format-value.ts";
 import { columnLetters } from "../model/grid-model.ts";
 import { FloppyDrive } from "./FloppyDrive.tsx";
@@ -53,7 +53,7 @@ export function BootOverlay({ file, phone, reduced, onEnd }: BootOverlayProps) {
       aria-label={COPY.bootLabel(file.name)}
       data-phase={phase}
       data-reduced={reduced || undefined}
-      style={{ "--boot-hold": `${BOOT_HOLD_MS}ms`, "--boot-out": `${BOOT.countMs - BOOT_HOLD_MS}ms` } as CSSProperties}
+      style={{ "--boot-hold": `${BOOT_HOLD_MS}ms`, "--boot-out": `${BOOT.countMs - BOOT_HOLD_MS}ms`, "--boot-text": `${BOOT_TEXT_DELAY_MS}ms` } as CSSProperties}
     >
       <div className="boot__floor" aria-hidden="true">
         <div className="boot__plane" />

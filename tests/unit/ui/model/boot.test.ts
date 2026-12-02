@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { BOOT, BOOT_HOLD_MS, BOOT_TOTAL_MS, bootPartial, bootWindow, countLine, phaseAt, risenAt } from "../../../../src/ui/model/boot.ts";
+import { BOOT, BOOT_HOLD_MS, BOOT_TEXT_DELAY_MS, BOOT_TOTAL_MS, bootPartial, bootWindow, countLine, phaseAt, risenAt } from "../../../../src/ui/model/boot.ts";
 import type { RaisedFile } from "../../../../src/workers/verify-protocol.ts";
 import { raiseFixture } from "../../helpers/raised.ts";
 
@@ -17,11 +17,12 @@ beforeAll(async () => {
 describe("the boot schedule", () => {
   it("runs insert, screen, rise and count in under 4 seconds", () => {
     expect(BOOT_TOTAL_MS).toBeLessThan(4000);
-    expect([0, 499, 500, 799, 800, 2099, 2100, 3899, 3900].map(phaseAt)).toEqual(["insert", "insert", "screen", "screen", "rise", "rise", "count", "count", "done"]);
+    expect([0, 399, 400, 699, 700, 1799, 1800, 3949, 3950].map(phaseAt)).toEqual(["insert", "insert", "screen", "screen", "rise", "rise", "count", "count", "done"]);
   });
 
-  it("holds the counts and the finding fully on screen for 1.5 s, then fades out before the sheet shows", () => {
-    expect(BOOT_HOLD_MS).toBe(1500);
+  it("shows the red cell alone first, then holds the counts and the finding 1.5 s, then fades out (fix round 5)", () => {
+    expect(BOOT_TEXT_DELAY_MS).toBeGreaterThanOrEqual(300);
+    expect(BOOT_HOLD_MS - BOOT_TEXT_DELAY_MS).toBe(1500);
     expect(BOOT.countMs - BOOT_HOLD_MS).toBeGreaterThan(0);
   });
 
@@ -32,8 +33,8 @@ describe("the boot schedule", () => {
       expect(n).toBeGreaterThanOrEqual(last);
       last = n;
     }
-    expect(risenAt(799, 160)).toBe(0);
-    expect(risenAt(2100, 160)).toBe(160);
+    expect(risenAt(699, 160)).toBe(0);
+    expect(risenAt(1800, 160)).toBe(160);
     expect(risenAt(2000, 0)).toBe(0);
   });
 });
